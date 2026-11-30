@@ -194,6 +194,9 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         needs: apify-cli
         runs-on: [self-hosted, macOS, ARM64]
+        environment:
+            name: docker
+            deployment: false
         timeout-minutes: 60
         env:
             # - all-modes: one run with debug mode, the live dev folder and browser view all on - a local
@@ -218,7 +221,7 @@ jobs:
             # runner user's home, removed again in the last step) and smoke-tests the socket and home
             # mounts the suite relies on. Exports the engine's env (`CONTAINER_CLI`, `TMPDIR`, and for
             # Podman the in-VM socket as `DOCKER_HOST`) to the job - see the script's header.
-            # The Docker Hub credentials are the Apify service account's, the same repository secrets
+            # The Docker Hub credentials are the Apify service account's, the same `docker` environment secrets
             # `release.yml` publishes with: every job here starts from an empty engine and pulls every base
             # image again, and Docker Hub's anonymous limit is per IP, which one Mac exhausts in a day of
             # runs. Logged in, pulls count against the account. Absent (a fork has no secrets, and the job

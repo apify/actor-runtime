@@ -55,7 +55,7 @@
 #
 # Docker Hub: each job starts from an empty engine and pulls every base image again, and Docker Hub's
 # anonymous pull limit is per IP - a day of runs on one Mac exhausts it ("toomanyrequests"). With
-# `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` in the environment (the workflow passes the same repository
+# `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` in the environment (the workflow passes the same
 # secrets `release.yml` publishes with), both CLIs log in so pulls count against the account instead;
 # the credentials land in the isolated `DOCKER_CONFIG` / `REGISTRY_AUTH_FILE` under the engine dir,
 # never in the runner user's own config, and go with the teardown. Missing credentials only warn.
