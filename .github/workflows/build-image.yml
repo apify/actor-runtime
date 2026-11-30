@@ -54,6 +54,9 @@ jobs:
     release:
         name: Build and push ${{ inputs.image }}
         runs-on: ubuntu-latest
+        environment:
+            name: docker
+            deployment: false
         timeout-minutes: 60
         steps:
             # An empty `ref` (manual dispatch) checks out the commit the workflow was dispatched from, which
@@ -73,7 +76,7 @@ jobs:
               run: |
                   if [ -z "$DOCKERHUB_USERNAME" ] || [ -z "$DOCKERHUB_TOKEN" ]; then
                     echo "::error::Missing APIFY_SERVICE_ACCOUNT_DOCKERHUB_USERNAME / APIFY_SERVICE_ACCOUNT_DOCKERHUB_TOKEN" \
-                      "repository secrets. They are synced from the org's secret manager - check that its" \
+                      "secrets in the docker environment. They are synced from the org's secret manager - check that its" \
                       "GitHub integration for this repository includes both."
                     exit 1
                   fi
