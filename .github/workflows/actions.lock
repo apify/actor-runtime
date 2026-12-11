@@ -6,6 +6,7 @@ workflows:
     '.github/workflows/_update-changelog.yml':
         - 'actions/checkout@v4.4.0'
         - 'actions/download-artifact@v4.3.0'
+        - 'apify/actions@v1.15.0'
         - 'apify/actions@v1.6.1'
     '.github/workflows/build-image.yml':
         - 'actions/checkout@v4.4.0'
@@ -80,6 +81,11 @@ dependencies:
         commit: 'sha1-48f256284bd46cdaab1048c3721360e808335d50'
         owner_id: 4038316
         repo_id: 220418983
+    'apify/actions@v1.15.0':
+        ref: 'v1.15.0'
+        commit: 'sha1-fdcde7e606040a4668377b94402d43f37acd5b19'
+        owner_id: 24586296
+        repo_id: 1238646352
     'apify/actions@v1.6.1':
         ref: 'v1.6.1'
         commit: 'sha1-0753500797e072799349e1ca97c504da446f55e6'

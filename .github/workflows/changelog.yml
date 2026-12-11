@@ -41,10 +41,10 @@ jobs:
         name: Changelog update
         needs: [release_prepare]
         permissions:
-            contents: write
+            id-token: write
+            contents: read
         uses: ./.github/workflows/_update-changelog.yml
         with:
             # No version_number: nothing is published until a stable release, so package.json keeps the
             # released version.
             changelog_artifact_name: ${{ needs.release_prepare.outputs.changelog_artifact_name }}
-        secrets: inherit

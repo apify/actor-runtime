@@ -16,9 +16,6 @@ on:
                 description: Name of the artifact holding the changelog, as uploaded by apify/actions/git-cliff-release
                 type: string
                 required: true
-        secrets:
-            APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN:
-                required: true
         outputs:
             changelog_commitish:
                 description: Git HEAD after the commit and push
@@ -31,13 +28,25 @@ jobs:
         environment:
             name: automation
             deployment: false
+        permissions:
+            # The caller has to grant id-token: write too.
+            id-token: write
+            contents: read
         outputs:
             changelog_commitish: ${{ steps.commit.outputs.commit_long_sha }}
         steps:
-            # The service account's token, so the commit can be pushed to the protected master.
+            # An Open Source Release Bot token, so the commit can be pushed to the protected master.
+            - name: Get Open Source Release Bot token
+              id: app-token
+              uses: apify/actions/get-github-app-token@v1.15.0
+              with:
+                  app: apify-open-source-release-bot
+                  permissions: |
+                      contents: write
+
             - uses: actions/checkout@v4.4.0
               with:
-                  token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                  token: ${{ steps.app-token.outputs.token }}
 
             - name: Update package version in package.json
               if: inputs.version_number != ''
@@ -69,4 +78,4 @@ jobs:
               with:
                   message: "${{ inputs.version_number != '' && 'chore(release): Update changelog and package version [skip ci]' || 'chore(release): Update changelog [skip ci]' }}"
                   pull: '--rebase --autostash'
-                  github-token: ${{ secrets.APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN }}
+                  github-token: ${{ steps.app-token.outputs.token }}

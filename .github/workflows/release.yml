@@ -77,12 +77,12 @@ jobs:
         name: Changelog update
         needs: [release_prepare]
         permissions:
-            contents: write
+            id-token: write
+            contents: read
         uses: ./.github/workflows/_update-changelog.yml
         with:
             version_number: ${{ needs.release_prepare.outputs.version_number }}
             changelog_artifact_name: ${{ needs.release_prepare.outputs.changelog_artifact_name }}
-        secrets: inherit
 
     github_release:
         name: GitHub release
