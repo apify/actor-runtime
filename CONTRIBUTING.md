@@ -94,8 +94,8 @@ messages - PR titles, as PRs are squash-merged - so those have to be conventiona
 `docs`, `test`, `chore` and `ci` commits are left out. Do not edit `CHANGELOG.md` by hand: the next run
 regenerates it.
 
-Both workflows push to `master` as the Apify service account, with the
-`APIFY_SERVICE_ACCOUNT_GITHUB_TOKEN` secret synced from the org's secret manager.
+Both workflows push to `master` as the Apify Open Source Release Bot, with a short-lived token from
+`apify/actions/get-github-app-token`. `.github/app-token-policy.yaml` says which workflows may get it.
 
 ## Publishing the image
 
