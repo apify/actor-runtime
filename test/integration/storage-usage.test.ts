@@ -288,7 +288,7 @@ describe('storage operations of a run', () => {
 		expect(await getRegistries().users.list()).toHaveLength(1);
 	});
 
-	it('gives a run started by another run the origin ACTOR, and lets a run’s token expire a day after it ends', async () => {
+	it('gives a run started by another run the origin ACTOR, and lets a run’s token expire an hour after it ends', async () => {
 		const run = await startRun();
 		expect(runTokenFor(run.id)).toMatch(/^apify_actor_run_api_/);
 		const actorId = ((await server.client.run(run.id).get()) as unknown as { actId: string }).actId;
@@ -305,7 +305,7 @@ describe('storage operations of a run', () => {
 		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(200);
 		await getRegistries().runs.update(run.id, (current) => ({
 			...current!,
-			finishedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+			finishedAt: new Date(Date.now() - 61 * 60 * 1000).toISOString(),
 		}));
 		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(401);
 	});
@@ -388,12 +388,12 @@ describe('storage operations of a run', () => {
 		await driver.waitForStartCalls(driver.startCalls.length + 1);
 		expect(await operationsOf(run.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 1 });
 
-		// The second life has a token of its own. The first one's lasts out its own day, as on the platform.
+		// The second life has a token of its own. The first one's lasts out its own hour, as on the platform.
 		const resurrected = { id: run.id, issue: 1 };
 		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(200);
 		await getRegistries().runs.update(run.id, (current) => ({
 			...current!,
-			finishedAtBeforeResurrect: [new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString()],
+			finishedAtBeforeResurrect: [new Date(Date.now() - 61 * 60 * 1000).toISOString()],
 		}));
 		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(401);
 		expect((await fromContainer(resurrected, 'GET', `${store}/records/STATE`)).status).toBe(200);

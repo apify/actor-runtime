@@ -304,8 +304,8 @@ start`, ...) is refused by name, naming both the `CMD` fix and how to clear debu
     - `APIFY_API_BASE_URL`, `ACTOR_EVENTS_WEBSOCKET_URL` / `APIFY_ACTOR_EVENTS_WS_URL`,
       `ACTOR_WEB_SERVER_URL` / `APIFY_CONTAINER_URL` and `ACTOR_STANDBY_URL` point at the runtime's own
       local addresses ("Networking" above, `api.md`).
-    - `APIFY_TOKEN` is the run's own token, as on the platform: it acts as the run's user, stops working a
-      day after the run ends, gives way to a new one when the run is resurrected, and marks what is done with it as
+    - `APIFY_TOKEN` is the run's own token, as on the platform: it acts as the run's user, stops working an
+      hour after the run ends, gives way to a new one when the run is resurrected, and marks what is done with it as
       the run's doing. It differs in carrying no narrower permissions than its user's.
     - `APIFY_PROXY_PASSWORD` is a real Apify Proxy password when one is known - the runtime's own
       (README.md's "Apify Proxy" section), else the run owner's account's (`cli.md`) - and absent

@@ -517,7 +517,7 @@ export interface RunRecord {
 	 * original as on the platform. Never on `/v2`. */
 	resurrectedAt?: string;
 	/** When each earlier life of a resurrected run ended, oldest first: the token of a life is good for
-	 * a day after it (`services/run-tokens.ts`). Never on `/v2`. */
+	 * an hour after it (`services/run-tokens.ts`). Never on `/v2`. */
 	finishedAtBeforeResurrect?: string[];
 	/** The platform's restart-bookkeeping subset of `Run.stats`. Optional for pre-existing test fixtures; `runDto`
 	 * backfills zeros. */

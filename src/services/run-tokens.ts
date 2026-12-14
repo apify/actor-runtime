@@ -45,8 +45,9 @@ function parseRunToken(token: string): { runId: string; issue: number } | undefi
 	return given.length === expected.length && timingSafeEqual(given, expected) ? { runId, issue } : undefined;
 }
 
-/** As on the platform, where a run's token is set to expire a day after the run ends. */
-const VALID_AFTER_FINISH_MS = 24 * 60 * 60 * 1000;
+/** As on the platform, which sets a run's token to expire an hour after the run ends
+ * (`actor_commons.ts`). */
+const VALID_AFTER_FINISH_MS = 60 * 60 * 1000;
 
 /** Live run to its user and current issue: saves a registry read on every call a run makes. An entry
  * goes when its run ends or is deleted, so a finished run is always read afresh and its expiry checked. */
@@ -64,7 +65,7 @@ function isWithinValidity(finishedAt: string | undefined): boolean {
 }
 
 /** The user of the run a token was issued for, unless the token has expired. A resurrection does not
- * cut an earlier life's token short: it lasts its own day, as on the platform. */
+ * cut an earlier life's token short: it lasts its own hour, as on the platform. */
 async function ownerOf(runId: string, issue: number): Promise<string | undefined> {
 	const live = liveRuns.get(runId);
 	if (live?.issue === issue) return live.userId;

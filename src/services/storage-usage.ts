@@ -203,7 +203,7 @@ async function liveCountsOf(runId: string): Promise<StorageOperationCounts | und
 	const counts = liveCounts.get(runId);
 	if (counts) return counts;
 	const run = await getRegistries().runs.get(runId);
-	// A run's token outlives it for a day, but nothing of the run is left to make a call by then.
+	// A run's token outlives it for an hour, but nothing of the run is left to make a call by then.
 	if (!run || isTerminalJobStatus(run.status)) return undefined;
 	// What a resurrected run had counted before it last ended.
 	const seeded = { ...run.storageOperations };
