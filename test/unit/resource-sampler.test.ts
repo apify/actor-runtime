@@ -1,6 +1,6 @@
 /**
  * `DockerDriver.startRun`'s per-run CPU/memory sampler (`docker-driver.ts`'s `startResourceSampler`,
- * exercised only through `startRun`'s optional third `onSample` parameter - there is no separate exported
+ * exercised only through `startRun`'s optional third `onSample` parameter: there is no separate exported
  * surface for it). Covers the sampling-lifetime contract documented in `requirements/actor-driver.md`'s
  * "Run resource telemetry" section: cadence, all-eight-fields shape, and the stop-before-remove ordering
  * that keeps a stats call from ever racing container removal.
@@ -16,11 +16,11 @@ import { stubDockerForRun } from './helpers/docker-stubs.js';
  * Extends `helpers/docker-stubs.ts`'s shared `stubDockerForRun` (also used directly by
  * `docker-driver.test.ts`) with a `container.stats()` mock, controllable per-call either via a queue of
  * canned `ContainerStats`-shaped results, or left pending indefinitely (until the test resolves it itself
- * via `resolvePendingStats`) once the queue is exhausted - the shape a "stats() never resolves until the
+ * via `resolvePendingStats`) once the queue is exhausted: the shape a "stats() never resolves until the
  * test says so" sampler-lifetime test needs, to prove `stop()` bounds its own wait for an in-flight call
  * rather than either abandoning it instantly or hanging on it forever. Mutating the SAME `container`
- * object `stubDockerForRun` already hands to `createContainer`'s resolved value - rather than
- * reimplementing `start`/`logs`/`wait`/`remove`/`stop` a second time here - is the same extend-in-place
+ * object `stubDockerForRun` already hands to `createContainer`'s resolved value (rather than
+ * reimplementing `start`/`logs`/`wait`/`remove`/`stop` a second time here) is the same extend-in-place
  * pattern `docker-driver.test.ts`'s own `stubDockerForCapacity` already uses for `init()`'s extra surface.
  * Imported from that neutral helper file, never from `docker-driver.test.ts` directly: a `.test.ts` file
  * re-runs its own top-level `describe`/`it` registrations as a side effect of being imported by another
@@ -39,7 +39,7 @@ function stubDockerForSampler() {
 			if (response instanceof Error) throw response;
 			return response;
 		}
-		// The queue is exhausted - this call hangs until `resolvePendingStats` below is called for it.
+		// The queue is exhausted: this call hangs until `resolvePendingStats` below is called for it.
 		return new Promise((resolve) => {
 			pendingStatsCalls.push(resolve);
 		});
@@ -63,7 +63,7 @@ function stubDockerForSampler() {
 
 /**
  * A minimal, valid `dockerode` `ContainerStats`-shaped object with just the fields the sampler reads.
- * `totalUsageMs` is the container's cumulative CPU time in MILLISECONDS (the daemon reports nanoseconds -
+ * `totalUsageMs` is the container's cumulative CPU time in MILLISECONDS (the daemon reports nanoseconds,
  * scaled here), so with the suite's one-second fake-timer ticks a delta of 200 between two successive
  * samples reads as 20% of one core. No `read` timestamp: the sampler then stamps each read with the
  * (fake) process clock, which is exactly what the ticks advance. `systemUsage`/`onlineCpus` are still
@@ -82,7 +82,7 @@ function containerStats(totalUsageMs: number, systemUsage: number, memoryUsage: 
 }
 
 /** A `containerStats` variant that also carries the reclaimable-page-cache field
- * `memoryUsageBytesExcludingCache` (`docker-driver.ts`) subtracts from `usage` - `cacheField` picks which
+ * `memoryUsageBytesExcludingCache` (`docker-driver.ts`) subtracts from `usage`. `cacheField` picks which
  * of the two real cgroup shapes this sample mimics. */
 function containerStatsWithCache(
 	totalUsage: number,
@@ -97,7 +97,7 @@ function containerStatsWithCache(
 	};
 }
 
-describe('DockerDriver.startRun - per-run resource sampler (onSample)', () => {
+describe('DockerDriver.startRun: per-run resource sampler (onSample)', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 	});
@@ -106,12 +106,12 @@ describe('DockerDriver.startRun - per-run resource sampler (onSample)', () => {
 		vi.useRealTimers();
 	});
 
-	it("samples exactly once per simulated 1000ms tick - not more, not less - computing cpuPercentOfOneCore from the delta against its own previous sample, never the response's own precpu_stats", async () => {
+	it("samples exactly once per simulated 1000ms tick (not more, not less), computing cpuPercentOfOneCore from the delta against its own previous sample, never the response's own precpu_stats", async () => {
 		const stub = stubDockerForSampler();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
 
-		// An unemitted baseline read, then three ticks - 20%, 40%, 0% of one core, matching the
+		// An unemitted baseline read, then three ticks: 20%, 40%, 0% of one core, matching the
 		// percent-of-ONE-core convention `requirements/actor-driver.md` documents (never percent of the
 		// grant).
 		stub.queueStatsResponse(containerStats(0, 0, 100));
@@ -138,7 +138,7 @@ describe('DockerDriver.startRun - per-run resource sampler (onSample)', () => {
 		expect(samples[1]?.memoryBytes).toBe(180);
 		expect(samples[2]?.cpuPercentOfOneCore).toBeCloseTo(0);
 		expect(samples[2]?.memoryBytes).toBe(200);
-		// The configured LIMIT, constant across every sample - never a growing observed peak.
+		// The configured LIMIT, constant across every sample, never a growing observed peak.
 		expect(samples.map((s) => s.memoryLimitBytes)).toEqual([
 			1024 * 1024 * 1024,
 			1024 * 1024 * 1024,
@@ -150,7 +150,7 @@ describe('DockerDriver.startRun - per-run resource sampler (onSample)', () => {
 		await outcomePromise;
 	});
 
-	it("computes cpuPercentOfOneCore as CPU time over wall time - never docker stats' system_cpu_usage/online_cpus formula, whose inputs Podman reports on a different scale", async () => {
+	it("computes cpuPercentOfOneCore as CPU time over wall time, never docker stats' system_cpu_usage/online_cpus formula, whose inputs Podman reports on a different scale", async () => {
 		const stub = stubDockerForSampler();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;

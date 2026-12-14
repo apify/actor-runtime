@@ -42,7 +42,7 @@ function invalidMessage(raw: unknown): string {
 }
 
 describe('validatePricingInfos', () => {
-	it('accepts an empty array (no pricing - a free Actor)', () => {
+	it('accepts an empty array (no pricing: a free Actor)', () => {
 		expect(ok([])).toEqual([]);
 	});
 

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Removes everything the e2e suite leaves on the host it ran on, so a persistent runner - the
-# self-hosted macOS arm64 one in `ci.yml` - starts each job clean and leaves it clean. The hosted
+# Removes everything the e2e suite leaves on the host it ran on, so a persistent runner (the
+# self-hosted macOS arm64 one in `ci.yml`) starts each job clean and leaves it clean. The hosted
 # runners are ephemeral and never need this; there `stopRuntimeContainer`'s `afterAll` is enough,
 # and the "Dump runtime container logs on failure" step relies on the container still being there.
-# On the macOS leg the engine itself is per-job (`macos-container-engine.sh`), so the engine-side part
+# On the macOS leg the engine itself is per job (`macos-container-engine.sh`), so the engine-side part
 # below finds little to do there; the temp dirs and the port check are what it is for on that runner.
 #
 # Scoped to what the suite and the runtime it drives create, nothing else on the machine:
 #   - the runtime container(s) `actor-runtime-e2e*` and their `<name>-data` volumes
 #     (`test/e2e/helpers/docker.ts`), which hold the fixed host ports 3333/3000
-#   - Actor run, dev-folder probe and browser-viewer containers/volumes the runtime creates, found by
+#   - Actor run, dev-folder probe, and browser-viewer containers/volumes the runtime creates, found by
 #     the labels `docker-driver.ts` puts on them (a runtime killed mid-run cannot clean them itself)
 #   - images the runtime builds (`actor-runtime/<actor>:<buildId>`, `localhost/actor-runtime/*`) and
 #     the runtime image the suite builds (`actor-runtime:e2e`), plus whatever dangling layers retagging
@@ -19,7 +19,7 @@
 #
 # Usage: e2e-host-cleanup.sh [--require-free-ports]
 #   --require-free-ports  fail once cleanup is done if 3333 or 3000 is still held by something this
-#                         script does not own - meant for the pre-test step, where a busy port would
+#                         script does not own. Meant for the pre-test step, where a busy port would
 #                         otherwise fail `docker run` deep inside the suite with a far less clear error.
 #
 # Honors the suite's own engine selection: `CONTAINER_CLI=podman` drives Podman, `docker` otherwise.
@@ -70,13 +70,13 @@ else
 		"$("$cli" images -q --filter reference='actor-runtime/*')" \
 		"$("$cli" images -q --filter reference='localhost/actor-runtime/*')"
 
-	# Only dangling (untagged, unreferenced) layers - retagging `actor-runtime:e2e` on every run leaves
+	# Only dangling (untagged, unreferenced) layers: retagging `actor-runtime:e2e` on every run leaves
 	# the previous image behind as one, and they add up on a machine that is never recreated.
 	"$cli" image prune -f >/dev/null || true
 fi
 
 # `os.tmpdir()` in Node: `$TMPDIR` if set (macOS sets it per user, to a `/var/folders/...` path),
-# `/tmp` otherwise - the same rule as here, so the glob lands where the suite's `mkdtemp` calls did.
+# `/tmp` otherwise. The same rule as here, so the glob lands where the suite's `mkdtemp` calls did.
 tmp=${TMPDIR:-/tmp}
 tmp=${tmp%/}
 shopt -s nullglob

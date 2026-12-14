@@ -93,7 +93,7 @@ describe("DockerDriver.inspectDebugTarget (services/debug-mode.ts: resolveDebugP
 	});
 });
 
-describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', () => {
+describe('DockerDriver.startRun: debug mode (actor-driver.md: "Debug mode")', () => {
 	let payloadDir: string;
 	const ORIGINAL_ENV = process.env.ACTOR_RUNTIME_DEBUGPY_PAYLOAD_DIR;
 
@@ -228,7 +228,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 			},
 			(chunk) => chunks.push(chunk),
 		);
-		// Real fs.readFile I/O doesn't settle within one tick like the rest of this stub - poll briefly.
+		// Real fs.readFile I/O does not settle within one tick like the rest of this stub. Poll briefly.
 		for (let i = 0; i < 50 && callOrder.length < 3; i++) {
 			await new Promise((resolve) => setTimeout(resolve, 5));
 		}
@@ -249,7 +249,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		await outcomePromise;
 	});
 
-	it('fails the run before any container is created when the Python debug payload is missing from disk, with a clear message - never a silent non-debug start', async () => {
+	it('fails the run before any container is created when the Python debug payload is missing from disk, with a clear message, never a silent non-debug start', async () => {
 		rmSync(join(payloadDir, 'debugpy-payload.tar'));
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
@@ -272,7 +272,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		expect(stub.createContainer).not.toHaveBeenCalled();
 	});
 
-	it('maps a "port is already allocated" start() rejection to a typed DebugPortInUseError naming the configured port - the driver only classifies; `services/debug-mode.ts: describeDebugPortConflict` (tested separately) composes the remediation text', async () => {
+	it('maps a "port is already allocated" start() rejection to a typed DebugPortInUseError naming the configured port: the driver only classifies; `services/debug-mode.ts: describeDebugPortConflict` (tested separately) composes the remediation text', async () => {
 		const stub = stubDockerForRun();
 		stub.container.start.mockRejectedValueOnce(
 			Object.assign(new Error('driver failed programming external connectivity: port is already allocated'), {
@@ -332,7 +332,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		expect((error as DebugPortInUseError).port).toBe(9229);
 	});
 
-	it('does not rewrite an ordinary (non-port-conflict) start() failure for a debug run - the original error propagates', async () => {
+	it('does not rewrite an ordinary (non-port-conflict) start() failure for a debug run: the original error propagates', async () => {
 		const stub = stubDockerForRun();
 		stub.container.start.mockRejectedValueOnce(new Error('some other daemon failure'));
 		const driver = new DockerDriver(stub.docker);
@@ -396,7 +396,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		expect(stub.container.remove).toHaveBeenCalledWith({ v: true });
 	});
 
-	it('caches the debug payload in memory after the first read - a second debug run on the same driver instance still succeeds after the payload is deleted from disk', async () => {
+	it('caches the debug payload in memory after the first read: a second debug run on the same driver instance still succeeds after the payload is deleted from disk', async () => {
 		// Built fresh per run since container.wait()/.logs() each resolve/end only once.
 		function freshContainerStub() {
 			let resolveWait!: (result: { StatusCode: number }) => void;
@@ -453,7 +453,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		first.endLogStream();
 		await firstOutcome;
 
-		// Delete the on-disk payload before the second run - only a cached read can still succeed.
+		// Delete the on-disk payload before the second run: only a cached read can still succeed.
 		rmSync(join(payloadDir, 'debugpy-payload.tar'));
 
 		const secondOutcome = driver.startRun(runOptions('run-debug-python-cache-2'), () => {});
@@ -466,7 +466,7 @@ describe('DockerDriver.startRun - debug mode (actor-driver.md: "Debug mode")', (
 		await secondOutcome;
 	});
 
-	it('a debug run\'s timeoutSecs timer fires exactly like a non-debug run\'s - the pause gets no extra grace period (actor-driver.md: "completely unaffected by debug mode")', async () => {
+	it('a debug run\'s timeoutSecs timer fires exactly like a non-debug run\'s: the pause gets no extra grace period (actor-driver.md: "completely unaffected by debug mode")', async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;

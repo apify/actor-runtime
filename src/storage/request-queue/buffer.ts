@@ -1,13 +1,13 @@
 /**
  * The per-queue head buffer: a small FIFO of requests pulled out of the `RequestQueue` frontend with
- * `fetchNextRequest()` (which marks them in-progress), held in one of two states - *staged* (fetched
+ * `fetchNextRequest()` (which marks them in-progress), held in one of two states, *staged* (fetched
  * so the runtime can answer a non-consuming `GET /head` peek, not yet handed to any HTTP caller) or
  * *handed out* (returned from `POST /head/lock`, not offered again until marked handled, reclaimed,
  * or unlocked).
  *
  * Also keeps the id index: `requestId -> uniqueKey` for every request this process has ever seen
  * (added, staged, or handed out), because `getRequestId` is one-way and there is no reverse lookup on
- * the frontend. This index is a lookup aid only - ordering, dedup, in-progress/handled state and all
+ * the frontend. This index is a lookup aid only: ordering, dedup, in-progress/handled state, and all
  * counts stay in Crawlee's `RequestQueue`, single-sourced. It is deliberately not persisted (see
  * `storage.md`'s "Known differences" section): a restart already orphans every run.
  */
@@ -99,7 +99,7 @@ export class RequestQueueBuffer {
 		);
 	}
 
-	/** `GET /requests/:id` - no drain; unknown-to-this-buffer id resolves via `uniqueKeyIndex` only. */
+	/** `GET /requests/:id`: no drain; unknown-to-this-buffer id resolves via `uniqueKeyIndex` only. */
 	getLiveHandle(requestId: string): CrawleeRequest | undefined {
 		return this.findLiveHandle(requestId);
 	}

@@ -95,7 +95,7 @@ export function mountRuns(router: Router, deps: ApiServerDeps): void {
 			const run = await getOwnedRun(requireUser(req).id, req.params.runId as string);
 			if (!run) throw recordNotFound();
 			// Matches the real platform: deleting a still-running run is rejected, not
-			// aborted-then-deleted - see `cannotRemoveRunningRun`'s doc comment for the public-API
+			// aborted-then-deleted. See `cannotRemoveRunningRun`'s doc comment for the public-API
 			// evidence. Rejecting here (rather than deleting the record first) is also what prevents an
 			// orphaned Docker container from ever losing its one remaining stop path
 			// (`POST /actor-runs/:runId/abort`, which needs the record to still resolve).
@@ -111,7 +111,7 @@ export function mountRuns(router: Router, deps: ApiServerDeps): void {
 			const run = await getOwnedRun(requireUser(req).id, req.params.runId as string);
 			if (!run) throw recordNotFound();
 			// Mirrors the public abort route: `?gracefully` is a boolean query param defaulting to
-			// `false` - omitted or `false` is byte-identical to the pre-existing immediate-abort behavior
+			// `false`. Omitted or `false` is byte-identical to the pre-existing immediate-abort behavior
 			// (`services/runs.ts: abortRun`'s doc comment).
 			const gracefully = queryBoolean(req, 'gracefully') ?? false;
 			const updated = await abortRun(deps.driver, run, gracefully);
@@ -183,7 +183,7 @@ export function mountRuns(router: Router, deps: ApiServerDeps): void {
 	);
 
 	// Owner-scoped like every other run route. The platform additionally insists on the run's own scoped
-	// token, which has no local equivalent - every run here shares its owner's token.
+	// token, which has no local equivalent: every run here shares its owner's token.
 	router.post(
 		'/actor-runs/:runId/charge',
 		h(async (req, res) => {

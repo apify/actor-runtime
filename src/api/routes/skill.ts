@@ -17,7 +17,7 @@ export interface SkillDocument {
 	content: string;
 }
 
-/** Not a YAML parser - no dependency for two scalar fields. Missing fields come back empty rather than
+/** Not a YAML parser: no dependency for two scalar fields. Missing fields come back empty rather than
  * throwing, since a malformed header is no reason to refuse to serve the body. */
 export function parseSkillFrontmatter(markdown: string): { name: string; description: string } {
 	const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(markdown);

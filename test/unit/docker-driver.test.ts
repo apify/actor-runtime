@@ -19,13 +19,13 @@ import { stubDockerForRun } from './helpers/docker-stubs.js';
 import { RUNTIME_LOG_PREFIX } from '../../src/runtime-log.js';
 
 /**
- * A stub `dockerode`-shaped object covering only what `reconcileOrphans` calls - there is no Docker
+ * A stub `dockerode`-shaped object covering only what `reconcileOrphans` calls. There is no Docker
  * daemon in this sandbox to test against for real (see `DockerDriver`'s class doc comment), so
- * `listContainers` here models the one piece of real daemon behaviour this bug hinges on: a label
+ * `listContainers` here models the one piece of real daemon behavior this bug hinges on: a label
  * filter only ever returns containers that carry EVERY key given in that single call's `label` array
  * (moby's `MatchKVList`). Because `reconcileOrphans` now issues one single-value-per-key call per
  * label, this stub naturally returns a different subset of `containers` for the `RUN_LABEL` call than
- * for the `PROBE_LABEL` call - exactly the daemon-side semantics a single combined call would get
+ * for the `PROBE_LABEL` call: exactly the daemon-side semantics a single combined call would get
  * wrong (it would require one container to carry both keys at once, matching nothing).
  */
 function stubDocker(
@@ -46,8 +46,8 @@ function stubDocker(
 			removeCallOptions.push(options);
 		}),
 	}));
-	// The browser-view sidecars' labelled X-socket volumes (`startBrowserViewer`) are swept by the same
-	// call; modelled with the same per-key label semantics as `listContainers` above.
+	// The browser-view sidecars' labeled X-socket volumes (`startBrowserViewer`) are swept by the same
+	// call; modeled with the same per-key label semantics as `listContainers` above.
 	const removedVolumes: string[] = [];
 	const listVolumes = vi.fn(async (options: { filters: string }) => {
 		const filters = JSON.parse(options.filters) as { label?: string[] };
@@ -115,7 +115,7 @@ describe('DockerDriver.reconcileOrphans', () => {
 		const driver = new DockerDriver(docker);
 		driver.available = true;
 
-		// Two orphaned run ids, out of three containers actually present - the exact "2+ orphans" shape
+		// Two orphaned run ids, out of three containers actually present: the exact "2+ orphans" shape
 		// the review's question raised as at risk under the old AND'd `label=KEY=value` filter.
 		await driver.reconcileOrphans(['run-a', 'run-c']);
 
@@ -153,12 +153,12 @@ describe('DockerDriver.reconcileOrphans', () => {
 		await driver.reconcileOrphans([]);
 
 		// Unlike the "unavailable" case above, an empty `runIds` list must not short-circuit the daemon
-		// calls entirely - a probe container that outlived its own removal (`probeDevFolder`) has no run
+		// calls entirely: a probe container that outlived its own removal (`probeDevFolder`) has no run
 		// id at all, so it can only ever be found by actually listing. Three calls now, one per label key.
 		expect(listContainers).toHaveBeenCalledTimes(3);
 	});
 
-	it('sweeps a leftover browser-view sidecar container and its labelled X-socket volume unconditionally, like a probe (actor-driver.md: "Browser view")', async () => {
+	it('sweeps a leftover browser-view sidecar container and its labeled X-socket volume unconditionally, like a probe (actor-driver.md: "Browser view")', async () => {
 		const { docker, removed, removedVolumes } = stubDocker(
 			[
 				{
@@ -171,7 +171,7 @@ describe('DockerDriver.reconcileOrphans', () => {
 		const driver = new DockerDriver(docker);
 		driver.available = true;
 
-		// `run-old` is not in the orphan list (its record is already terminal) - the sidecar goes anyway.
+		// `run-old` is not in the orphan list (its record is already terminal). The sidecar goes anyway.
 		await driver.reconcileOrphans([]);
 
 		expect(removed).toEqual(['viewer-container']);
@@ -205,7 +205,7 @@ describe('DockerDriver.reconcileOrphans', () => {
 	});
 });
 
-describe('DockerDriver.startRun - log stream drain ordering (regression: trailing log chunk race)', () => {
+describe('DockerDriver.startRun: log stream drain ordering (regression: trailing log chunk race)', () => {
 	it("does not resolve until the container's log stream has fully drained, even after container.wait() has already resolved", async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
@@ -220,7 +220,7 @@ describe('DockerDriver.startRun - log stream drain ordering (regression: trailin
 		// Let `startRun` run past its setup `await`s, up to (and blocking on) `container.wait()`.
 		await new Promise((resolve) => setImmediate(resolve));
 
-		// The container process exits - `container.wait()` resolves - but the separate logs connection
+		// The container process exits (`container.wait()` resolves) but the separate logs connection
 		// has not delivered its trailing chunk yet: exactly the real-world gap this fix closes.
 		stub.triggerContainerExit(0);
 
@@ -228,15 +228,15 @@ describe('DockerDriver.startRun - log stream drain ordering (regression: trailin
 		void outcomePromise.then(() => {
 			settled = true;
 		});
-		// Give the microtask queue several turns to drain - if `startRun` only awaited `container.wait()`
-		// (the pre-fix behaviour), it would already have settled by now.
+		// Give the microtask queue several turns to drain: if `startRun` only awaited `container.wait()`
+		// (the pre-fix behavior), it would already have settled by now.
 		await new Promise((resolve) => setImmediate(resolve));
 		await new Promise((resolve) => setImmediate(resolve));
 
 		expect(settled).toBe(false);
 		expect(chunks.join('')).toBe('');
 
-		// The trailing chunk finally arrives over the logs connection, which then closes - only now does
+		// The trailing chunk finally arrives over the logs connection, which then closes. Only now does
 		// `onLog` see it, and only now should `startRun` be allowed to resolve.
 		stub.pushFinalLogChunk('final line\n');
 		stub.endLogStream();
@@ -247,15 +247,15 @@ describe('DockerDriver.startRun - log stream drain ordering (regression: trailin
 	});
 });
 
-describe('DockerDriver.startRun - faithful demuxStream stub (regression: dockerode never ends the demuxed destinations)', () => {
+describe('DockerDriver.startRun: faithful demuxStream stub (regression: dockerode never ends the demuxed destinations)', () => {
 	it('finalizes the run as SUCCEEDED promptly once the SOURCE log stream ends, even though demuxStream never calls .end() on stdout/stderr itself', async () => {
-		// This is the real dockerode behaviour, verified against `node_modules/docker-modem/lib/modem.js`'s
+		// This is the real dockerode behavior, verified against `node_modules/docker-modem/lib/modem.js`'s
 		// `Modem.prototype.demuxStream`: it registers only `streama.on('data', processData)` on the source
 		// stream and never ends the `stdout`/`stderr` destinations it copies into. `stubDockerForRun`'s
-		// `demuxStream` mirrors that exactly (see its doc comment) - unlike the version of this stub that
+		// `demuxStream` mirrors that exactly (see its doc comment), unlike the version of this stub that
 		// shipped alongside the regression, which auto-ended the destinations on the source's 'end' and so
 		// never exercised the real gap. Before the fix, `DockerDriver.startRun` awaited `stdout`/`stderr`'s
-		// own 'end' directly, which this faithful stub never fires - so against this stub the pre-fix code
+		// own 'end' directly, which this faithful stub never fires, so against this stub the pre-fix code
 		// hangs until the driver's `timeoutSecs` timer stops the container (here, 60s), not resolving
 		// "promptly" the way this test requires.
 		const stub = stubDockerForRun();
@@ -275,7 +275,7 @@ describe('DockerDriver.startRun - faithful demuxStream stub (regression: dockero
 		// The container process exits...
 		stub.triggerContainerExit(0);
 		// ...and its SOURCE logs connection closes right after, exactly like a real daemon. `demuxStream`
-		// itself never ends `stdout`/`stderr` - only `DockerDriver.startRun` deriving "drained" from this
+		// itself never ends `stdout`/`stderr`: only `DockerDriver.startRun` deriving "drained" from this
 		// source-stream end (the fix) makes that irrelevant.
 		stub.endLogStream();
 
@@ -284,12 +284,12 @@ describe('DockerDriver.startRun - faithful demuxStream stub (regression: dockero
 
 		expect(outcome).toEqual({ exitCode: 0, timedOut: false });
 		expect(chunks.join('')).toBe('hello from the container\n');
-		// Sub-second, not "eventually, after the 60s timeoutSecs timer fires" - the pre-fix failure mode.
+		// Sub-second, not "eventually, after the 60s timeoutSecs timer fires" (the pre-fix failure mode).
 		expect(elapsedMs).toBeLessThan(1000);
 	});
 });
 
-describe('DockerDriver.startRun - dev-folder mount composition (actor-driver.md: "The Actor image\'s own installed dependencies ... must remain available")', () => {
+describe('DockerDriver.startRun: dev-folder mount composition (actor-driver.md: "The Actor image\'s own installed dependencies ... must remain available")', () => {
 	it('adds exactly the bind + anonymous-volume Mounts entries when devMount is present, and never a Binds key', async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
@@ -385,7 +385,7 @@ describe('DockerDriver container removal passes { v: true } (actor-driver.md: "c
 	});
 });
 
-describe('DockerDriver.abortRun - how hard the container is stopped (actor-driver.md: "aborting a run kills the run\'s container immediately")', () => {
+describe('DockerDriver.abortRun: how hard the container is stopped (actor-driver.md: "aborting a run kills the run\'s container immediately")', () => {
 	/** Starts a run so `runContainers` holds the stub container; the returned finisher ends it. */
 	async function startTrackedRun(stub: ReturnType<typeof stubDockerForRun>, driver: DockerDriver, runId: string) {
 		const outcomePromise = driver.startRun(
@@ -400,7 +400,7 @@ describe('DockerDriver.abortRun - how hard the container is stopped (actor-drive
 		};
 	}
 
-	it("kills the container outright by default - never container.stop(), whose engine-side default spends 10s on a signal an Actor image's PID 1 ignores", async () => {
+	it("kills the container outright by default, never container.stop(), whose engine-side default spends 10s on a signal an Actor image's PID 1 ignores", async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -449,7 +449,7 @@ describe('DockerDriver.abortRun - how hard the container is stopped (actor-drive
 	});
 });
 
-describe('DockerDriver.startBuild - imageWorkingDirectory capture (actor-driver.md: "imageWorkingDirectory is captured by the driver itself")', () => {
+describe('DockerDriver.startBuild: imageWorkingDirectory capture (actor-driver.md: "imageWorkingDirectory is captured by the driver itself")', () => {
 	/** A stub covering only what `startBuild` calls: `buildImage`, `modem.followProgress` (invoking its
 	 * `onFinished` callback synchronously, as a successful build with no progress lines), and `getImage`
 	 * for the post-build inspect. */
@@ -560,7 +560,7 @@ describe('DockerDriver.startBuild - imageWorkingDirectory capture (actor-driver.
 	});
 });
 
-describe('DockerDriver.startBuild - dockerfile option (the resolved path is handed to dockerode as its `dockerfile` build option)', () => {
+describe('DockerDriver.startBuild: dockerfile option (the resolved path is handed to dockerode as its `dockerfile` build option)', () => {
 	function stubDockerCapturingBuildImageOptions() {
 		const followProgress = vi.fn(
 			(
@@ -714,7 +714,7 @@ describe('DockerDriver.startBuild - dockerfile option (the resolved path is hand
 	});
 });
 
-describe('DockerDriver.startBuild - amd64 fallback (a base image published only for linux/amd64 cannot be built on an arm64 host at all)', () => {
+describe('DockerDriver.startBuild: amd64 fallback (a base image published only for linux/amd64 cannot be built on an arm64 host at all)', () => {
 	const ARM64_MANIFEST_FAILURE =
 		'no matching manifest for linux/arm64/v8 in the manifest list entries: no match for platform in manifest: not found';
 
@@ -770,7 +770,7 @@ describe('DockerDriver.startBuild - amd64 fallback (a base image published only 
 		expect(logged.join('')).toContain('Retrying the build for linux/amd64');
 	});
 
-	it("builds a fresh tar for the retry - a tar stream is consumed once, so reusing the first attempt's would send an empty context", async () => {
+	it("builds a fresh tar for the retry: a tar stream is consumed once, so reusing the first attempt's would send an empty context", async () => {
 		const stub = stubDockerForBuildAttempts([ARM64_MANIFEST_FAILURE]);
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -817,7 +817,7 @@ describe('DockerDriver.startBuild - amd64 fallback (a base image published only 
 		expect(stub.buildImage).toHaveBeenCalledTimes(1);
 	});
 
-	it('never retries after an abort: an aborted build stays aborted rather than starting a second build the caller already cancelled', async () => {
+	it('never retries after an abort: an aborted build stays aborted rather than starting a second build the caller already canceled', async () => {
 		let finish: ((res: Array<{ error?: string }>) => void) | undefined;
 		const followProgress = vi.fn(
 			(
@@ -835,7 +835,7 @@ describe('DockerDriver.startBuild - amd64 fallback (a base image published only 
 		const outcome = driver.startBuild(buildContext('build-aborted'), () => {});
 		await vi.waitFor(() => expect(finish).toBeDefined());
 		await driver.abortBuild('build-aborted');
-		// What the destroyed request surfaces as - on an arm64 host, the very error the fallback looks for.
+		// What the destroyed request surfaces as: on an arm64 host, the very error the fallback looks for.
 		finish!([{ error: ARM64_MANIFEST_FAILURE }]);
 
 		await expect(outcome).rejects.toThrow(ARM64_MANIFEST_FAILURE);
@@ -871,7 +871,7 @@ describe('DockerDriver.ensureProbeImage (actor-driver.md: registration needs no 
 		expect(stub.buildImage).toHaveBeenCalledTimes(1);
 		const [tarball, options] = stub.buildImage.mock.calls[0]!;
 		expect(options).toMatchObject({ t: imageId });
-		// The tarball is a real Dockerfile-only tar stream, not source files - reading it back confirms
+		// The tarball is a real Dockerfile-only tar stream, not source files. Reading it back confirms
 		// both the `FROM scratch` base (no build context/network needed) and the `CMD` that keeps
 		// `createContainer` from rejecting the image with "no command specified".
 		const extract = tar.extract();
@@ -894,7 +894,7 @@ describe('DockerDriver.ensureProbeImage (actor-driver.md: registration needs no 
 		expect(entries[0]?.content).toContain('CMD');
 	});
 
-	it('builds only once and reuses the same image id on every later call - idempotent, never rebuilt per registration', async () => {
+	it('builds only once and reuses the same image id on every later call: idempotent, never rebuilt per registration', async () => {
 		const stub = stubDockerForProbeImageBuild();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -922,13 +922,13 @@ describe('DockerDriver.ensureProbeImage (actor-driver.md: registration needs no 
 	it('throws (never a hang) when the driver already knows Docker is unavailable, and never calls buildImage', async () => {
 		const stub = stubDockerForProbeImageBuild();
 		const driver = new DockerDriver(stub.docker);
-		// driver.available defaults to false - init() never ran.
+		// driver.available defaults to false: init() never ran.
 
 		await expect(driver.ensureProbeImage()).rejects.toThrow();
 		expect(stub.buildImage).not.toHaveBeenCalled();
 	});
 
-	it('does not cache a failed build - a later call gets to retry against a daemon that may have recovered', async () => {
+	it('does not cache a failed build: a later call gets to retry against a daemon that may have recovered', async () => {
 		const followProgress = vi.fn(
 			(
 				_stream: NodeJS.ReadableStream,
@@ -975,7 +975,7 @@ function http404(message: string): Error {
 
 /**
  * A stub `dockerode`-shaped object covering what `probeDevFolder` calls: `createContainer`, then
- * `container.infoArchive({ path })` (the `HEAD .../archive` stat - answered from `table`, with the
+ * `container.infoArchive({ path })` (the `HEAD .../archive` stat, answered from `table`, with the
  * header a real daemon sets) and `container.remove()`. `infoArchive` resolves with the raw
  * `http.IncomingMessage`-shaped `{ headers, resume }` dockerode hands back for that `HEAD` call.
  */
@@ -1007,7 +1007,7 @@ function stubDockerForProbe(table: ProbeStatTable, options: { createError?: Erro
 }
 
 describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-and-directory check")', () => {
-	it('binds the host root read-only at /probe (never the candidate itself - Podman would auto-create a missing one), stats the candidate component by component, and removes the never-started container', async () => {
+	it('binds the host root read-only at /probe (never the candidate itself: Podman would auto-create a missing one), stats the candidate component by component, and removes the never-started container', async () => {
 		const stub = stubDockerForProbe({ '/probe/abs': { mode: GO_DIR }, '/probe/abs/path': { mode: GO_DIR } });
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -1062,10 +1062,10 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 		warn.mockRestore();
 	});
 
-	it('never even calls createContainer when the driver already knows the daemon is unavailable - short-circuits to unreachable', async () => {
+	it('never even calls createContainer when the driver already knows the daemon is unavailable: short-circuits to unreachable', async () => {
 		const stub = stubDockerForProbe({});
 		const driver = new DockerDriver(stub.docker);
-		// driver.available defaults to false - init() never ran.
+		// driver.available defaults to false: init() never ran.
 
 		expect(await driver.probeDevFolder('/abs/path', 'image:tag')).toEqual({ ok: false, reason: 'unreachable' });
 		expect(stub.createContainer).not.toHaveBeenCalled();
@@ -1079,7 +1079,7 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 		expect(await driver.probeDevFolder('/abs/path', 'image:tag')).toEqual({ ok: false, reason: 'unreachable' });
 	});
 
-	it("classifies a 404 createContainer rejection as image-missing (the probe's own image is gone, an operational fault) - the mount source is always /, so a create rejection is never about the candidate", async () => {
+	it("classifies a 404 createContainer rejection as image-missing (the probe's own image is gone, an operational fault): the mount source is always /, so a create rejection is never about the candidate", async () => {
 		const stub = stubDockerForProbe({}, { createError: http404('no such image: image:tag') });
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -1098,7 +1098,7 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 		expect(await driver.probeDevFolder('/abs/path', 'image:tag')).toEqual({ ok: false, reason: 'unknown' });
 	});
 
-	it("classifies the daemon's 404 for the final component as not-found - the one case allowed to say so - and still removes the probe container", async () => {
+	it("classifies the daemon's 404 for the final component as not-found (the one case allowed to say so) and still removes the probe container", async () => {
 		const stub = stubDockerForProbe({ '/probe/abs': { mode: GO_DIR } });
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -1128,7 +1128,7 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 		});
 	});
 
-	it('classifies a stat rejection with no .statusCode as unreachable, and any other answered non-404 rejection as unknown - never as "does not exist"', async () => {
+	it('classifies a stat rejection with no .statusCode as unreachable, and any other answered non-404 rejection as unknown, never as "does not exist"', async () => {
 		const transport = stubDockerForProbe({ '/probe/abs': new Error('socket hang up') });
 		const transportDriver = new DockerDriver(transport.docker);
 		transportDriver.available = true;
@@ -1223,7 +1223,7 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 			expect(stub.remove).toHaveBeenCalledTimes(1);
 		});
 
-		it('a symlink reported with an empty linkTarget is unknown - never followed to /', async () => {
+		it('a symlink reported with an empty linkTarget is unknown, never followed to /', async () => {
 			const stub = stubDockerForProbe({ '/probe/link': { mode: GO_SYMLINK, linkTarget: '' } });
 			const driver = new DockerDriver(stub.docker);
 			driver.available = true;
@@ -1233,7 +1233,7 @@ describe('DockerDriver.probeDevFolder (actor-driver.md: "A host-side existence-a
 	});
 });
 
-describe('DockerDriver.startRun - an image entrypoint the dev-folder mount would hide (actor-driver.md: "stays available to the run")', () => {
+describe('DockerDriver.startRun: an image entrypoint the dev-folder mount would hide (actor-driver.md: "stays available to the run")', () => {
 	const devMountRun = {
 		runId: 'run-entry',
 		imageId: 'fake-image',
@@ -1270,7 +1270,7 @@ describe('DockerDriver.startRun - an image entrypoint the dev-folder mount would
 		return entries;
 	}
 
-	it('a relative entrypoint inside the working directory that the dev folder lacks: the file comes out of the image, lands in the container before start, and the run starts through that copy - the run log says so', async () => {
+	it('a relative entrypoint inside the working directory that the dev folder lacks: the file comes out of the image, lands in the container before start, and the run starts through that copy (the run log says so)', async () => {
 		const stub = stubDockerForRun();
 		stub.imageInspect.mockResolvedValue({
 			Config: {
@@ -1362,7 +1362,7 @@ describe('DockerDriver.startRun - an image entrypoint the dev-folder mount would
 				workingDirectory: '/usr/src/app',
 				devFolderHasIt: false,
 			},
-			// A sibling whose name merely starts with the working directory's - a raw prefix match would
+			// A sibling whose name merely starts with the working directory's: a raw prefix match would
 			// wrongly call this hidden.
 			{
 				config: { Entrypoint: ['/usr/src/app-tools/xvfb-run'] },
@@ -1406,7 +1406,7 @@ function allowDevMountRecheck(driver: DockerDriver): void {
 	vi.spyOn(driver, 'probeDevFolder').mockResolvedValue({ ok: true });
 }
 
-describe('DockerDriver.startRun - run-start dev-folder re-check (actor-driver.md: "If the registered folder has since been deleted ... the run must fail visibly - never silently mount an empty directory")', () => {
+describe('DockerDriver.startRun: run-start dev-folder re-check (actor-driver.md: "If the registered folder has since been deleted ... the run must fail visibly, never silently mount an empty directory")', () => {
 	const devMountRun = {
 		runId: 'run-recheck',
 		imageId: 'fake-image',
@@ -1450,7 +1450,7 @@ describe('DockerDriver.startRun - run-start dev-folder re-check (actor-driver.md
 		expect(stub.createContainer).not.toHaveBeenCalled();
 	});
 
-	it('fails the same way for a folder that became a file, and for one the daemon could not verify at all - never starting against whatever the daemon would mount instead', async () => {
+	it('fails the same way for a folder that became a file, and for one the daemon could not verify at all, never starting against whatever the daemon would mount instead', async () => {
 		for (const [reason, phrase] of [
 			['not-a-directory', 'is no longer a directory'],
 			['unreachable', 'could not be verified on the host (unreachable)'],
@@ -1485,7 +1485,7 @@ describe('DockerDriver.startRun - run-start dev-folder re-check (actor-driver.md
 	});
 });
 
-describe('DockerDriver.startRun - CFS CPU limit (actor-driver.md: CpuPeriod/CpuQuota, never NanoCpus)', () => {
+describe('DockerDriver.startRun: CFS CPU limit (actor-driver.md: CpuPeriod/CpuQuota, never NanoCpus)', () => {
 	it('encodes the CPU limit as HostConfig.CpuPeriod/CpuQuota derived from memoryMbytes/4096, never sets NanoCpus, and leaves Memory unchanged', async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
@@ -1498,7 +1498,7 @@ describe('DockerDriver.startRun - CFS CPU limit (actor-driver.md: CpuPeriod/CpuQ
 		await new Promise((resolve) => setImmediate(resolve));
 
 		const [options] = stub.createContainer.mock.calls[0]!;
-		// 1024 / 4096 = 0.25 core = 25000us of every 100000us period - the ratio worked example in
+		// 1024 / 4096 = 0.25 core = 25000us of every 100000us period: the ratio worked example in
 		// `requirements/actor-driver.md`'s "Resource limits" section.
 		expect(options.HostConfig?.CpuPeriod).toBe(100_000);
 		expect(options.HostConfig?.CpuQuota).toBe(25_000);
@@ -1510,7 +1510,7 @@ describe('DockerDriver.startRun - CFS CPU limit (actor-driver.md: CpuPeriod/CpuQ
 		await outcomePromise;
 	});
 
-	it("raises the computed quota to Docker's own protocol minimum of 1000us when the raw memoryMbytes/4096 ratio computes lower - a protocol floor, never a host-capacity clamp", async () => {
+	it("raises the computed quota to Docker's own protocol minimum of 1000us when the raw memoryMbytes/4096 ratio computes lower: a protocol floor, never a host-capacity clamp", async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -1534,7 +1534,7 @@ describe('DockerDriver.startRun - CFS CPU limit (actor-driver.md: CpuPeriod/CpuQ
 
 /**
  * A stub `dockerode`-shaped object supporting both `init()` (`ping`/`listNetworks`/`createNetwork`/
- * `info`) and `startRun()` (reusing `stubDockerForRun`'s own container/createContainer stub) - for
+ * `info`) and `startRun()` (reusing `stubDockerForRun`'s own container/createContainer stub), for
  * exercising the host-capacity warning end to end: `docker.info()`'s snapshot at `init()` time feeding
  * `startRun()`'s over-capacity check. `info` is caller-supplied so each test controls exactly what
  * `docker.info()` resolves (or rejects) with.
@@ -1584,7 +1584,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 	});
 
 	it('warns naming only the over-capacity resource when memory is over capacity but CPU is not', async () => {
-		// NCPU: 16, MemTotal: 8192 MB - a host with plenty of CPU relative to its RAM at the platform's own
+		// NCPU: 16, MemTotal: 8192 MB, a host with plenty of CPU relative to its RAM at the platform's own
 		// ratio. memoryMbytes: 16_384 -> 4 dedicated cores, which fits comfortably under 16; the memory
 		// figure alone (16384 > 8192) is over capacity.
 		const stub = stubDockerForCapacity(async () => ({ NCPU: 16, MemTotal: 8_589_934_592 }));
@@ -1602,7 +1602,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		expect(warning).toContain('16384 MB');
 		expect(warning).toContain('host has 8192 MB');
 		expect(warning).toMatch(/applying the requested limits anyway/);
-		// The CPU figure must not appear at all - only the over-capacity resource is named.
+		// The CPU figure must not appear at all: only the over-capacity resource is named.
 		expect(warning).not.toContain('CPU cores');
 		expect(warning).not.toContain('host has 16');
 
@@ -1617,7 +1617,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 	});
 
 	it('warns naming only the over-capacity resource when CPU is over capacity but memory is not', async () => {
-		// NCPU: 1, MemTotal: 1 TiB - a host with plenty of RAM but only a single core. memoryMbytes: 8192 ->
+		// NCPU: 1, MemTotal: 1 TiB, a host with plenty of RAM but only a single core. memoryMbytes: 8192 ->
 		// 2 dedicated cores, over the host's single core; the memory figure (8192 MB against ~1,048,576 MB
 		// of host RAM) is comfortably under capacity.
 		const stub = stubDockerForCapacity(async () => ({ NCPU: 1, MemTotal: 1_099_511_627_776 }));
@@ -1635,7 +1635,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		expect(warning).toContain('2.00 CPU cores');
 		expect(warning).toContain('host has 1');
 		expect(warning).toMatch(/applying the requested limits anyway/);
-		// The memory figure must not appear at all - only the over-capacity resource is named.
+		// The memory figure must not appear at all: only the over-capacity resource is named.
 		expect(warning).not.toContain('MB (host has');
 
 		// Still applied verbatim, unclamped.
@@ -1667,7 +1667,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		await outcomePromise;
 	});
 
-	it('produces no warning when docker.info() rejects outright - capacity unknown, never a crash, never treated as capacity zero', async () => {
+	it('produces no warning when docker.info() rejects outright: capacity unknown, never a crash, never treated as capacity zero', async () => {
 		const stub = stubDockerForCapacity(async () => {
 			throw new Error('info unavailable');
 		});
@@ -1690,7 +1690,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		await outcomePromise;
 	});
 
-	it('produces no warning when docker.info() resolves but omits NCPU/MemTotal - capacity unknown, not capacity zero', async () => {
+	it('produces no warning when docker.info() resolves but omits NCPU/MemTotal: capacity unknown, not capacity zero', async () => {
 		const stub = stubDockerForCapacity(async () => ({}));
 		const driver = new DockerDriver(stub.docker);
 		await driver.init();
@@ -1734,7 +1734,7 @@ function stubDockerForNetwork(
 }
 
 const SELF_FULL_ID = 'abc123def456789000000000000000000000000000000000000000000000000000';
-/** A hosts file with no engine-provided host entry - the Docker Engine case, where `host-gateway` is the route. */
+/** A hosts file with no engine-provided host entry: the Docker Engine case, where `host-gateway` is the route. */
 const NO_HOSTS_FILE = '/nonexistent/hosts';
 
 function attachedNetwork() {
@@ -1748,7 +1748,7 @@ function selfOnNetwork(endpoint: { Aliases?: string[]; IPAddress?: string }) {
 	return async () => ({ NetworkSettings: { Networks: { 'apify-local': endpoint } } });
 }
 
-describe('DockerDriver - how Actor containers reach the API (network alias, or the host-gateway fallback)', () => {
+describe('DockerDriver: how Actor containers reach the API (network alias, or the host-gateway fallback)', () => {
 	afterEach(() => {
 		vi.unstubAllEnvs();
 	});
@@ -1782,7 +1782,7 @@ describe('DockerDriver - how Actor containers reach the API (network alias, or t
 		warn.mockRestore();
 	});
 
-	it('when the connect succeeds, run containers get no ExtraHosts at all - the network alias is the route, and a hosts-file entry would override it', async () => {
+	it('when the connect succeeds, run containers get no ExtraHosts at all: the network alias is the route, and a hosts-file entry would override it', async () => {
 		vi.stubEnv('HOSTNAME', 'abc123def456');
 		const network = { inspect: vi.fn(async () => ({ Containers: {} })), connect: vi.fn(async () => undefined) };
 		const stub = stubDockerForNetwork(network);
@@ -1797,7 +1797,7 @@ describe('DockerDriver - how Actor containers reach the API (network alias, or t
 		expect(await extraHostsOfOneRun(stub, driver)).toBeUndefined();
 	});
 
-	it('recognises its own container as already attached by full-id prefix (HOSTNAME is the short id) with the alias registered - no connect, no warning, no ExtraHosts', async () => {
+	it('recognizes its own container as already attached by full-id prefix (HOSTNAME is the short id) with the alias registered: no connect, no warning, no ExtraHosts', async () => {
 		vi.stubEnv('HOSTNAME', 'abc123def456');
 		const network = attachedNetwork();
 		const stub = stubDockerForNetwork(
@@ -1877,7 +1877,7 @@ describe('DockerDriver - how Actor containers reach the API (network alias, or t
 		warn.mockRestore();
 	});
 
-	it('off the network, routes Actors to the host at the address the engine itself gave this container (host.containers.internal), not host-gateway - Podman before 4.1 rejects the keyword', async () => {
+	it('off the network, routes Actors to the host at the address the engine itself gave this container (host.containers.internal), not host-gateway: Podman before 4.1 rejects the keyword', async () => {
 		vi.stubEnv('HOSTNAME', '');
 		const hostsFile = path.join(await mkdtemp(path.join(os.tmpdir(), 'hosts-')), 'hosts');
 		await writeFile(

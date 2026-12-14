@@ -1,5 +1,5 @@
 /**
- * `services/events-channel.ts`'s envelope shaping for `systemInfo`/`aborting` - the sample-in,
+ * `services/events-channel.ts`'s envelope shaping for `systemInfo`/`aborting`: the sample-in,
  * platform-JSON-frame-out mapping documented in `requirements/actor-driver.md`'s "Run resource
  * telemetry" section: percent-of-one-core (never percent-of-grant), `memMaxBytes` as the configured
  * LIMIT (never a genuine peak), the ratio-only, strict-`>`-0.95 `isCpuOverloaded` test, running avg/max,
@@ -64,11 +64,11 @@ describe('events-channel: publishSystemInfo', () => {
 		});
 	});
 
-	it('cpuCurrentUsage is percent of ONE core, verbatim from the sample - never percent of the grant', () => {
+	it('cpuCurrentUsage is percent of ONE core, verbatim from the sample, never percent of the grant', () => {
 		const runId = 'run-2';
 		const { frames } = captureFrames(runId);
 
-		// A run granted 0.25 core, observed at 20% of one core (0.8 of its own grant) - the figures
+		// A run granted 0.25 core, observed at 20% of one core (0.8 of its own grant): the figures
 		// requirements/actor-driver.md uses to distinguish the two conventions (percent-of-one-core vs
 		// percent-of-grant).
 		publishSystemInfo(runId, sample({ cpuPercentOfOneCore: 20 }), { memoryMbytes: 1024 });
@@ -78,7 +78,7 @@ describe('events-channel: publishSystemInfo', () => {
 		expect(data.cpuCurrentUsage).not.toBe(80);
 	});
 
-	it('memMaxBytes is the configured memory LIMIT and stays constant across samples with different observed usage - never a growing peak', () => {
+	it('memMaxBytes is the configured memory LIMIT and stays constant across samples with different observed usage, never a growing peak', () => {
 		const runId = 'run-3';
 		const { frames } = captureFrames(runId);
 		const grant = { memoryMbytes: 1024 };
@@ -107,7 +107,7 @@ describe('events-channel: publishSystemInfo', () => {
 		const runId = 'run-zero-grant';
 		const { frames } = captureFrames(runId);
 
-		// grantedCores = dedicatedCpusFor(0) = 0 - the `grantedCores > 0 &&` guard must short-circuit before
+		// grantedCores = dedicatedCpusFor(0) = 0: the `grantedCores > 0 &&` guard must short-circuit before
 		// any `usedCores / grantedCores` division ever happens.
 		publishSystemInfo(runId, sample({ cpuPercentOfOneCore: 20 }), { memoryMbytes: 0 });
 
@@ -131,7 +131,7 @@ describe('events-channel: publishSystemInfo', () => {
 		expect(last.cpuMaxUsage).toBe(30);
 	});
 
-	it('two different runs accumulate their own independent avg/max state - one run publishing never affects the other', () => {
+	it('two different runs accumulate their own independent avg/max state: one run publishing never affects the other', () => {
 		const { frames: framesA } = captureFrames('run-a');
 		const { frames: framesB } = captureFrames('run-b');
 
@@ -154,7 +154,7 @@ describe('events-channel: publishAborting', () => {
 		resetEventsChannelForTests();
 	});
 
-	it('emits exactly {"name":"aborting","data":{}} - a literal empty object, no keys', () => {
+	it('emits exactly {"name":"aborting","data":{}}: a literal empty object, no keys', () => {
 		const runId = 'run-abort-1';
 		const { frames } = captureFrames(runId);
 
@@ -185,7 +185,7 @@ describe('events-channel: publishMigrating/publishPersistState', () => {
 		resetEventsChannelForTests();
 	});
 
-	it('publishMigrating emits exactly {"name":"migrating","data":{}} - a literal empty object, matching aborting', () => {
+	it('publishMigrating emits exactly {"name":"migrating","data":{}}: a literal empty object, matching aborting', () => {
 		const runId = 'run-migrate-1';
 		const { frames } = captureFrames(runId);
 
@@ -212,7 +212,7 @@ describe('events-channel: publishMigrating/publishPersistState', () => {
 		expect(() => publishPersistState('run-persist-nobody', false)).not.toThrow();
 	});
 
-	it('one run subscriber never sees another run frames - per-run isolation holds for migrating too', () => {
+	it('one run subscriber never sees another run frames: per-run isolation holds for migrating too', () => {
 		const { frames: framesA } = captureFrames('run-migrate-a');
 		const { frames: framesB } = captureFrames('run-migrate-b');
 

@@ -1,6 +1,6 @@
 /**
  * Pure-function coverage for `validateDevFolderPathShape` (`actor-driver.md`'s "Registration validates
- * the path in two layers" bullet: shape pre-filter runs first - absolute POSIX path, no newline/NUL,
+ * the path in two layers" bullet: shape pre-filter runs first: absolute POSIX path, no newline/NUL,
  * length cap, `~` never expanded). This is the only
  * layer of validation exercisable with no registries/driver at all; `setDevFolder`'s build-first and
  * host-side-probe layers are covered by `test/integration/dev-folder.test.ts`.
@@ -22,7 +22,7 @@ describe('validateDevFolderPathShape', () => {
 		expect(validateDevFolderPathShape('relative/path')).toMatch(/absolute/i);
 	});
 
-	it('does not expand a leading "~" - rejected as non-absolute, not resolved to some assumed home directory', () => {
+	it('does not expand a leading "~": rejected as non-absolute, not resolved to some assumed home directory', () => {
 		expect(validateDevFolderPathShape('~/my-actor')).toMatch(/absolute/i);
 	});
 

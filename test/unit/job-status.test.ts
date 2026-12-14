@@ -10,7 +10,7 @@ interface FakeJob {
 	finishedAt?: string;
 }
 
-/** A minimal in-memory stand-in for `Registry<T>` - `Registry` has a private constructor/mutex, so it
+/** A minimal in-memory stand-in for `Registry<T>`: `Registry` has a private constructor/mutex, so it
  * cannot be satisfied structurally by a plain test double; `transitionJobStatus` is typed against the
  * narrower `StatusRegistry<T>` interface for exactly this reason. */
 function fakeRegistry(initial: Record<string, FakeJob>): StatusRegistry<FakeJob> {
@@ -29,14 +29,14 @@ function fakeRegistry(initial: Record<string, FakeJob>): StatusRegistry<FakeJob>
 }
 
 describe('isTerminalJobStatus', () => {
-	it('SUCCEEDED, FAILED, ABORTED and TIMED-OUT are terminal', () => {
+	it('SUCCEEDED, FAILED, ABORTED, and TIMED-OUT are terminal', () => {
 		expect(isTerminalJobStatus('SUCCEEDED')).toBe(true);
 		expect(isTerminalJobStatus('FAILED')).toBe(true);
 		expect(isTerminalJobStatus('ABORTED')).toBe(true);
 		expect(isTerminalJobStatus('TIMED-OUT')).toBe(true);
 	});
 
-	it('READY, RUNNING and ABORTING are not terminal', () => {
+	it('READY, RUNNING, and ABORTING are not terminal', () => {
 		expect(isTerminalJobStatus('READY')).toBe(false);
 		expect(isTerminalJobStatus('RUNNING')).toBe(false);
 		expect(isTerminalJobStatus('ABORTING')).toBe(false);
@@ -149,7 +149,7 @@ describe('transitionJobStatus', () => {
 			seen.push(current);
 		});
 		expect(seen).toEqual([{ id: 'a', status: 'ABORTING' }]);
-		expect(result?.status).toBe('ABORTING'); // unchanged - ABORTING -> FAILED is not allowed
+		expect(result?.status).toBe('ABORTING'); // unchanged: ABORTING -> FAILED is not allowed
 	});
 
 	it('invokes onBeforeTransition with null for a record that does not exist', async () => {
@@ -166,11 +166,11 @@ describe('transitionJobStatus', () => {
 	 * read and a concurrent mutex-serialized write): built on top of the REAL `KeyedMutex` (already
 	 * independently proven FIFO/no-overlap in `mutex.test.ts`), rather
 	 * than `fakeRegistry` above (whose `update` is synchronous and so never actually races anything). This
-	 * `StatusRegistry` deliberately holds its FIRST `update` call's read+write open behind a gate - mirroring
-	 * `runInBackground`'s own real, slow `@crawlee/fs-storage` I/O not yet having settled - while a SECOND,
+	 * `StatusRegistry` deliberately holds its FIRST `update` call's read+write open behind a gate (mirroring
+	 * `runInBackground`'s own real, slow `@crawlee/fs-storage` I/O not yet having settled) while a SECOND,
 	 * concurrently-issued `transitionJobStatus` call (mirroring `abortRun`) is already queued behind it on
 	 * the same mutex key. `onBeforeTransition` must observe whatever the first call ultimately wrote, never
-	 * the value the record held before that write - which is exactly what a separate, unguarded
+	 * the value the record held before that write, which is exactly what a separate, unguarded
 	 * `registry.get(id)` taken at the same wall-clock moment (the pre-fix shape of `abortRun`) would have
 	 * returned instead: the stale, pre-transition status.
 	 */
@@ -191,7 +191,7 @@ describe('transitionJobStatus', () => {
 				return mutex.run(id, async () => {
 					callCount += 1;
 					// Only the FIRST call (simulating `runInBackground`'s own READY -> RUNNING write) pauses
-					// here, before actually reading/writing - a second, concurrently-issued call (simulating
+					// here, before actually reading/writing. A second, concurrently-issued call (simulating
 					// `abortRun`) still has to wait its turn on this same mutex key regardless, so it can only
 					// ever observe what THIS call ends up writing, never anything from before it.
 					if (callCount === 1) await firstWriteGate;
@@ -207,7 +207,7 @@ describe('transitionJobStatus', () => {
 		// Issued first, but deliberately held open by the gate above.
 		const runningPromise = transitionJobStatus(registry, 'a', 'RUNNING');
 
-		// Issued while the first transition is still in flight - the concurrent-abort-during-a-still-settling
+		// Issued while the first transition is still in flight: the concurrent-abort-during-a-still-settling
 		// write interleaving this test exists to cover.
 		let observedBeforeAborting: JobStatus | null | undefined;
 		const abortingPromise = transitionJobStatus(registry, 'a', 'ABORTING', {}, (current) => {

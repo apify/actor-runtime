@@ -65,7 +65,7 @@ describe('matchSpecPath', () => {
 		expect(matchSpecPath('GET', 'v2/actor-tasks/abc/webhooks')?.implemented).toBe(true);
 	});
 
-	it('serves schedules, their log and manual invocation', () => {
+	it('serves schedules, their log, and manual invocation', () => {
 		expect(matchSpecPath('POST', 'v2/schedules')?.implemented).toBe(true);
 		expect(matchSpecPath('PUT', 'v2/schedules/abc')?.implemented).toBe(true);
 		expect(matchSpecPath('GET', 'v2/schedules/abc/log')?.implemented).toBe(true);

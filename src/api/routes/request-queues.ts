@@ -19,9 +19,9 @@ const DEFAULT_HEAD_LIMIT = 100;
 const DEFAULT_LOCK_SECS = 60;
 
 /**
- * The full request-queue operation surface, parameterised over how the queue's storage record is
- * resolved - directly by `:queueId`, or via a run's `defaultRequestQueueId` for the
- * `actor-runs/:runId/request-queue/*` aliases. Both mount points get byte-identical behaviour.
+ * The full request-queue operation surface, parameterized over how the queue's storage record is
+ * resolved: directly by `:queueId`, or via a run's `defaultRequestQueueId` for the
+ * `actor-runs/:runId/request-queue/*` aliases. Both mount points get byte-identical behavior.
  */
 export function mountRequestQueueOperations(router: Router, basePath: string, resolveQueue: ResolveQueue): void {
 	async function requireQueue(req: Request): Promise<StorageRecord> {
@@ -203,7 +203,7 @@ export function mountRequestQueues(router: Router): void {
 		'/request-queues/:queueId',
 		h(async (req, res) => {
 			const record = await resolveStorageParam(req, 'queueId', 'requestQueue');
-			// Matches the real platform and this API's own documented contract - see the identical note
+			// Matches the real platform and this API's own documented contract. See the identical note
 			// on `DELETE /datasets/:datasetId`.
 			if (!record) throw recordNotFound();
 			await dropStorage(record);

@@ -7,10 +7,10 @@ import { standbyUrl, type StandbyUrlAudience } from '../../services/standby-conf
 import { containerUrl } from '../../services/container-url.js';
 import { defaultRunOptionsOf } from '../../services/default-run-options.js';
 
-/** Matches `services/actors.ts`'s `DEFAULT_BUILD_TAG` - backfilled here only for run records that
+/** Matches `services/actors.ts`'s `DEFAULT_BUILD_TAG`. Backfilled here only for run records that
  * predate `options.build` (directly-seeded test fixtures); every real run always has it set already. */
 const DEFAULT_RUN_BUILD_TAG = 'latest';
-/** Matches `services/runs.ts`'s `DISK_MBYTES_PER_MEMORY_MBYTE` - backfilled here only for run records
+/** Matches `services/runs.ts`'s `DISK_MBYTES_PER_MEMORY_MBYTE`. Backfilled here only for run records
  * that predate `options.diskMbytes`; every real run always has it set already. */
 const DISK_MBYTES_PER_MEMORY_MBYTE = 2;
 
@@ -92,8 +92,8 @@ export function runDto(run: RunRecord, audience: StandbyUrlAudience = 'host') {
 		defaultRequestQueueId: run.defaultRequestQueueId,
 		storageIds: runStorageIds(run),
 		// `build`/`diskMbytes` and top-level `generalAccess` are required by the real Apify API contract
-		// (`apify-client`'s `RunOptions`/`Run` pydantic models have no default for any of the three) -
-		// every real run already has them (`services/runs.ts`'s `startRun`); the fallbacks here only cover
+		// (`apify-client`'s `RunOptions`/`Run` pydantic models have no default for any of the three).
+		// Every real run already has them (`services/runs.ts`'s `startRun`); the fallbacks here only cover
 		// directly-seeded test fixtures that predate these fields.
 		options: {
 			build: run.options.build ?? DEFAULT_RUN_BUILD_TAG,
@@ -113,7 +113,7 @@ export function runDto(run: RunRecord, audience: StandbyUrlAudience = 'host') {
 		usageUsd: usage.usageUsd,
 		usageTotalUsd: usage.usageTotalUsd,
 		...(usage.eventUsage ? { eventUsage: usage.eventUsage } : {}),
-		// Omitted, not nulled, on a run without pricing - the SDKs key their "is this pay-per-event" check
+		// Omitted, not nulled, on a run without pricing: the SDKs key their "is this pay-per-event" check
 		// off the field's presence.
 		...(run.pricingInfo ? { pricingInfo: run.pricingInfo } : {}),
 		...(run.chargedEventCounts ? { chargedEventCounts: run.chargedEventCounts } : {}),

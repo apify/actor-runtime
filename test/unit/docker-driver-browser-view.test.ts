@@ -1,6 +1,6 @@
 /** `DockerDriver`'s browser-view surface (actor-driver.md: "Browser view"): `startBrowserViewer` /
  * `stopBrowserViewer` and `startRun`'s X-socket volume mount. Split out of `docker-driver.test.ts` (one
- * file per area, like `docker-driver-debug.test.ts`). No daemon here - a stub `dockerode` records calls. */
+ * file per area, like `docker-driver-debug.test.ts`). No daemon here: a stub `dockerode` records calls. */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -87,7 +87,7 @@ describe('DockerDriver.startBrowserViewer / stopBrowserViewer', () => {
 		else process.env[PAYLOAD_ENV] = originalEnv;
 	});
 
-	it('imports the bundled rootfs under the payload version tag when the daemon has no such image yet, then creates the tmpfs 1777 volume and starts the labelled sidecar on apify-local', async () => {
+	it('imports the bundled rootfs under the payload version tag when the daemon has no such image yet, then creates the tmpfs 1777 volume and starts the labeled sidecar on apify-local', async () => {
 		const stub = stubDockerForViewer();
 		const driver = new DockerDriver(stub.docker);
 		driver.available = true;
@@ -231,7 +231,7 @@ describe('DockerDriver.startBrowserViewer / stopBrowserViewer', () => {
 		expect(stub.container.remove).toHaveBeenCalledWith({ force: true });
 		expect(stub.getVolume).toHaveBeenCalledWith('actor-runtime-x11-run-6');
 		expect(stub.volumeRemove).toHaveBeenCalledWith({ force: true });
-		// Nothing is left tracked - a later stop for this run is a no-op.
+		// Nothing is left tracked: a later stop for this run is a no-op.
 		stub.calls.length = 0;
 		await driver.stopBrowserViewer('run-6');
 		expect(stub.calls).toEqual([]);
@@ -276,7 +276,7 @@ describe('DockerDriver.startBrowserViewer / stopBrowserViewer', () => {
 	});
 });
 
-describe('DockerDriver.startRun - the X-socket volume mount', () => {
+describe('DockerDriver.startRun: the X-socket volume mount', () => {
 	it('mounts the given volume at /tmp/.X11-unix and changes nothing else about the container (no env, ports, or command)', async () => {
 		const stub = stubDockerForRun();
 		const driver = new DockerDriver(stub.docker);

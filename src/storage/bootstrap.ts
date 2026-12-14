@@ -1,11 +1,11 @@
 /**
  * The service-locator bootstrap. This is the ONLY module in the codebase allowed to import
- * `FileSystemStorageBackend`, touch `Configuration`, or call `serviceLocator` setters - every other
+ * `FileSystemStorageBackend`, touch `Configuration`, or call `serviceLocator` setters: every other
  * module reaches storage exclusively through the `Dataset` / `KeyValueStore` / `RequestQueue`
  * frontends re-exported from here (see `storage/registries.ts`, `storage/open.ts`).
  *
  * Order matters and is fixed by the design:
- *   1. `Configuration` with `purgeOnStart: false` (anti-purge switch) - set first.
+ *   1. `Configuration` with `purgeOnStart: false` (anti-purge switch), set first.
  *   2. `FileSystemStorageBackend` with `requestQueueAccess: 'single'`.
  *   3. An explicit `LocalEventManager`, never `.init()`-ed (no persistState/systemInfo intervals).
  *
@@ -53,7 +53,7 @@ export function bootstrapStorage(dataDir: string): RuntimeStorage {
 	serviceLocator.setStorageBackend(storageBackend);
 
 	// Never call .init(): that would start persistState/systemInfo intervals we have no use for and
-	// don't want to have to shut down cleanly.
+	// do not want to have to shut down cleanly.
 	serviceLocator.setEventManager(LocalEventManager.fromConfiguration(configuration));
 
 	current = { configuration, storageBackend, dataDir };

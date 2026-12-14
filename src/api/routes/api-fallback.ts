@@ -1,12 +1,12 @@
 /**
- * `GET`/`POST /actor-runtime/api-fallback` (`api.md`'s "Upstream fallback" section) - mounted on the
+ * `GET`/`POST /actor-runtime/api-fallback` (`api.md`'s "Upstream fallback" section): mounted on the
  * same `/actor-runtime` sub-router `dev-folder.ts` already registers on, so it shares that router's
  * single `auth()` registration (`server.ts`) rather than adding its own, and is served at both mounts
  * (`/actor-runtime/api-fallback` and `/v2/actor-runtime/api-fallback`) the same way the dev-folder route
  * is.
  *
- * `GET` reads the current toggle state; `POST` accepts a **partial** body - either
- * `fallbackUnimplementedEnabled`, `fallbackNotFoundEnabled`, or both - and merges it into the existing
+ * `GET` reads the current toggle state; `POST` accepts a **partial** body (either
+ * `fallbackUnimplementedEnabled`, `fallbackNotFoundEnabled`, or both) and merges it into the existing
  * state via `setApiFallbackState`, leaving any field the body didn't mention untouched. `upstreamBaseUrl`
  * is reported on every response but is never itself a settable field.
  */
@@ -27,7 +27,7 @@ function respondWithState(): ApiFallbackState & { upstreamBaseUrl: string } {
 /** Parses and validates a `POST` body into a `setApiFallbackState` patch, throwing `invalid-request` for
  * every malformed shape the spec names: not a JSON object (array, string, number, `null`), present but
  * empty (`{}`), an unknown key, or a present key whose value isn't a boolean. Never partially applies a
- * rejected body - the caller only ever sees the merged state after every field in the body has passed
+ * rejected body: the caller only ever sees the merged state after every field in the body has passed
  * this check. */
 function parsePatch(raw: unknown): Partial<ApiFallbackState> {
 	if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {

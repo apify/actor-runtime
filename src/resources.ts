@@ -1,10 +1,10 @@
 /** Memory (MB) granted one full CPU core, per the platform's own memory-to-CPU ratio. */
 const MEMORY_MBYTES_PER_CPU = 4096;
 
-/** Docker's CFS period, in microseconds - the denominator `CpuQuota` is expressed against. */
+/** Docker's CFS period, in microseconds: the denominator `CpuQuota` is expressed against. */
 export const CPU_PERIOD_US = 100_000;
 
-/** Docker's protocol minimum for `HostConfig.CpuQuota` - a floor on the encoding, not a host clamp. */
+/** Docker's protocol minimum for `HostConfig.CpuQuota`: a floor on the encoding, not a host clamp. */
 const MIN_CPU_QUOTA_US = 1000;
 
 /** The run's dedicated CPU cores, derived from its memory grant alone. */
@@ -24,7 +24,7 @@ const MAX_PLATFORM_MEMORY_MBYTES = 32_768;
 
 /**
  * A warning for a memory grant the Apify platform would refuse outright, or `undefined` for one it
- * accepts. This runtime applies whatever it is given (`unsupported.md` - memory steps and bounds are
+ * accepts. This runtime applies whatever it is given (`unsupported.md`: memory steps and bounds are
  * deliberately not enforced), so the run still starts; what the warning buys is that a developer finds
  * out here rather than on the first platform run. Worth saying for pay-per-event Actors especially: the
  * pre-charged `apify-actor-start` count is one per *whole* gigabyte, so a grant between two steps pays
