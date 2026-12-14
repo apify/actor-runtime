@@ -54,23 +54,17 @@ env-setter like `cross-env` if you add it as a dependency.
 
 ## Bumping the pinned Crawlee v4 version
 
-`@crawlee/core` and `@crawlee/fs-storage` are pinned to the exact version the npm `v4` dist-tag
+`@crawlee/core` and `@crawlee/fs-storage` are pinned to the exact version the npm `latest` dist-tag
 resolves to (both must move in lockstep - `@crawlee/fs-storage` pins its own native addon,
 `@crawlee/fs-storage-native`). To bump:
 
 ```bash
-pnpm view @crawlee/core dist-tags.v4
-pnpm view @crawlee/fs-storage dist-tags.v4   # should match
+pnpm view @crawlee/core dist-tags.latest
+pnpm view @crawlee/fs-storage dist-tags.latest   # should match
 # update both versions in package.json, then:
 pnpm install
 pnpm run build && pnpm test
 ```
-
-While bumping, check whether the `pnpm.overrides` pin on `@crawlee/fs-storage-native` in
-`package.json` is still needed: it forces the first release with linux-arm64 bindings
-(`0.1.5-beta.19`, API-identical to the `0.1.5-beta.18` that released `@crawlee/fs-storage`
-versions still depend on). Once the bumped `@crawlee/fs-storage` depends on `>= 0.1.5-beta.19`
-on its own, delete the override.
 
 ## Releasing
 
