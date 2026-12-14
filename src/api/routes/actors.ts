@@ -249,7 +249,6 @@ export async function startActorRun(
 		standbyUrl: standbyUrl(actor, requireUser(req).username),
 		proxyPassword: resolveProxyPassword(requireUser(req)),
 		apiBaseUrl: CONTAINER_API_BASE_URL,
-		token: requireUser(req).token,
 	});
 }
 

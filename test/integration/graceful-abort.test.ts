@@ -176,7 +176,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const frames: string[] = [];
 			const unsubscribe = subscribeEvents(record.id, (frame) => frames.push(frame));
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			const aborted = await abortRun(driver, record); // gracefully omitted entirely
@@ -197,7 +197,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			const aborted = await abortRun(driver, record, false);
@@ -219,7 +219,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const frames: string[] = [];
 			const unsubscribe = subscribeEvents(record.id, (frame) => frames.push(frame));
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			// Faked only from here on, and only `setTimeout`/`clearTimeout`: `abortRun`'s 30s wait is the
@@ -267,7 +267,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -297,7 +297,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			await getRegistries().runs.set(record.id, record);
 			// Deliberately no `subscribeEvents(record.id, ...)` call at all: nobody is connected.
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -352,7 +352,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -398,7 +398,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });

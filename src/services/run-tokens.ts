@@ -1,5 +1,5 @@
 /**
- * The token a run's container is given as `APIFY_TOKEN` (`actor-driver.md`'s "Run token"). As on the
+ * The token a run's container is given as `APIFY_TOKEN` (`actor-driver.md`'s environment variables). As on the
  * platform it is the run's own: it acts as the user the run belongs to, and a request made with it is
  * known to come from that run, which is what the run's usage is counted by.
  *
@@ -81,6 +81,25 @@ async function ownerOf(runId: string, issue: number): Promise<string | undefined
 	return isWithinValidity(run.finishedAt) ? run.userId : undefined;
 }
 
+/** The users of runs that made a call, kept current by the registry: a run makes its calls in bursts,
+ * and reading its user from disk for each one more than doubled what a call costs. */
+const users = new Map<string, UserRecord>();
+let stopWatchingUsers: (() => void) | undefined;
+
+async function userOf(userId: string): Promise<UserRecord | null> {
+	const known = users.get(userId);
+	if (known) return known;
+	stopWatchingUsers ??= getRegistries().users.onChange((previous, next) => {
+		const id = (next ?? previous)?.id;
+		if (!id || !users.has(id)) return;
+		if (next) users.set(id, next);
+		else users.delete(id);
+	});
+	const user = await getRegistries().users.get(userId);
+	if (user) users.set(userId, user);
+	return user;
+}
+
 export interface TokenHolder {
 	user: UserRecord;
 	/** Set when the token is a run's own. */
@@ -89,14 +108,13 @@ export interface TokenHolder {
 
 /**
  * Who a presented token belongs to. `null` for a run token that is forged, expired, or whose run is
- * gone; any
- * other token always has a user, created on first sight (`getOrCreateUserForToken`).
+ * gone. Any other token always has a user, created on first sight (`getOrCreateUserForToken`).
  */
 export async function resolveToken(token: string): Promise<TokenHolder | null> {
 	if (!isRunToken(token)) return { user: await getOrCreateUserForToken(token) };
 	const parsed = parseRunToken(token);
 	const userId = parsed ? await ownerOf(parsed.runId, parsed.issue) : undefined;
-	const user = userId ? await getRegistries().users.get(userId) : null;
+	const user = userId ? await userOf(userId) : null;
 	return user ? { user, runId: parsed!.runId } : null;
 }
 
@@ -105,4 +123,7 @@ export function resetRunTokensForTests(): void {
 	liveRuns.clear();
 	stopWatchingRuns?.();
 	stopWatchingRuns = undefined;
+	users.clear();
+	stopWatchingUsers?.();
+	stopWatchingUsers = undefined;
 }

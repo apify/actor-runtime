@@ -186,7 +186,6 @@ export interface StartRunOptions {
 	/** `''` sets `APIFY_PROXY_PASSWORD` explicitly empty (the Apify Proxy setting turned off). */
 	proxyPassword?: string;
 	apiBaseUrl: string;
-	token: string;
 }
 
 function versionEnvOf(actor: ActorRecord, version: ActorVersionRecord | undefined): Record<string, string> {
@@ -484,7 +483,6 @@ export interface ResurrectRunOptions {
 	standbyUrl?: string;
 	proxyPassword?: string;
 	apiBaseUrl: string;
-	token: string;
 }
 
 /** The route maps each of these to its HTTP status and error type. */
@@ -733,7 +731,6 @@ export async function runInBackground(
 	// As on the platform: the run's token and its secret env vars, never its secret input fields.
 	const logRedactor = createLogRedactor([
 		runTokenFor(record.id, record.stats?.resurrectCount),
-		options.token,
 		...decryptedEnvVars(keyedActor, version?.envVars)
 			.filter((envVar) => envVar.isSecret)
 			.map((envVar) => envVar.value),

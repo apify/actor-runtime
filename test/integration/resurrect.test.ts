@@ -354,7 +354,7 @@ describe('run resurrection', () => {
 		};
 		await getRegistries().runs.set(record.id, record);
 
-		const result = await resurrectRun(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+		const result = await resurrectRun(driver, actor, record, { apiBaseUrl: server.baseUrl });
 		expect(result.kind).toBe('resurrected');
 		expect((result as { run: RunRecord }).run.stats?.durationMillisBeforeResurrect).toBeGreaterThanOrEqual(100_000);
 		expect((result as { run: RunRecord }).run.stats?.durationMillisBeforeResurrect).toBeLessThan(101_000);
