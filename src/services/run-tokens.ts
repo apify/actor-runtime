@@ -3,12 +3,13 @@
  * platform it is the run's own: it acts as the user the run belongs to, and a request made with it is
  * known to come from that run, which is what the run's usage is counted by.
  *
- * Nothing is stored: the token is the run id signed with the runtime's key, so it cannot be made up for
- * another run. Unlike the platform's, it is therefore the same again after a resurrection.
+ * Nothing is stored: the token is the run id and how many times the run was resurrected, signed with
+ * the runtime's key. So it cannot be made up for another run, and a resurrection gives the run a new
+ * one, as on the platform.
  */
 import { timingSafeEqual } from 'node:crypto';
 
-import type { UserRecord } from '../storage/entities.js';
+import type { RunRecord, UserRecord } from '../storage/entities.js';
 import { getRegistries } from '../storage/registries.js';
 import { isTerminalJobStatus } from './job-status.js';
 import { sign } from './token-vault.js';
@@ -17,49 +18,57 @@ import { getOrCreateUserForToken } from './users.js';
 /** The platform's own prefix for a run's API token (`ACCESS_KEY_TYPE_TOKEN_PREFIXES`). */
 const RUN_TOKEN_PREFIX = 'apify_actor_run_api_';
 
-function signatureOf(runId: string): string {
-	return sign(`run-token:${runId}`);
+function signatureOf(runId: string, issue: number): string {
+	return sign(`run-token:${runId}:${issue}`);
 }
 
-export function runTokenFor(runId: string): string {
-	return `${RUN_TOKEN_PREFIX}${runId}_${signatureOf(runId)}`;
+/** `issue` is the run's `stats.resurrectCount`: each life of a run has a token of its own. */
+export function runTokenFor(runId: string, issue = 0): string {
+	return `${RUN_TOKEN_PREFIX}${runId}_${issue}_${signatureOf(runId, issue)}`;
+}
+
+function issueOf(run: Pick<RunRecord, 'stats'>): number {
+	return run.stats?.resurrectCount ?? 0;
 }
 
 function isRunToken(token: string): boolean {
 	return token.startsWith(RUN_TOKEN_PREFIX);
 }
 
-/** The run a token was made for, or `undefined` for a token that is not a validly signed run token. */
-function runIdOfToken(token: string): string | undefined {
-	const separator = token.lastIndexOf('_');
-	const runId = token.slice(RUN_TOKEN_PREFIX.length, separator);
-	const given = Buffer.from(token.slice(separator + 1));
-	const expected = Buffer.from(signatureOf(runId));
-	return given.length === expected.length && timingSafeEqual(given, expected) ? runId : undefined;
+/** The run and issue a token was made for, or `undefined` for one that is not validly signed. */
+function parseRunToken(token: string): { runId: string; issue: number } | undefined {
+	const [runId, issueText, signature, ...rest] = token.slice(RUN_TOKEN_PREFIX.length).split('_');
+	if (!runId || !issueText || !signature || rest.length > 0 || !/^\d+$/.test(issueText)) return undefined;
+	const issue = Number(issueText);
+	const given = Buffer.from(signature);
+	const expected = Buffer.from(signatureOf(runId, issue));
+	return given.length === expected.length && timingSafeEqual(given, expected) ? { runId, issue } : undefined;
 }
 
 /** As on the platform, where a run's token is set to expire a day after the run ends. */
 const VALID_AFTER_FINISH_MS = 24 * 60 * 60 * 1000;
 
-/** Live run to the user it belongs to: saves a registry read on every call a run makes. An entry goes
- * when its run ends or is deleted, so a finished run is always read afresh and its expiry checked. */
-const ownerByLiveRun = new Map<string, string>();
+/** Live run to its user and current issue: saves a registry read on every call a run makes. An entry
+ * goes when its run ends or is deleted, so a finished run is always read afresh and its expiry checked. */
+const liveRuns = new Map<string, { userId: string; issue: number }>();
 let stopWatchingRuns: (() => void) | undefined;
 
 function watchRuns(): void {
 	stopWatchingRuns ??= getRegistries().runs.onChange((previous, next) => {
-		if (previous && (!next || isTerminalJobStatus(next.status))) ownerByLiveRun.delete(previous.id);
+		if (previous && (!next || isTerminalJobStatus(next.status))) liveRuns.delete(previous.id);
 	});
 }
 
-async function ownerOfRun(runId: string): Promise<string | undefined> {
-	const cached = ownerByLiveRun.get(runId);
-	if (cached) return cached;
+/** The user of the run a token was issued for, unless the run has been resurrected since or the token
+ * has expired. */
+async function ownerOf(runId: string, issue: number): Promise<string | undefined> {
+	const live = liveRuns.get(runId);
+	if (live) return live.issue === issue ? live.userId : undefined;
 	const run = await getRegistries().runs.get(runId);
-	if (!run) return undefined;
+	if (!run || issueOf(run) !== issue) return undefined;
 	if (!isTerminalJobStatus(run.status)) {
 		watchRuns();
-		ownerByLiveRun.set(runId, run.userId);
+		liveRuns.set(runId, { userId: run.userId, issue });
 		return run.userId;
 	}
 	const finishedAt = run.finishedAt ? Date.parse(run.finishedAt) : 0;
@@ -73,20 +82,21 @@ export interface TokenHolder {
 }
 
 /**
- * Who a presented token belongs to. `null` for a run token that is forged, expired, or whose run is gone; any
+ * Who a presented token belongs to. `null` for a run token that is forged, expired, from before a
+ * resurrection, or whose run is gone; any
  * other token always has a user, created on first sight (`getOrCreateUserForToken`).
  */
 export async function resolveToken(token: string): Promise<TokenHolder | null> {
 	if (!isRunToken(token)) return { user: await getOrCreateUserForToken(token) };
-	const runId = runIdOfToken(token);
-	const userId = runId ? await ownerOfRun(runId) : undefined;
+	const parsed = parseRunToken(token);
+	const userId = parsed ? await ownerOf(parsed.runId, parsed.issue) : undefined;
 	const user = userId ? await getRegistries().users.get(userId) : null;
-	return user ? { user, runId } : null;
+	return user ? { user, runId: parsed!.runId } : null;
 }
 
 /** Test-only. Never call this from runtime code. */
 export function resetRunTokensForTests(): void {
-	ownerByLiveRun.clear();
+	liveRuns.clear();
 	stopWatchingRuns?.();
 	stopWatchingRuns = undefined;
 }

@@ -103,8 +103,13 @@ describe('storage operations of a run', () => {
 	}
 
 	/** A call as `run`'s container makes it: with the run's own token. */
-	function fromContainer(run: { id: string }, method: string, path: string, body?: unknown): Promise<AxiosResponse> {
-		return call(method, path, body, runTokenFor(run.id));
+	function fromContainer(
+		run: { id: string; issue?: number },
+		method: string,
+		path: string,
+		body?: unknown,
+	): Promise<AxiosResponse> {
+		return call(method, path, body, runTokenFor(run.id, run.issue));
 	}
 
 	function call(method: string, path: string, body: unknown, token = server.token): Promise<AxiosResponse> {
@@ -338,8 +343,12 @@ describe('storage operations of a run', () => {
 		await driver.waitForStartCalls(driver.startCalls.length + 1);
 		expect(await operationsOf(run.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 1 });
 
-		await fromContainer(run, 'GET', `${store}/records/STATE`);
-		await fromContainer(run, 'PUT', `${store}/records/STATE`, { step: 2 });
+		// The second life has a token of its own; the first one's is not accepted again.
+		const resurrected = { id: run.id, issue: 1 };
+		expect((await fromContainer(run, 'GET', `${store}/records/STATE`)).status).toBe(401);
+		expect((await fromContainer(resurrected, 'GET', `${store}/records/STATE`)).status).toBe(200);
+		await fromContainer(resurrected, 'PUT', `${store}/records/STATE`, { step: 2 });
+		expect(driver.startCalls.at(-1)!.ctx.env.APIFY_TOKEN).toBe(runTokenFor(run.id, 1));
 		expect(await operationsOf(run.id)).toEqual({
 			...NO_OPERATIONS,
 			KEY_VALUE_STORE_READS: 1,

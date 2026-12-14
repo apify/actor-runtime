@@ -119,12 +119,15 @@ describe('run resurrection', () => {
 		const second = driver.startCalls[1]!;
 		expect(second.ctx.runId).toBe(runId);
 		expect(second.ctx.imageId).toBe(driver.startCalls[0]!.ctx.imageId);
-		// Same env except the timeout deadline, which moves with the restarted budget (`actor-driver.md`).
+		// Same env except the timeout deadline, which moves with the restarted budget, and the run's token,
+		// which a resurrection replaces (`actor-driver.md`).
 		const firstEnv = driver.startCalls[0]!.ctx.env;
 		const timeoutAtKeys = ['ACTOR_TIMEOUT_AT', 'APIFY_TIMEOUT_AT'];
+		const changedKeys = [...timeoutAtKeys, 'APIFY_TOKEN'];
 		const withoutTimeoutAt = (env: Record<string, string>) =>
-			Object.fromEntries(Object.entries(env).filter(([key]) => !timeoutAtKeys.includes(key)));
+			Object.fromEntries(Object.entries(env).filter(([key]) => !changedKeys.includes(key)));
 		expect(withoutTimeoutAt(second.ctx.env)).toEqual(withoutTimeoutAt(firstEnv));
+		expect(second.ctx.env.APIFY_TOKEN).not.toBe(firstEnv.APIFY_TOKEN);
 		for (const key of timeoutAtKeys) {
 			expect(Date.parse(second.ctx.env[key]!)).toBeGreaterThanOrEqual(Date.parse(firstEnv[key]!));
 		}
