@@ -198,10 +198,20 @@ export function matchStorageCall(method: string, path: string): CountedStorageCa
 /** The counts of the runs that are live; a run's are written to its record when it ends, and dropped. */
 const liveCounts = new Map<string, StorageOperationCounts>();
 
+/** Bounds the two caches below; the oldest entry goes first, since a `Map` iterates in insertion order. */
+const MAX_CACHED = 1000;
+
+function cache<V>(map: Map<string, V>, key: string, value: V): void {
+	if (!map.has(key) && map.size >= MAX_CACHED) map.delete(map.keys().next().value!);
+	map.set(key, value);
+}
+
 /** Storage id to the run it is a default storage of, `null` for a storage that is not one. Never stale:
  * a storage's run is set at creation and ids are not reused. */
 const runByStorage = new Map<string, string | null>();
-const MAX_CACHED_STORAGES = 1000;
+
+/** The runs whose counts this process has already written to their record. */
+const writtenRuns = new Map<string, true>();
 
 /** Every change to the counts goes through here, one after another: a count never lands in the middle of
  * the write that ends its run. */
@@ -220,9 +230,7 @@ async function runOfStorage(storageId: string): Promise<string | null> {
 	const cached = runByStorage.get(storageId);
 	if (cached !== undefined) return cached;
 	const runId = (await getRegistries().storages.get(storageId))?.actRunId ?? null;
-	// The oldest entry goes first: a `Map` iterates in insertion order.
-	if (runByStorage.size >= MAX_CACHED_STORAGES) runByStorage.delete(runByStorage.keys().next().value!);
-	runByStorage.set(storageId, runId);
+	cache(runByStorage, storageId, runId);
 	return runId;
 }
 
@@ -256,15 +264,17 @@ export function recordStorageCall(call: CountedStorageCall, count: number): void
 export function persistStorageOperations(runs: Registry<RunRecord>, runId: string): Promise<void> {
 	return enqueue(async () => {
 		const counts = liveCounts.get(runId);
+		// A run's end reaches here more than once; nothing is new after the first time.
+		if (!counts && writtenRuns.has(runId)) return;
 		const run = await runs.get(runId);
-		// Nothing to write for a run deleted meanwhile, or when nothing is new since the last write: a
-		// run's end reaches here more than once.
+		// Nothing to write for a run deleted meanwhile, or one an earlier process already wrote.
 		if (run && (counts || !run.storageOperations)) {
 			await runs.update(runId, (current) =>
 				current ? { ...current, storageOperations: counts ?? current.storageOperations ?? {} } : current,
 			);
 		}
 		liveCounts.delete(runId);
+		cache(writtenRuns, runId, true);
 	});
 }
 
@@ -296,5 +306,6 @@ export function storageOperationsSettled(): Promise<void> {
 export function resetStorageUsageForTests(): void {
 	liveCounts.clear();
 	runByStorage.clear();
+	writtenRuns.clear();
 	pending = Promise.resolve();
 }

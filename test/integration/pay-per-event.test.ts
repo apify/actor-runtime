@@ -654,7 +654,13 @@ describe('console: pricing form and usage section', () => {
 
 		const detail = await axios.get(`${consoleBaseUrl}/runs/${runId}`);
 		expect(detail.data).toContain('<h2>Usage and cost</h2>');
-		expect(detail.data).toContain('<h3>Charged events</h3>');
+		// The overview carries one cost per category; each category's own figures are in its details.
+		// Five pages at $0.02 and the start event the runtime charged itself.
+		expect(detail.data).toContain('<dt>pay-per-event cost</dt><dd>$0.105</dd>');
+		expect(detail.data).toContain('<h3>Compute details</h3>');
+		expect(detail.data).toContain('<h3>Storage details</h3>');
+		expect(detail.data).toContain('<h3>Pay-per-event details</h3>');
+		expect(detail.data).toContain('<code>maxTotalChargeUsd</code>: $2.');
 		expect(detail.data).toContain('Page scraped');
 		expect(detail.data).toContain('<td>5</td>');
 		expect(detail.data).toContain('$0.1</td>');

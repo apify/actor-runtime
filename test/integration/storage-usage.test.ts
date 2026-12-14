@@ -202,7 +202,7 @@ describe('storage operations of a run', () => {
 		expect(usageTotalUsd).toBeCloseTo(usageUsd.ACTOR_COMPUTE_UNITS! + 0.000312, 6);
 
 		const page = (await axios.get(`${consoleBaseUrl}/runs/${run.id}`)).data as string;
-		expect(page).toContain('<h3>Storage operations (estimate)</h3>');
+		expect(page).toContain('<h3>Storage details</h3>');
 		for (const row of [
 			'<td>Dataset reads</td><td>3</td><td>$0.0004</td><td>$0.0000012</td>',
 			'<td>Dataset writes</td><td>3</td><td>$0.005</td><td>$0.000015</td>',
@@ -211,10 +211,14 @@ describe('storage operations of a run', () => {
 			'<td>Key-value store lists</td><td>1</td><td>$0.05</td><td>$0.00005</td>',
 			'<td>Request queue reads</td><td>4</td><td>$0.004</td><td>$0.000016</td>',
 			'<td>Request queue writes</td><td>7</td><td>$0.01</td><td>$0.00007</td>',
+			// The sum, which is also the storage line of the overview.
+			'<td>Total</td><td></td><td></td><td>$0.000312</td>',
 		]) {
 			expect(page).toContain(row);
 		}
-		expect(page).toContain('<dt>storage operations cost</dt><dd>$0.000312</dd>');
+		expect(page).toContain('<dt>storage cost</dt><dd>$0.000312</dd>');
+		expect(page).toContain('<dt>pay-per-event cost</dt><dd>(not a pay-per-event run)</dd>');
+		expect(page).not.toContain('Pay-per-event details');
 		expect(page).toContain('Only an estimate, at the prices of the lowest paid subscription tier (BRONZE)');
 		expect(page).toContain('An estimate, not a bill');
 	});
@@ -311,9 +315,9 @@ describe('storage operations of a run', () => {
 		expect(Object.keys(usageUsd)).toEqual(['ACTOR_COMPUTE_UNITS']);
 
 		const page = (await axios.get(`${consoleBaseUrl}/runs/${run.id}`)).data as string;
-		expect(page).toContain('<h3>Storage operations (estimate)</h3>');
+		expect(page).toContain('<h3>Storage details</h3>');
 		expect(page).toContain('Not counted for this run');
-		expect(page).toContain('<dt>storage operations cost</dt><dd>(not counted)</dd>');
+		expect(page).toContain('<dt>storage cost</dt><dd>(not counted)</dd>');
 		expect(page).not.toContain('Dataset reads');
 	});
 });
