@@ -98,7 +98,7 @@ export interface UnprocessedRequestDto {
 }
 
 /**
- * `POST .../requests/batch` - corrects `wasAlreadyHandled` for `wasAlreadyPresent` entries, because
+ * `POST .../requests/batch`: corrects `wasAlreadyHandled` for `wasAlreadyPresent` entries, because
  * the frontend's LRU dedup cache short-circuits `addRequests` for a cached `uniqueKey` and answers
  * `wasAlreadyHandled: false` regardless of true state (`request_queue.ts:526-543,756-763`).
  */
@@ -140,7 +140,7 @@ export async function addRequest(
 	buffer.rememberAdded(request.uniqueKey);
 
 	// Built explicitly on both arms (rather than spreading Crawlee's `info`) so the response always
-	// matches the declared `AddRequestResult` shape - `info` also carries `forefront`/`uniqueKey`
+	// matches the declared `AddRequestResult` shape: `info` also carries `forefront`/`uniqueKey`
 	// (Crawlee's internal `RequestQueueOperationInfo`), which would otherwise leak into the HTTP body.
 	const wasAlreadyHandled = info.wasAlreadyPresent
 		? (await buffer.queue.getRequest(request.uniqueKey))?.handledAt != null
@@ -211,8 +211,8 @@ async function resolveHandleForUpdate(
 	const drained = await buffer.drainUntilFound(requestId);
 	if (drained) return drained;
 
-	// Last resort: known to the index (e.g. added but never fetched) but not currently in progress -
-	// fetch its latest state anyway so a mark-handled/reclaim call at least has accurate fields, even
+	// Last resort: known to the index (e.g. added but never fetched) but not in progress.
+	// Fetch its latest state anyway so a mark-handled/reclaim call at least has accurate fields, even
 	// though the backend call below is expected to report "not in progress" (see caller).
 	const uniqueKey = buffer.uniqueKeyFor(requestId);
 	if (!uniqueKey) return undefined;
@@ -234,7 +234,7 @@ export async function markHandled(
 	buffer.releaseFromBuffers(requestId);
 
 	// `markRequestAsHandled` returns `null` when the request isn't in progress (most likely: already
-	// handled elsewhere). Answer gracefully rather than 500 - this is a documented simplification.
+	// handled elsewhere). Answer gracefully rather than 500: this is a documented simplification.
 	return result ?? { requestId, wasAlreadyPresent: true, wasAlreadyHandled: true };
 }
 
@@ -252,7 +252,7 @@ export async function reclaim(
 	const result = await buffer.queue.reclaimRequest(handle, { forefront });
 	buffer.releaseFromBuffers(requestId);
 
-	// `reclaimRequest` returns `null` when the request isn't in progress - by the same reasoning as
+	// `reclaimRequest` returns `null` when the request isn't in progress: by the same reasoning as
 	// `markHandled`'s fallback above, the only way that happens here (single in-process consumer,
 	// `getLiveHandle`/`drainUntilFound` already tried) is that the request is already handled.
 	return result ?? { requestId, wasAlreadyPresent: true, wasAlreadyHandled: true };
@@ -262,7 +262,7 @@ export function prolongLock(lockSecs: number): { lockExpiresAt: string } {
 	return { lockExpiresAt: new Date(Date.now() + lockSecs * 1000).toISOString() };
 }
 
-/** `DELETE .../requests/:id/lock` - idempotent: a no-op if the request isn't currently handed out. */
+/** `DELETE .../requests/:id/lock`. Idempotent: a no-op if the request isn't handed out. */
 export async function releaseLock(queueId: string, requestId: string, forefront: boolean): Promise<void> {
 	const buffer = await getRequestQueueBuffer(queueId);
 	const handle = buffer.getLiveHandle(requestId);

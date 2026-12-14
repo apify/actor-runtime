@@ -1,6 +1,6 @@
 /**
  * Pure post-processing applied by the API layer over a dataset page. The fs dataset backend warns and
- * ignores everything except `offset`/`limit`/`desc` - it is on us to apply `fields`/`omit`/`clean`/
+ * ignores everything except `offset`/`limit`/`desc`. It is on us to apply `fields`/`omit`/`clean`/
  * `skipHidden`/`skipEmpty`/`unwind` ourselves, over the already-paged items (so `total` reflects
  * unfiltered item count, a documented simplification).
  */

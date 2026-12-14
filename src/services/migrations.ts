@@ -1,6 +1,6 @@
 /**
  * Emulated migrations and reboots (`requirements/api.md`, "Migration emulation"). A migration is not a
- * run status - the run keeps running while its container is replaced, so this module only tracks which
+ * run status: the run keeps running while its container is replaced, so this module only tracks which
  * container stops must restart the run instead of finishing it.
  */
 import type { Driver } from '../driver/types.js';
@@ -52,7 +52,7 @@ async function stopForMigration(driver: Driver, runId: string): Promise<void> {
 	await driver.abortRun(runId);
 }
 
-/** A reboot cancels an open migration window - the SDKs call the reboot endpoint from their
+/** A reboot cancels an open migration window: the SDKs call the reboot endpoint from their
  * `migrating` handler, and the restarted container must not be killed by the stale stop. Non-`RUNNING`
  * runs get only the count bump, matching the platform. */
 export async function rebootRun(driver: Driver, run: RunRecord): Promise<RunRecord | null> {
@@ -67,7 +67,7 @@ export async function rebootRun(driver: Driver, run: RunRecord): Promise<RunReco
 		if (!current) return null;
 		wasRunning = current.status === 'RUNNING';
 		if (current.status !== 'RUNNING' && current.status !== 'READY' && current.status !== 'ABORTING') {
-			return current; // terminal - the route rejects these already
+			return current; // terminal: the route rejects these already
 		}
 		return {
 			...current,

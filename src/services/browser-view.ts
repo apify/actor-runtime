@@ -16,7 +16,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 export type ValidatedBrowserViewBody =
 	{ kind: 'ok'; enabled: boolean; interactive: boolean } | { kind: 'invalid'; message: string };
 
-/** Strict-object body validation only; never touches the registry - `setBrowserView` below does that. */
+/** Strict-object body validation only; never touches the registry. `setBrowserView` below does that. */
 export function validateBrowserViewBody(body: unknown): ValidatedBrowserViewBody {
 	if (!isPlainObject(body)) {
 		return { kind: 'invalid', message: 'Request body must be a JSON object' };
@@ -92,7 +92,7 @@ export function browserViewLogLine(runId: string, interactive: boolean): string 
 	);
 }
 
-/** No `Cannot start run: ` prefix - `services/runs.ts` adds it. */
+/** No `Cannot start run: ` prefix: `services/runs.ts` adds it. */
 export function describeBrowserViewerStartFailure(actorId: string, error: unknown): string {
 	const reason = error instanceof Error ? error.message : String(error);
 	return (

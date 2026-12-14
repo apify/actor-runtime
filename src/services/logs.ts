@@ -10,7 +10,7 @@ interface LiveLog {
 	buffer: string[];
 	subscribers: Set<(chunk: string) => void>;
 	terminal: boolean;
-	/** Whether the next appended character starts a new log line - lets `appendLog` stamp exactly one
+	/** Whether the next appended character starts a new log line. Lets `appendLog` stamp exactly one
 	 * timestamp per line even when chunk boundaries fall mid-line. */
 	atLineStart: boolean;
 }
@@ -21,9 +21,9 @@ let flushTimer: NodeJS.Timeout | undefined;
 
 /**
  * `flushLog` is a read-modify-write against the raw `__LOGS__` `KeyValueStore` (not a `Registry`, so it
- * gets none of `Registry`'s built-in serialisation). It is called from two independent places for the
- * same id - the periodic flusher below and the explicit end-of-run/build flush in `runs.ts`/`builds.ts`
- * - so overlapping calls for one id are serialised per id here, mirroring `Registry`'s `KeyedMutex`.
+ * gets none of `Registry`'s built-in serialization). It is called from two independent places for the
+ * same id (the periodic flusher below and the explicit end-of-run/build flush in `runs.ts`/`builds.ts`),
+ * so overlapping calls for one id are serialized per id here, mirroring `Registry`'s `KeyedMutex`.
  */
 const flushMutex = new KeyedMutex();
 
@@ -94,9 +94,9 @@ export function isLogTerminal(id: string): boolean {
 }
 
 /**
- * Number of live `?stream=true` subscribers currently fanned out to for `id`. Exists so tests can
+ * Number of live `?stream=true` subscribers fanned out to for `id`. Exists so tests can
  * observe that a disconnected client's subscriber (and, transitively, its poll interval in
- * `api/routes/logs.ts`) was actually cleaned up rather than leaked - there is no other externally
+ * `api/routes/logs.ts`) was actually cleaned up rather than leaked: there is no other externally
  * visible signal for that cleanup.
  */
 export function getSubscriberCount(id: string): number {
@@ -119,13 +119,13 @@ export async function flushLog(id: string): Promise<void> {
 }
 
 /**
- * Flushes `id` first, then reads the persisted `__LOGS__` record - the only source of truth this
+ * Flushes `id` first, then reads the persisted `__LOGS__` record, the only source of truth this
  * function uses. Reading the persisted record and the live buffer separately (the previous
  * implementation) raced `flushLog`: between a flush's synchronous buffer-clear and its `setValue`
  * completing, a concurrent read would see the buffer already empty but the persisted record not yet
  * updated, silently dropping that flush's chunk from the result. Flushing first removes that window
- * entirely rather than papering over it - `flushLog` is mutex-serialised per id (`flushMutex`), so a
- * `getFullLog` call that lands while another flush for the same id is still in flight simply queues
+ * entirely rather than papering over it: `flushLog` is mutex-serialized per id (`flushMutex`), so a
+ * `getFullLog` call that lands while another flush for the same id is still in flight queues
  * behind it and only proceeds to the read once that flush (buffer-clear *and* `setValue`) has fully
  * settled. `flushLog` is a no-op when the buffer is already empty, so this costs at most one extra
  * `getValue` on the already-flushed-and-idle path.
@@ -151,7 +151,7 @@ export function stopLogFlusher(): void {
 
 /**
  * Flushes every live log's buffered-but-unpersisted content into `__LOGS__`. Called once from graceful
- * shutdown, after `stopLogFlusher` (so no periodic tick races it) and before storage teardown - without
+ * shutdown, after `stopLogFlusher` (so no periodic tick races it) and before storage teardown: without
  * this, up to `FLUSH_INTERVAL_MS` of trailing output from an active build/run is lost on every
  * `SIGTERM`/`SIGINT`, since the in-memory buffer holding it (this module's `live` map) disappears with
  * the process.

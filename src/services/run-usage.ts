@@ -1,6 +1,6 @@
 /**
  * The run's cost estimate (`actor-driver.md`'s "Run usage estimate"). Only compute units are metered:
- * storage operations, data transfer and proxy usage are not measurable here, and reporting them as zero
+ * storage operations, data transfer, and proxy usage are not measurable here, and reporting them as zero
  * would read as "free" rather than "unknown".
  */
 import type { RunRecord } from '../storage/entities.js';
@@ -51,7 +51,7 @@ export interface RunUsage {
 	usageUsd: { [ACTOR_COMPUTE_UNITS]: number };
 	/** Per-event totals; present only on a pay-per-event run. */
 	eventUsage?: RunEventUsage;
-	/** Platform usage USD plus event USD - everything the runtime can price for this run. */
+	/** Platform usage USD plus event USD: everything the runtime can price for this run. */
 	usageTotalUsd: number;
 	/** The two components of `usageTotalUsd`, for the console's breakdown. */
 	platformUsageUsd: number;
@@ -59,7 +59,7 @@ export interface RunUsage {
 }
 
 /** A `READY` run has no container yet, so it has consumed nothing. A resurrected run's current
- * incarnation counts from `resurrectedAt`, on top of what the run consumed before - the time it spent
+ * incarnation counts from `resurrectedAt`, on top of what the run consumed before: the time it spent
  * finished in between is not run time. */
 export function runDurationMillis(
 	run: Pick<RunRecord, 'status' | 'startedAt' | 'finishedAt' | 'resurrectedAt' | 'stats'>,

@@ -83,7 +83,7 @@ describe("Actors' secret passphrases at rest", () => {
 		expect((await actor()).secretKeys).toBeUndefined();
 		await expect(secretValue()).rejects.toThrow(/MY_SECRET.*cannot be decrypted.*Set it again/);
 
-		// A new key pair (made by the next run or write) does not open the old secret either - same error.
+		// A new key pair (made by the next run or write) does not open the old secret either: same error.
 		const rekeyed = await ensureSecretKeys(await actor());
 		expect(() => decryptedEnvVars(rekeyed, rekeyed.versions[0]!.envVars)).toThrow(/cannot be decrypted/);
 	});

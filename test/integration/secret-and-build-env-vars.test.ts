@@ -287,7 +287,7 @@ describe('secret and build-time environment variables', () => {
 	});
 
 	describe('env-vars endpoints', () => {
-		it('lists, creates, gets, updates and deletes env vars, hiding secret values', async () => {
+		it('lists, creates, gets, updates, and deletes env vars, hiding secret values', async () => {
 			const actor = await createActorWithVersion('env-vars-endpoints');
 			const envVars = server.client.actor(actor.id).version('0.0').envVars();
 

@@ -1,6 +1,6 @@
 /**
  * E2E coverage for Actors unlike anything an Apify template produces, driven through
- * `samples/actor_nonstandard`: unusual base image, custom entry point, unusual working directory - plus
+ * `samples/actor_nonstandard`: unusual base image, custom entry point, unusual working directory, plus
  * an image with no working directory at all. The runtime must read all of it off the built image.
  *
  * `apify` commands only, except the debug-port TCP connect no CLI command can express
@@ -44,7 +44,7 @@ const SAMPLE_ACTOR_DIR = join(REPO_ROOT, 'samples', 'actor_nonstandard');
 const CONTAINER_NAME = 'actor-runtime-e2e-nonstandard';
 const IMAGE_TAG = 'actor-runtime:e2e-nonstandard';
 
-/** The sample's own `WORKDIR` and `USER` - neither of them an Apify base image's. */
+/** The sample's own `WORKDIR` and `USER`, neither of them an Apify base image's. */
 const WORKING_DIRECTORY = '/opt/weird-app';
 const ACTOR_UID = '1500';
 /** `app/main.py`'s `FINISHED_MARKER`, and the edit a dev-folder run must pick up instead. */
@@ -55,7 +55,7 @@ const EDITED_MARKER = 'Non-standard Actor finished (dev-folder-edit-marker).';
 const IMAGE_ENTRY_POINT_LINE = new RegExp(
 	`launch\\.sh: entry point running as (?:${WORKING_DIRECTORY}/)?\\./launch\\.sh`,
 );
-/** `docker-driver.ts`'s `PRESERVED_ENTRYPOINT_DIR` copy - the runtime's own absolute path. */
+/** `docker-driver.ts`'s `PRESERVED_ENTRYPOINT_DIR` copy: the runtime's own absolute path. */
 const PRESERVED_ENTRY_POINT = '/apify-runtime-entrypoint/launch.sh';
 
 /** Pushed by the first test, reused by the later ones (they run in declaration order). */
@@ -101,7 +101,7 @@ async function waitFor<T>(check: () => T | undefined, timeoutMs: number, descrip
 	}
 }
 
-/** A bare TCP connect - debugpy accepts one before any DAP handshake. */
+/** A bare TCP connect: debugpy accepts one before any DAP handshake. */
 function canConnectTcp(port: number): Promise<boolean> {
 	return new Promise((resolve) => {
 		const socket = connect({ host: '127.0.0.1', port, timeout: 2000 });
@@ -155,7 +155,7 @@ describe('non-standard Actors: unusual base image, custom entry point, unusual w
 			expect(push.build.status).toBe('SUCCEEDED');
 			actorId = push.actor.id;
 
-			// In neither default location - reachable only through `.actor/actor.json`'s `dockerfile` field.
+			// In neither default location: reachable only through `.actor/actor.json`'s `dockerfile` field.
 			expect(buildLog(push.build.id, env)).toContain(
 				'Using Dockerfile "docker/Actor.dockerfile" (from the "dockerfile" field in .actor/actor.json).',
 			);
@@ -203,13 +203,13 @@ describe('non-standard Actors: unusual base image, custom entry point, unusual w
 			const env = apifyEnv(isolatedApifyHome);
 			expect(actorId).toBeTruthy();
 
-			// A throwaway copy - this case edits the source, and the committed sample must stay untouched.
+			// A throwaway copy: this case edits the source, and the committed sample must stay untouched.
 			const devFolder = mkdtempSync(join(tmpdir(), 'actor-runtime-e2e-nonstandard-dev-'));
 			try {
 				// `mkdtemp` makes it 0700: unreadable to the image's own uid-1500 user once mounted.
 				chmodSync(devFolder, 0o755);
 				cpSync(SAMPLE_ACTOR_DIR, devFolder, { recursive: true });
-				// The mounted copy is what `ENTRYPOINT ["./launch.sh"]` executes - it needs the mode.
+				// The mounted copy is what `ENTRYPOINT ["./launch.sh"]` executes. It needs the mode.
 				chmodSync(join(devFolder, 'launch.sh'), 0o755);
 				const mainPy = join(devFolder, 'app', 'main.py');
 				writeFileSync(mainPy, readFileSync(mainPy, 'utf8').replace(ORIGINAL_MARKER, EDITED_MARKER));
@@ -231,7 +231,7 @@ describe('non-standard Actors: unusual base image, custom entry point, unusual w
 				expect(mountedLog).not.toContain("using the image's own copy of it");
 
 				// The other branch: without it the mount would hide `./launch.sh` and the container would not
-				// start - the runtime must fall back to the image's copy, at a path no mount covers.
+				// start. The runtime must fall back to the image's copy, at a path no mount covers.
 				rmSync(join(devFolder, 'launch.sh'));
 				const preserved = callWith({ itemCount: 4 }, env);
 				expect(preserved.run.status).toBe('SUCCEEDED');

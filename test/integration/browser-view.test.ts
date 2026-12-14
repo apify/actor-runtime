@@ -103,7 +103,7 @@ describe('POST /actor-runtime/browser-view/:actorId', () => {
 		expect(res.status).toBe(401);
 	});
 
-	it("404s for an actor id that doesn't exist, and for another user's actor", async () => {
+	it("404s for an Actor id that does not exist, and for another user's Actor", async () => {
 		server = await startTestServer();
 		expect((await post(server.baseUrl, 'made-up-id', { enabled: true }, server.token)).status).toBe(404);
 		const actor = await server.client.actors().create({ name: 'bv-other-users-actor' });
@@ -160,7 +160,7 @@ describe('POST /actor-runtime/browser-view/:actorId', () => {
 		expect((await getRegistries().actors.get(actor.id))?.localBrowserView).toEqual({ interactive: true });
 	});
 
-	it("never bumps the Actor's modifiedAt, on or off, and never appears on the /v2 actor response", async () => {
+	it("never bumps the Actor's modifiedAt, on or off, and never appears on the /v2 Actor response", async () => {
 		server = await startTestServer();
 		const actor = await server.client.actors().create({ name: 'bv-modifiedat-actor' });
 		const before = (await getRegistries().actors.get(actor.id))!.modifiedAt;
@@ -316,7 +316,7 @@ describe('run lifecycle with browser view (services/runs.ts, through the real st
 		expect(capturing.viewerTargets).toEqual([{ runId: run.id, interactive: true }]);
 		const ctx = capturing.startRunContexts[0]!;
 		expect(ctx.x11SocketVolume).toBe('vol-x');
-		// The container's environment is exactly an ordinary run's - nothing browser-view-specific leaks in.
+		// The container's environment is exactly an ordinary run's: nothing browser-view-specific leaks in.
 		// `APIFY_HEADLESS` is the platform's own, always `1`: the viewer mirrors the display, it does not
 		// turn headless mode off.
 		const envKeys = Object.keys(ctx.env).filter((key) => key !== 'APIFY_HEADLESS');
@@ -414,7 +414,7 @@ describe('console: viewer page, run row, noVNC client, and the websocket bridge'
 		await server.close();
 	});
 
-	/** Seeds a RUNNING run record with a mirror pointing at `vncPort`, without going through the driver -
+	/** Seeds a RUNNING run record with a mirror pointing at `vncPort`, without going through the driver:
 	 * the bridge only ever reads the record. */
 	async function seedRunningRunWithView(vncPort: number, interactive = false) {
 		const actor = await server.client.actors().create({ name: `bv-ws-actor-${vncPort}` });

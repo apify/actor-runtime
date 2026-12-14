@@ -107,13 +107,13 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 		expect(res.status).toBe(401);
 	});
 
-	it("404s for an actor id that doesn't exist", async () => {
+	it('404s for an Actor id that does not exist', async () => {
 		server = await startTestServer();
 		const res = await post(server.baseUrl, 'totally-made-up-id', { enabled: true }, server.token);
 		expect(res.status).toBe(404);
 	});
 
-	it("404s for another user's actor (ownership-scoped)", async () => {
+	it("404s for another user's Actor (ownership-scoped)", async () => {
 		server = await startTestServer();
 		const actor = await server.client.actors().create({ name: 'debug-other-users-actor' });
 		const res = await post(server.baseUrl, actor.id, { enabled: true }, 'a-completely-different-token');
@@ -163,7 +163,7 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 		expect(stored?.localDebug).toBeUndefined();
 	});
 
-	it('a second {"enabled": true} call fully replaces the first (no merge) - omitting language/port resets them to their own defaults', async () => {
+	it('a second {"enabled": true} call fully replaces the first (no merge): omitting language/port resets them to their own defaults', async () => {
 		server = await startTestServer();
 		const actor = await server.client.actors().create({ name: 'debug-replace-actor' });
 		await post(server.baseUrl, actor.id, { enabled: true, language: 'node', port: 9230 }, server.token);
@@ -183,7 +183,7 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 		expect(bad.data.error.type).toBe('invalid-request');
 		expect(bad.data.error.message).toContain('prot');
 
-		// Read raw stored state - a follow-up POST would itself change it, so can't confirm the rejected
+		// Read raw stored state: a follow-up POST would itself change it, so cannot confirm the rejected
 		// call above left prior state alone.
 		const stored = await getRegistries().actors.get(actor.id);
 		expect(stored?.localDebug).toEqual({ language: 'python', port: 5678 });
@@ -212,7 +212,7 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 		expect((await getRegistries().actors.get(actor.id))!.modifiedAt).toBe(before);
 	});
 
-	it("clearing an actor that has nothing registered is a no-op write and never bumps modifiedAt (mirrors dev-folder.test.ts's own already-off clear)", async () => {
+	it("clearing an Actor that has nothing registered is a no-op write and never bumps modifiedAt (mirrors dev-folder.test.ts's own already-off clear)", async () => {
 		server = await startTestServer();
 		const actor = await server.client.actors().create({ name: 'debug-noop-clear-actor' });
 		const before = (await getRegistries().actors.get(actor.id))!.modifiedAt;
@@ -226,7 +226,7 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 		expect(after!.localDebug).toBeUndefined();
 	});
 
-	it('never appears on the /v2 actor response (get or list)', async () => {
+	it('never appears on the /v2 Actor response (get or list)', async () => {
 		server = await startTestServer();
 		const actor = await server.client.actors().create({ name: 'debug-no-leak-actor' });
 		await post(server.baseUrl, actor.id, { enabled: true, language: 'node', port: 9229 }, server.token);
@@ -240,7 +240,7 @@ describe('POST /actor-runtime/debug/:actorId', () => {
 	});
 });
 
-describe('POST /v2/actor-runtime/debug/:actorId - the apify-api-hardcoded /v2 alias', () => {
+describe('POST /v2/actor-runtime/debug/:actorId (the apify-api-hardcoded /v2 alias)', () => {
 	let server: TestServerHandle;
 
 	afterEach(async () => {
@@ -310,7 +310,7 @@ describe('console: debug-mode form on the Actor detail view', () => {
 		expect(detail.data).toContain('9229');
 	});
 
-	it("the status row shows node's own default (9229), never python's, when a node toggle has no port override - but the form's port input stays blank, since no override is actually stored", async () => {
+	it("the status row shows node's own default (9229), never python's, when a node toggle has no port override, but the form's port input stays blank, since no override is actually stored", async () => {
 		await setUpConsole();
 		const actor = await server.client.actors().create({ name: 'debug-console-node-default-port-actor' });
 		await post(server.baseUrl, actor.id, { enabled: true, language: 'node' }, server.token);
@@ -318,7 +318,7 @@ describe('console: debug-mode form on the Actor detail view', () => {
 		const detail = await axios.get(`${consoleBaseUrl}/actors/${actor.id}`);
 		expect(detail.data).toContain('<dd>9229</dd>');
 		expect(detail.data).not.toContain('<dd>5678</dd>');
-		// Form field stays blank - it must show the raw stored value, not the display default.
+		// Form field stays blank: it must show the raw stored value, not the display default.
 		expect(detail.data).toContain(
 			'<input type="number" name="port" value="" min="1024" max="65535" placeholder="(default)">',
 		);
@@ -432,7 +432,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		await server.close();
 	});
 
-	it('a non-debug Actor gets an unaffected RunContext - debug undefined, env carries no NODE_OPTIONS/PYTHONPATH addition, and the run record has no localDebug', async () => {
+	it('a non-debug Actor gets an unaffected RunContext: debug undefined, env carries no NODE_OPTIONS/PYTHONPATH addition, and the run record has no localDebug', async () => {
 		const capturing = debugCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await pushAndBuild(server, 'run-nodebug-actor');
@@ -480,7 +480,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(stored?.localDebug).toEqual({ language: 'python', port: 5679 });
 	});
 
-	it('a debug-enabled node Actor whose own version-level envVars sets NODE_OPTIONS keeps that value - the debug value PREPENDS onto it rather than clobbering it, and platform-owned vars still win over both', async () => {
+	it('a debug-enabled node Actor whose own version-level envVars sets NODE_OPTIONS keeps that value: the debug value PREPENDS onto it rather than clobbering it, and platform-owned vars still win over both', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['node', 'dist/main.js'], env: {} });
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'run-debug-node-versionenv-actor' });
@@ -510,7 +510,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(ctx.env.APIFY_TOKEN).not.toBe('should-not-win');
 	});
 
-	it("a debug-enabled node Actor whose image AND version-level envVars both bake in NODE_OPTIONS: the debug run's final value stacks all three layers (debug prefix, then the image's own value, then the version's) - pins actor-driver.md's documented three-way composition (this only reaches a value no Apify base image ever sets on its own)", async () => {
+	it("a debug-enabled node Actor whose image AND version-level envVars both bake in NODE_OPTIONS: the debug run's final value stacks all three layers (debug prefix, then the image's own value, then the version's). Pins actor-driver.md's documented three-way composition (this only reaches a value no Apify base image ever sets on its own)", async () => {
 		const capturing = debugCapturingDriver({ cmd: ['node', 'dist/main.js'], env: { NODE_OPTIONS: 'from-image' } });
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'run-debug-node-image-and-versionenv-actor' });
@@ -532,11 +532,11 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(run.status).toBe('SUCCEEDED');
 
 		const ctx = capturing.getStartRunContexts()[0]!;
-		// Debug prefix, then image's own value, then version's - each layer preserved, none clobbered.
+		// Debug prefix, then image's own value, then version's: each layer preserved, none clobbered.
 		expect(ctx.env.NODE_OPTIONS).toBe('--inspect-brk=0.0.0.0:9229 from-image from-version');
 	});
 
-	it('a debug-enabled python Actor whose own version-level envVars sets PYTHONPATH keeps that value - the debug payload dir PREPENDS onto it rather than clobbering it', async () => {
+	it('a debug-enabled python Actor whose own version-level envVars sets PYTHONPATH keeps that value: the debug payload dir PREPENDS onto it rather than clobbering it', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['python3', '-m', 'src'], env: {} });
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'run-debug-python-versionenv-actor' });
@@ -562,7 +562,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(ctx.env.APIFY_TOKEN).toBe(server.token);
 	});
 
-	it('a debug-enabled python Actor whose own version-level envVars sets the debug-port var (APIFY_ACTOR_RUNTIME_DEBUG_PORT) has it CLOBBERED by the debug value, unlike PYTHONPATH/NODE_OPTIONS above - it has no list-join convention of its own', async () => {
+	it('a debug-enabled python Actor whose own version-level envVars sets the debug-port var (APIFY_ACTOR_RUNTIME_DEBUG_PORT) has it CLOBBERED by the debug value, unlike PYTHONPATH/NODE_OPTIONS above: it has no list-join convention of its own', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['python3', '-m', 'src'], env: {} });
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'run-debug-python-debugport-versionenv-actor' });
@@ -588,7 +588,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(ctx.env.APIFY_ACTOR_RUNTIME_DEBUG_PORT).not.toContain('should-not-survive');
 	});
 
-	it('the toggle is not consumed by one run - two separate runs of the same debug-enabled Actor both resolve a plan', async () => {
+	it('the toggle is not consumed by one run: two separate runs of the same debug-enabled Actor both resolve a plan', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['node', 'dist/main.js'], env: {} });
 		server = await startTestServer(capturing.driver);
 		const actor = await pushAndBuild(server, 'run-debug-twice-actor');
@@ -691,7 +691,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(stored?.localDebug).toBeDefined();
 	});
 
-	it('composes with the dev-folder bind mount - both RunContext.devMount and RunContext.debug are set on the same run, neither suppressing the other (actor-driver.md: "the two features are independent")', async () => {
+	it('composes with the dev-folder bind mount: both RunContext.devMount and RunContext.debug are set on the same run, neither suppressing the other (actor-driver.md: "the two features are independent")', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['node', 'dist/main.js'], env: {} }, '/usr/src/app');
 		server = await startTestServer(capturing.driver);
 		const actor = await pushAndBuild(server, 'run-debug-and-devmount-actor');
@@ -711,7 +711,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 		expect(ctx.env.NODE_OPTIONS).toBe('--inspect-brk=0.0.0.0:9229');
 	});
 
-	it('a debug port conflict at container start (driver throws DebugPortInUseError) fails the run with the composed remediation naming the real actor id and the stored language preference, and no "Cannot start run:" prefix - the port is only bound at container start, after a container already exists, unlike a pre-container refusal', async () => {
+	it('a debug port conflict at container start (driver throws DebugPortInUseError) fails the run with the composed remediation naming the real Actor id and the stored language preference, and no "Cannot start run:" prefix: the port is only bound at container start, after a container already exists, unlike a pre-container refusal', async () => {
 		const driver: Driver = {
 			available: true,
 			async init() {},
@@ -766,7 +766,7 @@ describe('console: run page debug row', () => {
 		await server.close();
 	});
 
-	it('shows "debug — <language>, attach at 127.0.0.1:<port>" for a run that resolved a debug plan', async () => {
+	it('shows "debug: <language>, attach at 127.0.0.1:<port>" for a run that resolved a debug plan', async () => {
 		const capturing = debugCapturingDriver({ cmd: ['node', 'dist/main.js'], env: {} });
 		server = await startTestServer(capturing.driver);
 		const app = createConsoleServer({ driver: capturing.driver });

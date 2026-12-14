@@ -14,7 +14,7 @@ import type { UserRecord } from '../storage/entities.js';
 const CANONICAL_SEPARATOR = '/';
 const URL_SEPARATOR = '~';
 
-/** A prefix of this shape is a user id, never a username - the platform forbids id-shaped usernames. */
+/** A prefix of this shape is a user id, never a username: the platform forbids id-shaped usernames. */
 const APIFY_ID_REGEX = /^[a-zA-Z0-9]{17}$/;
 
 export type ResourceOwnerReference =
@@ -49,7 +49,7 @@ export function parseResourceReference(maybeId: string): ResourceReference {
 
 /**
  * Every API response is a restricted view of the caller's own resources (`storage.md`), so any other
- * owner is refused without touching the registry - the runtime never reads another user's records to
+ * owner is refused without touching the registry: the runtime never reads another user's records to
  * answer a caller. The `record-not-found` that follows is also what lets the upstream fallback try the
  * same reference against the real platform.
  */

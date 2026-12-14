@@ -4,7 +4,7 @@ export const CONSOLE_URL = 'http://localhost:3000';
 
 /**
  * A GET of a console page. Retried once when the request went out on a keep-alive connection the other
- * side had already closed - as a browser retries it - since rootless Podman's port forwarder can keep
+ * side had already closed (as a browser retries it) since rootless Podman's port forwarder can keep
  * the client's end of an idle connection open after the console closed its own.
  */
 export async function fetchConsole(path: string): Promise<Response> {
@@ -16,7 +16,7 @@ export async function fetchConsole(path: string): Promise<Response> {
 	}
 }
 
-/** Resolves with x11vnc's `ProtocolVersion` greeting - proof the bridge reached a live VNC server
+/** Resolves with x11vnc's `ProtocolVersion` greeting: proof the bridge reached a live VNC server
  * mirroring the run's display. `test.md`'s documented exception to the CLI-only rule. */
 export function readMirrorGreeting(runId: string, timeoutMs: number): Promise<string> {
 	return new Promise((resolve, reject) => {

@@ -51,7 +51,7 @@ describe('API shell: envelope, 501/404, internal-object isolation, ownership sco
 	});
 
 	it('internal registries are not reachable through the public storage endpoints', async () => {
-		// __STORAGES__ etc. are internal KeyValueStore frontends opened by name; confirm none of their
+		// __STORAGES__, etc. are internal KeyValueStore frontends opened by name; confirm none of their
 		// names resolve as a public dataset/key-value-store/request-queue id.
 		const internalNames = [
 			'__STORAGES__',

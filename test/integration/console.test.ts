@@ -315,7 +315,7 @@ describe('console pages (HTTP fetch)', () => {
 		expect(missing.status).toBe(404);
 
 		// Build/run records are seeded directly into the registries (bypassing the driver, which is
-		// unavailable in this test environment - same pattern as `job-lifecycle.test.ts`), since only
+		// unavailable in this test environment, same pattern as `job-lifecycle.test.ts`), since only
 		// ownership resolution is under test here, not the driver itself.
 		const actor = await server.client.actors().create({ name: 'console-log-ownership-actor' });
 		const actorRecord = (await getRegistries().actors.get(actor.id))!;
@@ -435,7 +435,7 @@ describe('console pages (HTTP fetch)', () => {
 
 		// The decisive check: call `fetchNextRequest()` directly against the real frontend, bypassing this
 		// runtime's own `RequestQueueBuffer` entirely. `fetchNextRequest()` marks whatever it returns
-		// in-progress at the storage level, not just in this process's JS memory - so if the console page
+		// in-progress at the storage level, not just in this process's JS memory, so if the console page
 		// had already called `getHead`/`peekHead` (which calls it too), both real requests would already be
 		// locked in-progress and this would come back empty. Getting a real request back proves the page
 		// never touched the queue.
@@ -499,7 +499,7 @@ describe('console pages (HTTP fetch)', () => {
 		const actorRecord = (await getRegistries().actors.get(actor.id))!;
 
 		// Seed a "successful" build directly, bypassing the driver (same pattern as
-		// `actors-builds-runs.test.ts`), so starting a run doesn't require a real Docker build here.
+		// `actors-builds-runs.test.ts`), so starting a run does not require a real Docker build here.
 		const fakeBuildId = generateId();
 		const { builds } = getRegistries();
 		await builds.set(fakeBuildId, {
@@ -550,7 +550,7 @@ describe('console pages (HTTP fetch)', () => {
 		expect(redirect.headers.location).toBe(`/builds/${build.id}`);
 	});
 
-	it('404s (not a redirect) for a build URL naming a buildNumber that does not exist under that actor', async () => {
+	it('404s (not a redirect) for a build URL naming a buildNumber that does not exist under that Actor', async () => {
 		const actor = await server.client.actors().create({ name: 'redirect-build-404-actor' });
 		const res = await axios.get(`${consoleBaseUrl}/actors/${actor.id}/builds/0.0.1`, {
 			validateStatus: () => true,
@@ -632,7 +632,7 @@ describe('console pages (HTTP fetch)', () => {
 		expect(actorsList.data).toContain(meName);
 		expect(actorsList.data).toContain(otherName);
 
-		// The other user's actor detail page renders too - the console has no per-user scoping of its own.
+		// The other user's Actor detail page renders too: the console has no per-user scoping of its own.
 		const otherDetail = await axios.get(`${consoleBaseUrl}/actors/${actorOther.id}`);
 		expect(otherDetail.status).toBe(200);
 		expect(otherDetail.data).toContain(otherName);
@@ -665,7 +665,7 @@ describe('console pages (HTTP fetch)', () => {
 		}
 	});
 
-	/** One stylesheet, served by the console itself and linked by every page - never inlined, never remote. */
+	/** One stylesheet, served by the console itself and linked by every page, never inlined, never remote. */
 	it('stylesheet: served at /console.css and linked by every page, with no external resources', async () => {
 		const css = await axios.get(`${consoleBaseUrl}/console.css`);
 		expect(css.status).toBe(200);

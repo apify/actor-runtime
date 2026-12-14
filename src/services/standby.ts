@@ -1,7 +1,7 @@
 /**
  * The standby run pool (`actor-driver.md`'s "Actor Standby"): which run of a standby Actor, or of a task
  * of one, serves the next request, when another run is started, and when an idle one is wound down. Each
- * Actor and each task has a pool of its own. Single-tenant only - every run belongs to the owner, who is
+ * Actor and each task has a pool of its own. Single-tenant only: every run belongs to the owner, who is
  * the only caller the router lets through.
  *
  * In memory only: a runtime restart aborts every run anyway (`reconcileOrphanedJobs`).
@@ -29,7 +29,7 @@ const READINESS_POLL_MS = 500;
 const READINESS_PROBE_TIMEOUT_MS = 2_000;
 /** How long a request waits for a starting run's server before giving up on it. */
 const DEFAULT_READY_TIMEOUT_MS = 180_000;
-/** Between the `aborting` frame and the stop signal, then again before the kill - the platform's 15 s + 15 s. */
+/** Between the `aborting` frame and the stop signal, then again before the kill: the platform's 15 s + 15 s. */
 const FINISH_WARNING_MS = 15_000;
 const FINISH_GRACE_SECS = 15;
 
@@ -352,7 +352,7 @@ function retire(driver: Driver, key: string, entry: PooledRun, reason: string): 
 }
 
 /**
- * The platform's graceful finish: the `aborting` + `persistState` frames, the stop signal 15 s later
+ * The platform's graceful finish: the `aborting` + `persistState` frames, the stop signal 15 s later,
  * and the kill 15 s after that. The run ends `SUCCEEDED` either way (`standby-finish.ts`).
  */
 async function finishRun(driver: Driver, entry: PooledRun, message: string): Promise<void> {

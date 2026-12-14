@@ -11,7 +11,7 @@ export interface LogRedactor {
 
 /**
  * Masks exact occurrences of `secrets` in a stream of log chunks, as the platform does in run logs. The
- * values are matched as they are: a secret printed reversed, encoded or split by other output is not
+ * values are matched as they are: a secret printed reversed, encoded, or split by other output is not
  * caught, on the platform either.
  */
 export function createLogRedactor(secrets: readonly string[]): LogRedactor {

@@ -52,7 +52,7 @@ export function validateEnvVars(raw: unknown): EnvVarValidation<ActorEnvVarRecor
 
 /**
  * What the API shows for an env var. A secret loses its value, as on the platform; `withValueHash` adds
- * the platform's short `valueHash` - the start of the sealed value, so it changes whenever the secret is
+ * the platform's short `valueHash`: the start of the sealed value, so it changes whenever the secret is
  * set again (the version endpoints show it, the env-var endpoints do not).
  */
 export function publicEnvVar(envVar: ActorEnvVarRecord, withValueHash: boolean) {

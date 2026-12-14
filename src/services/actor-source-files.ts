@@ -71,7 +71,7 @@ export function parseActorJson(sourceFiles: SourceFile[], actorPath = ''): Actor
 }
 
 /** Where a `.actor/actor.json` path field points. `not-found` carries the path to name in the caller's
- * warning - the empty field and a path naming no pushed file are the same outcome, both falling through
+ * warning. The empty field and a path naming no pushed file are the same outcome, both falling through
  * to the default locations rather than failing. */
 export type ActorJsonPathField =
 	| { outcome: 'match'; file: IndexedFile }

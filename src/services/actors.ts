@@ -56,7 +56,7 @@ export async function getOwnedActor(userId: string, id: string): Promise<ActorRe
 /**
  * Cross-user listing, for the console only (`console.md`: the console is an unauthenticated local dev
  * tool with no login of its own, and every route is a read except the dev-folder registration form, so
- * with multiple users it shows every user's objects rather than scoping to one - see
+ * with multiple users it shows every user's objects rather than scoping to one. See
  * `console/server.ts`). The API's own `listOwnedActors` above stays strictly per-user; nothing here is
  * reachable from `api/routes/*`.
  */
@@ -64,7 +64,7 @@ export async function listAllActors(): Promise<ActorRecord[]> {
 	return getRegistries().actors.list();
 }
 
-/** Cross-user lookup by id, for the console only (see `listAllActors`) - no ownership check, since the
+/** Cross-user lookup by id, for the console only (see `listAllActors`): no ownership check, since the
  * console's detail pages show any user's object. */
 export async function getActorById(id: string): Promise<ActorRecord | null> {
 	return getRegistries().actors.get(id);
@@ -79,7 +79,7 @@ export async function findOwnedActorByName(userId: string, name: string): Promis
 
 /**
  * The one rule Actors do not share with storages: a bare segment is tried as an id and then as a name,
- * because the platform accepts a plain Actor name there too - that is how `apify push` finds an
+ * because the platform accepts a plain Actor name there too: that is how `apify push` finds an
  * existing Actor before an id has ever been minted.
  */
 export async function resolveOwnedActor(user: UserRecord, reference: ResolvableReference): Promise<ActorRecord | null> {
@@ -117,7 +117,7 @@ export function findVersion(actor: ActorRecord, versionNumber: string): ActorVer
 	return actor.versions.find((v) => v.versionNumber === versionNumber);
 }
 
-/** Record a successful build against its tag - stock `apify push` polls `taggedBuilds[<tag>]`. */
+/** Record a successful build against its tag: stock `apify push` polls `taggedBuilds[<tag>]`. */
 export function recordTaggedBuild(actor: ActorRecord, tag: string, buildId: string, buildNumber: string): ActorRecord {
 	return { ...actor, taggedBuilds: { ...actor.taggedBuilds, [tag]: { buildId, buildNumber } } };
 }

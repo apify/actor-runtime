@@ -1,6 +1,6 @@
 /**
  * Webhook dispatches (`api.md`'s "Webhooks"), after apify-core's `WebhookDispatchCreator`,
- * `WebhookDispatchSender` and `HttpWebhookHandler`: every run and build event creates one dispatch per
+ * `WebhookDispatchSender`, and `HttpWebhookHandler`: every run and build event creates one dispatch per
  * webhook it matches, and each dispatch is delivered as an HTTP POST, retried with exponential backoff.
  */
 import http from 'node:http';
@@ -310,8 +310,8 @@ async function finishAttempt(
 
 const OWN_API_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', 'apify-api']);
 
-/** A URL naming this runtime's own API - as the host (`localhost:3333`), as Actor containers know it
- * (`apify-api:3333`) or through a standby address (`<label>.localhost:3333`). */
+/** A URL naming this runtime's own API: as the host (`localhost:3333`), as Actor containers know it
+ * (`apify-api:3333`), or through a standby address (`<label>.localhost:3333`). */
 function isOwnApiUrl(url: URL): boolean {
 	const hostname = url.hostname.toLowerCase();
 	const port = Number(url.port || (url.protocol === 'https:' ? 443 : 80));

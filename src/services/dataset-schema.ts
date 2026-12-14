@@ -126,7 +126,7 @@ function resolveSchemaField(
 	return accept(parsed, `"${resolved.file.normalizedName}" (the "${fieldName}" field in .actor/actor.json)`);
 }
 
-/** `null` when `fields` does not compile - the platform then stores items unvalidated. */
+/** `null` when `fields` does not compile. The platform then stores items unvalidated. */
 function compileItemValidator(fields: Record<string, unknown>): ItemValidator | null {
 	try {
 		// A fresh instance per compilation: AJV never evicts its internal compiled-schema map.

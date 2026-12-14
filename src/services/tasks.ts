@@ -9,7 +9,7 @@ export const TASK_NAME_MAX_LENGTH = 63;
 const TASK_NAME_MIN_LENGTH = 3;
 const DNS_SAFE_NAME_REGEX = /^([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9])$/;
 
-/** Names are unique per user, so creating or renaming a task is serialised per user. */
+/** Names are unique per user, so creating or renaming a task is serialized per user. */
 const nameLocks = new KeyedMutex();
 
 export class TaskNameTakenError extends Error {

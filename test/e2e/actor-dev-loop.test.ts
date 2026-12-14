@@ -2,7 +2,7 @@
  * The mandated end-to-end test (`test.md`): full Actor dev loop through `apify-cli` only (no direct
  * HTTP/API calls), for both sample Actors, each driven with an input that measurably changes its
  * output. Requires a reachable Docker daemon and fails loudly, with an explicit message, when one
- * isn't reachable - `test.md`: "the e2e suite requires a reachable Docker daemon ... and detects
+ * is not reachable. `test.md`: "the e2e suite requires a reachable Docker daemon ... and detects
  * its absence, failing in such case" (it used to skip cleanly; that is no longer the contract).
  */
 import { fileURLToPath } from 'node:url';
@@ -54,7 +54,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 			await waitForHttpOk('http://localhost:3333/v2/users/me?token=x');
 
 			// Isolate the CLI's credential store to a suite-owned `$HOME`, then let the CLI's own
-			// `login` command bootstrap the "already logged in" state - no direct `auth.json` write
+			// `login` command bootstrap the "already logged in" state: no direct `auth.json` write
 			// (`requirements/cli.md`'s User bootstrap section; `helpers/apify-cli.ts` has the full
 			// derivation). This can never read or clobber the real developer's/runner's `~/.apify`.
 			isolatedApifyHome = createIsolatedApifyHome();
@@ -66,7 +66,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 	afterAll(() => {
 		stopRuntimeContainer(CONTAINER_NAME);
 		// `beforeAll` can throw before `isolatedApifyHome` is ever assigned (e.g. the Docker-unreachable
-		// check above) - guard the same way `stopRuntimeContainer` already tolerates "never started".
+		// check above). Guard the same way `stopRuntimeContainer` already tolerates "never started".
 		if (isolatedApifyHome) removeIsolatedApifyHome(isolatedApifyHome);
 	});
 
@@ -111,7 +111,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 		);
 	}
 
-	it('Python sample actor fills the extra datasets its .actor/actor.json declares', () => {
+	it('Python sample Actor fills the extra datasets its .actor/actor.json declares', () => {
 		const env = apifyEnv(isolatedApifyHome);
 		const actorDir = join(REPO_ROOT, 'samples', 'actor_py');
 		const callOutput = apify(['call', ...RUN_MEMORY_ARGS, '--input', JSON.stringify({ maxPages: 2 }), '--json'], {
@@ -173,7 +173,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 
 		// The run's own INPUT record, which only the runtime ever writes: every field of the schema, at
 		// its default. This is what distinguishes the schema's defaults from the Actor's own internal
-		// fallback for a missing field - the item count alone cannot tell the two apart.
+		// fallback for a missing field: the item count alone cannot tell the two apart.
 		const storedInput = apify(['key-value-stores', 'get-value', call.storage.defaultKeyValueStoreId, 'INPUT'], {
 			cwd: actorDir,
 			env,
@@ -193,7 +193,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 		expect(itemCount).toBeGreaterThan(2);
 		expect(itemCount).toBeLessThanOrEqual(10);
 
-		// `maxPages` has `minimum: 1` - the run is refused before any container starts, and the CLI
+		// `maxPages` has `minimum: 1`. The run is refused before any container starts, and the CLI
 		// surfaces the runtime's validation message.
 		const rejected = apifyExpectingFailure(
 			['call', ...RUN_MEMORY_ARGS, '--input', JSON.stringify({ maxPages: 0 }), '--json'],
@@ -213,7 +213,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 		});
 		const call = JSON.parse(callOutput) as CallResult;
 
-		// `apify api GET <endpoint>` - positional method + path, exactly as documented in the CLI's own
+		// `apify api GET <endpoint>`: positional method + path, exactly as documented in the CLI's own
 		// `apify api --help` examples (see `commands/api.ts`).
 		const runApiOutput = apify(['api', 'GET', `actor-runs/${call.run.id}`], { cwd: REPO_ROOT, env });
 		const runApi = JSON.parse(runApiOutput) as ApiEnvelope<{ id: string; status: string }>;

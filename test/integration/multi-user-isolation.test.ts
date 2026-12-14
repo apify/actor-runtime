@@ -1,7 +1,7 @@
 /**
  * With per-token multi-user (`services/users.ts: getOrCreateUserForToken`, `cli.md`'s "User
  * bootstrap"), every resource is genuinely owned by the requesting token's user, and every list/get is
- * genuinely filtered by that ownership - not just structurally (the filter always existed) but
+ * genuinely filtered by that ownership, not just structurally (the filter always existed) but
  * *actually*, since two different tokens now resolve to two different users instead of the same single
  * bootstrap one.
  */
@@ -25,7 +25,7 @@ describe('cross-user isolation', () => {
 		await server.close();
 	});
 
-	it("token A cannot see token B's actor by id, and vice versa", async () => {
+	it("token A cannot see token B's Actor by id, and vice versa", async () => {
 		const actorA = await clientA.actors().create({ name: 'isolation-actor-a' });
 		const actorB = await clientB.actors().create({ name: 'isolation-actor-b' });
 
@@ -36,7 +36,7 @@ describe('cross-user isolation', () => {
 		expect((await clientB.actor(actorB.id).get())?.id).toBe(actorB.id);
 	});
 
-	it("token A's actor list never contains token B's actors", async () => {
+	it("token A's Actor list never contains token B's Actors", async () => {
 		await clientA.actors().create({ name: 'isolation-list-a-1' });
 		await clientA.actors().create({ name: 'isolation-list-a-2' });
 		await clientB.actors().create({ name: 'isolation-list-b-1' });
@@ -69,15 +69,15 @@ describe('cross-user isolation', () => {
 		expect(datasetsB.map((d) => d.id)).toEqual([datasetB.id]);
 	});
 
-	it("token B cannot list token A's actor's runs (even though both actors share a name)", async () => {
+	it("token B cannot list token A's Actor's runs (even though both Actors share a name)", async () => {
 		const actorA = await clientA.actors().create({ name: 'isolation-run-actor' });
 		const actorB = await clientB.actors().create({ name: 'isolation-run-actor' });
 		expect(actorA.id).not.toBe(actorB.id);
 
-		// B addressing A's actor id 404s (unowned) - the real client surfaces this as a rejected list()
-		// call, not an empty page, since the actor itself can't be resolved for B's token.
+		// B addressing A's Actor id 404s (unowned): the real client surfaces this as a rejected list()
+		// call, not an empty page, since the Actor itself cannot be resolved for B's token.
 		await expect(clientB.actor(actorA.id).runs().list()).rejects.toThrow();
-		// A addressing its own actor still works fine.
+		// A addressing its own Actor still works fine.
 		await expect(clientA.actor(actorA.id).runs().list()).resolves.toMatchObject({ items: [] });
 	});
 
@@ -86,7 +86,7 @@ describe('cross-user isolation', () => {
 		const userB = await clientB.user('me').get();
 		expect(userA.id).not.toBe(userB.id);
 
-		// A's actor is genuinely owned by A's own user id, not some shared bootstrap id.
+		// A's Actor is genuinely owned by A's own user id, not some shared bootstrap id.
 		const actorA = await clientA.actors().create({ name: 'isolation-owner-check' });
 		expect(actorA.userId).toBe(userA.id);
 	});

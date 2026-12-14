@@ -4,18 +4,18 @@ import process from 'node:process';
 import { COMPATIBILITY_BUILD_PLATFORM, isMissingManifestForBuildPlatform } from '../../../src/driver/build-platform.js';
 
 /**
- * The container CLI the suite drives the host engine with - `docker` by default, `podman` via
+ * The container CLI the suite drives the host engine with: `docker` by default, `podman` via
  * `CONTAINER_CLI=podman`. Both accept the exact `build`/`pull`/`run`/`logs`/`rm`/`volume rm` invocations
  * below unchanged; the runtime container itself only ever sees the engine's Docker-compatible API socket.
  */
 const CONTAINER_CLI = process.env.CONTAINER_CLI === 'podman' ? 'podman' : 'docker';
 
 /** Default location of the engine's API socket on the host, per CLI: Docker's, or rootful Podman's
- * (`podman.socket` / `podman system service`). A `unix://` `DOCKER_HOST` overrides both - the way to
+ * (`podman.socket` / `podman system service`). A `unix://` `DOCKER_HOST` overrides both: the way to
  * point the suite at a rootless Podman socket (`$XDG_RUNTIME_DIR/podman/podman.sock`). */
 const DEFAULT_SOCKET_PATH = CONTAINER_CLI === 'podman' ? '/run/podman/podman.sock' : '/var/run/docker.sock';
 
-/** Where the runtime container looks for the socket - `docker-driver.ts`'s dockerode default. */
+/** Where the runtime container looks for the socket: `docker-driver.ts`'s dockerode default. */
 const RUNTIME_SOCKET_PATH = '/var/run/docker.sock';
 
 /** The host socket path the runtime container gets mounted, so builds and runs land on the same engine
@@ -80,11 +80,11 @@ export interface RuntimeRunArgsOptions {
 /**
  * The command `apify runtime start --detach` runs, as apify-cli's `buildRuntimeRunArgs` builds it (the
  * container name and the data mount aside), so the suite starts the runtime exactly the way the CLI
- * does on every engine - including the host-loopback network mode rootless Podman 3.x needs
+ * does on every engine, including the host-loopback network mode rootless Podman 3.x needs
  * (`actor-driver.md`'s "Web server (live view)") and the SELinux label the CLI's
  * `runtimeSecurityOptions` adds on Podman hosts with SELinux enforcing (Fedora; the Fedora-based VM of
  * Podman Desktop / `podman machine` on macOS and Windows), without which SELinux keeps the container
- * from the engine's socket bind-mounted into it - README's "Running with Podman" documents the same
+ * from the engine's socket bind-mounted into it. README's "Running with Podman" documents the same
  * flag for users. `test/unit/e2e-runtime-command.test.ts` pins it.
  */
 export function runtimeRunArgs(engine: EngineInfo, options: RuntimeRunArgsOptions): string[] {
@@ -111,7 +111,7 @@ export function runtimeRunArgs(engine: EngineInfo, options: RuntimeRunArgsOption
 	];
 }
 
-/** Set to an already built runtime image to test that instead of building one from this checkout - for
+/** Set to an already built runtime image to test that instead of building one from this checkout, for
  * a machine whose container builds cannot reach the package registries the runtime's Dockerfile needs. */
 const PREBUILT_RUNTIME_IMAGE_ENV_VAR = 'ACTOR_RUNTIME_E2E_IMAGE';
 
@@ -125,7 +125,7 @@ export function buildRuntimeImage(repoRoot: string, tag: string): void {
 }
 
 export function pullBaseImages(): void {
-	// Pre-pulled here rather than left to the first build, per `test.md`'s documented CI requirement -
+	// Pre-pulled here rather than left to the first build, per `test.md`'s documented CI requirement:
 	// building an Actor image is the one step that still needs network, and doing it once up front
 	// keeps the timing of the actual push/call assertions predictable. Fully-qualified names so Podman's
 	// short-name resolution never has to guess a registry.
@@ -138,7 +138,7 @@ export function pullBaseImages(): void {
 	}
 }
 
-/** `samples/actor_playwright/Dockerfile`'s base image - pulled only by its own e2e file, not by
+/** `samples/actor_playwright/Dockerfile`'s base image, pulled only by its own e2e file, not by
  * `pullBaseImages`, since it is large and no other file builds against it. */
 export const PLAYWRIGHT_BASE_IMAGE = 'docker.io/apify/actor-node-playwright-chrome:24-1.61.1';
 
@@ -171,17 +171,17 @@ export function pullImage(image: string): void {
 }
 
 export function startRuntimeContainer(tag: string, containerName: string): void {
-	// A previous run that died before its `afterAll` (killed vitest, a CI job cancelled or timed out on a
+	// A previous run that died before its `afterAll` (killed vitest, a CI job canceled or timed out on a
 	// persistent self-hosted runner) leaves a container of this name, and with it the fixed host ports
 	// below, in place; `docker run` would then fail with "name is already in use" / "port is already
 	// allocated". The name is this suite's own, so removing whatever holds it is always the right call.
 	removeContainerAndDataVolume(containerName);
-	// Host ports are fixed, not derived from `containerName` - only one runtime container can ever be
+	// Host ports are fixed, not derived from `containerName`: only one runtime container can ever be
 	// bound to 3333/3000 at a time. `package.json`'s `test:e2e` script therefore runs
 	// `vitest run test/e2e --no-file-parallelism`: if a second e2e file's `beforeAll` ever raced this
 	// one, the loser's `docker run` would fail with "port is already allocated" and take that file's
 	// whole suite down with it. Adding an e2e file is safe as long as the suite stays serialized on one
-	// daemon - do not drop `--no-file-parallelism` without also parameterizing these two ports per
+	// daemon. Do not drop `--no-file-parallelism` without also parameterizing these two ports per
 	// container. CI parallelizes by running each file in its own job instead (`.github/workflows/ci.yml`).
 	const engine = detectEngine();
 	const args = runtimeRunArgs(engine, {
@@ -195,7 +195,7 @@ export function startRuntimeContainer(tag: string, containerName: string): void 
 }
 
 export function stopRuntimeContainer(containerName: string): void {
-	// Dump the runtime container's own logs before force-removing it - the workflow's "Dump runtime
+	// Dump the runtime container's own logs before force-removing it: the workflow's "Dump runtime
 	// container logs on failure" step tries `docker logs <name>` too, but this `afterAll` runs first and
 	// already removes the container by the time that step gets to run, so it always finds "No such
 	// container" and the server-side view of a failed e2e request is lost. Printing here, into the same
@@ -209,7 +209,7 @@ export function stopRuntimeContainer(containerName: string): void {
 		process.stdout.write(logs);
 		process.stdout.write(`--- end ${containerName} container logs ---\n\n`);
 	} catch {
-		// best-effort: the container may already be gone (never started, already removed) - diagnostics
+		// best-effort: the container may already be gone (never started, already removed). Diagnostics
 		// only, never a reason to skip the cleanup below.
 	}
 	removeContainerAndDataVolume(containerName);
@@ -229,7 +229,7 @@ function removeContainerAndDataVolume(containerName: string): void {
 	}
 }
 
-/** Ids of the engine's dangling (unattached) volumes - through `CONTAINER_CLI`, like every other engine
+/** Ids of the engine's dangling (unattached) volumes, through `CONTAINER_CLI`, like every other engine
  * call here. A hardcoded `docker` would count the wrong daemon's volumes on a Podman host (or, with no
  * `docker` binary at all, as on the macOS Podman leg, fail with ENOENT). */
 export function danglingVolumeIds(): string[] {

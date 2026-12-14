@@ -1,6 +1,6 @@
 /**
  * Regression test for the CI e2e failure on commit b00a23a: `npx apify-cli apify call --json` exited 13
- * with empty stdout and Node's "Detected unsettled top-level await" warning pointing at apify-cli's
+ * with empty stdout and Node.js's "Detected unsettled top-level await" warning pointing at apify-cli's
  * `outputJobLog` (`src/lib/utils.ts`). That function's promise is resolved *only* by the log stream's
  * `'end'` event (no `'error'` handler, and `apify call` never passes a `timeoutMillis`), so anything that
  * lets the server's `?stream=true` response end without ever delivering a clean stream 'end' to the
@@ -11,15 +11,15 @@
  * that no existing `logs.test.ts` case does:
  *
  *  1. The exact promise-settlement pattern: `stream.on('data', ...)`, `stream.once('end', resolve)`, no
- *     `'error'` listener, no timeout - so if the stream ever ends via `'error'`/`'close'` instead of
+ *     `'error'` listener, no timeout, so if the stream ever ends via `'error'`/`'close'` instead of
  *     `'end'`, this reproduces the hang instead of masking it.
  *  2. The exact request sequence `apify call` makes on *one* `ApifyClient` instance (keep-alive `httpAgent`,
  *     `src/http_client.ts`): `actor(id).start(input, { waitForFinish: 2 })` immediately followed by
- *     `log(id).stream()` - i.e. the log stream request can land on a socket the server *just* finished a
+ *     `log(id).stream()`, i.e. the log stream request can land on a socket the server *just* finished a
  *     different (held-open, `waitForFinish`) response on, not a fresh connection.
  *
  * Sweeps the offset between "the run turns terminal" and "the log stream request lands" across the exact
- * boundary `waitForFinish: 2` produces (run finishes just before/at/after the 2s mark - matching a fast
+ * boundary `waitForFinish: 2` produces (run finishes just before/at/after the 2s mark, matching a fast
  * Actor run like `maxPages: 1`, which is exactly the case that failed in CI), rather than asserting only
  * one hand-picked timing.
  */
@@ -62,7 +62,7 @@ async function seedSucceededBuild(actor: ActorRecord): Promise<BuildRecord> {
 /**
  * A driver whose `startRun` resolves exactly `resolveAfterMs` after being called, having called `onLog`
  * once immediately (mirrors the run's early output) and once more (the trailing "Crawl finished."-style
- * line) right before resolving - the exact `onLog`-then-resolve ordering `docker-driver.ts` guarantees
+ * line) right before resolving: the exact `onLog`-then-resolve ordering `docker-driver.ts` guarantees
  * for the real driver (log drain completes, *then* `startRun` resolves).
  */
 function timedDriver(resolveAfterMs: number): Driver {
@@ -140,7 +140,7 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 	});
 
 	it('a run that turns terminal at/around a waitForFinish=2 boundary never leaves the log stream promise unsettled', async () => {
-		// One offset per attempt, straddling the exact 2000ms `waitForFinish` boundary `apify call` uses -
+		// One offset per attempt, straddling the exact 2000ms `waitForFinish` boundary `apify call` uses:
 		// this is the tight window a fast (e.g. `maxPages: 1`) run can land in.
 		const offsetsMs = [1700, 1900, 1950, 2000, 2020, 2050, 2100, 2200, 2500];
 		const failures: string[] = [];
@@ -154,7 +154,7 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 					recordTaggedBuild(current, 'latest', build.id, build.buildNumber),
 				);
 
-				// One ApifyClient instance for both calls, exactly like `runActorOrTaskOnCloud` - shares the
+				// One ApifyClient instance for both calls, exactly like `runActorOrTaskOnCloud`: shares the
 				// keep-alive `httpAgent`, so the log-stream request can reuse the socket the `start` call (held
 				// open by `waitForFinish`) just released.
 				const client = new ApifyClient({ baseUrl: server.baseUrl, token: server.token, maxRetries: 0 });
@@ -163,7 +163,7 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 
 				let outcome: string;
 				if (run.status !== 'RUNNING') {
-					// Already terminal by the time `start` returned - `outputJobLog`'s non-stream branch, always safe.
+					// Already terminal by the time `start` returned: `outputJobLog`'s non-stream branch, always safe.
 					const log = await client.log(run.id).get();
 					outcome = typeof log === 'string' ? 'finished' : 'no-logs';
 				} else {
@@ -207,13 +207,13 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 				await getRegistries().runs.set(record.id, record);
 
 				// `resolveDriverRun` is assigned synchronously inside `startRun`, strictly before
-				// `signalStarted()` is called - so awaiting `started` below guarantees the assignment has
+				// `signalStarted()` is called, so awaiting `started` below guarantees the assignment has
 				// already happened, regardless of how long `runInBackground`'s own setup (registry/version
 				// lookups, the RUNNING transition) takes to actually reach `driver.startRun` on a loaded CI
-				// runner. Without this, the `setTimeout` below races that setup: if `runInBackground` hasn't
+				// runner. Without this, the `setTimeout` below races that setup: if `runInBackground` has not
 				// called `startRun` yet by the time the timer fires, `resolveDriverRun` is still unassigned
 				// and invoking it throws `TypeError: resolveDriverRun is not a function` from inside the
-				// timer callback - exactly the CI failure this guards against.
+				// timer callback, exactly the CI failure this guards against.
 				let resolveDriverRun!: (outcome: RunOutcome) => void;
 				let signalStarted!: () => void;
 				const started = new Promise<void>((resolve) => {
@@ -414,7 +414,7 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 					}
 				})();
 
-				// Jitter around the transition instant itself - the tightest part of the window, on both sides.
+				// Jitter around the transition instant itself: the tightest part of the window, on both sides.
 				const jitterMs = Math.round((Math.random() - 0.5) * 40); // [-20, 20]
 
 				let stream: NodeJS.ReadableStream | undefined;

@@ -1,6 +1,6 @@
 /**
  * Run web server end to end (`test.md`'s "Web server (live view)"): `samples/actor_ts` serves a progress
- * page on `ACTOR_WEB_SERVER_PORT`, which is reachable at the run's `containerUrl` - in both its forms -
+ * page on `ACTOR_WEB_SERVER_PORT`, which is reachable at the run's `containerUrl` (in both its forms)
  * while the run goes, linked from the console's run page, and gone once the run has ended. The requests to the container URL and the console are the narrow exception `test.md`
  * allows; every other assertion reads `apify` output.
  */
@@ -45,7 +45,7 @@ interface RunApi {
 }
 
 /**
- * A GET to a `http://<runId>.runs.localhost:3333` container URL, sent the way a browser does: to loopback,
+ * A GET to an `http://<runId>.runs.localhost:3333` container URL, sent the way a browser does: to loopback,
  * with the URL's host in the `Host` header. This process's resolver, unlike a browser's, does not map
  * `*.localhost`.
  */

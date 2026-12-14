@@ -1,7 +1,7 @@
 /**
  * The single gate every build/run status write goes through. Both `BuildRecord` and `RunRecord` share
  * the same `JobStatus` state machine (`entities.ts`): `READY -> RUNNING -> SUCCEEDED | FAILED |
- * TIMED-OUT | ABORTED`, with `RUNNING -> ABORTING -> ABORTED` while a stop is in flight. Centralising
+ * TIMED-OUT | ABORTED`, with `RUNNING -> ABORTING -> ABORTED` while a stop is in flight. Centralizing
  * the guard here (rather than sprinkling `if (isTerminal) return` checks through `services/builds.ts`
  * and `services/runs.ts`) is what makes the invariant hold regardless of how a background completion
  * handler and an in-flight abort happen to interleave: whichever write reaches a record first, the
@@ -19,9 +19,9 @@ export function isTerminalJobStatus(status: JobStatus): boolean {
 /**
  * Legal next statuses, keyed by current status. `ABORTED` is reachable two ways: through the normal
  * `RUNNING -> ABORTING -> ABORTED` abort sequence, or directly from `READY`/`RUNNING` for startup
- * reconciliation, which finalises an orphaned non-terminal record in one write with no live abort to
+ * reconciliation, which finalizes an orphaned non-terminal record in one write with no live abort to
  * sequence behind. Anything not listed here (including every terminal status's empty set) is rejected
- * by `transitionJobStatus`, which returns the record unchanged rather than throwing - the callers are
+ * by `transitionJobStatus`, which returns the record unchanged rather than throwing: the callers are
  * background handlers racing an abort/timeout, not user-facing requests that should surface an error.
  */
 const ALLOWED_NEXT: Record<JobStatus, ReadonlySet<JobStatus>> = {
@@ -34,7 +34,7 @@ const ALLOWED_NEXT: Record<JobStatus, ReadonlySet<JobStatus>> = {
 	'TIMED-OUT': new Set<JobStatus>(),
 };
 
-/** The subset of `Registry<T>` that `transitionJobStatus` needs - narrowed so tests can pass a plain
+/** The subset of `Registry<T>` that `transitionJobStatus` needs, narrowed so tests can pass a plain
  * in-memory fake instead of a real `Registry` (which has a private constructor/mutex and so cannot be
  * satisfied structurally by a test double). */
 export interface StatusRegistry<T> {
@@ -51,10 +51,10 @@ export interface StatusRegistry<T> {
  *
  * `onBeforeTransition`, when given, is invoked with the record exactly as read INSIDE this same
  * mutex-serialized read-modify-write (`Registry.update`'s per-id `KeyedMutex`), before the
- * accept/refuse decision is made - the same moment `current.status` is the freshest it can ever be
+ * accept/refuse decision is made: the same moment `current.status` is the freshest it can ever be
  * relative to this write. A caller that needs to know the record's status immediately prior to a
  * guarded transition (e.g. "was this run actually RUNNING right before it moved to ABORTING?") should
- * capture it here, never via a separate, unguarded `registry.get(id)` call made before this one - a
+ * capture it here, never via a separate, unguarded `registry.get(id)` call made before this one: a
  * plain `get` has no ordering relationship with a concurrent `update` on the same id and can read a
  * status that a race has already made stale by the time the transition itself lands.
  */

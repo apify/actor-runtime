@@ -193,7 +193,7 @@ describe('schedules', () => {
 		expect((await server.client.schedules().list()).total).toBe(1);
 	});
 
-	it('updates, enables and deletes a schedule, computing its next run', async () => {
+	it('updates, enables, and deletes a schedule, computing its next run', async () => {
 		const schedule = await server.client.schedules().create({
 			name: 'hourly',
 			cronExpression: '0 * * * *',
