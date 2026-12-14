@@ -300,8 +300,8 @@ dl > :nth-last-child(-n + 2) {
 }
 
 /* A breakdown whose last row is its sum. */
-.totalled tr:last-child td,
-.totalled dl > :nth-last-child(-n + 2) {
+.totaled tr:last-child td,
+.totaled dl > :nth-last-child(-n + 2) {
 	font-weight: 650;
 }
 

@@ -16,7 +16,7 @@ real account, not in the runtime.
 - Metamorph
 - Result cap (`maxItems`)
 - Ad-hoc webhooks on run start
-- Metered usage other than compute units and storage operations: timed storage, data transfer and proxy
+- Metered usage other than compute units and storage operations: timed storage, data transfer, and proxy
 - Billing: a run's charges and costs are reported, never invoiced or paid out
 - Limited-permission Actors and per-run scoped tokens
 - Automatic run and build retention

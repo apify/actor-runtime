@@ -47,7 +47,7 @@ describe('storage usage: counting rules', () => {
 		expect(counted('GET', '/datasets/ds1/items', { headers, query: { limit: '0' } })?.count).toBe(10);
 	});
 
-	it('counts a key-value store read, write or list per call, and a delete as a write', () => {
+	it('counts a key-value store read, write, or list per call, and a delete as a write', () => {
 		expect(counted('GET', '/key-value-stores/kv1/records/INPUT')).toEqual({
 			operation: 'KEY_VALUE_STORE_READS',
 			count: 1,

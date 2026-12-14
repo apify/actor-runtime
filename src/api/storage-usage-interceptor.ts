@@ -11,7 +11,7 @@ import { jsonBody } from './handler.js';
 
 /**
  * Every Actor container is given the API under the `apify-api` name and callers on the host use another,
- * so the `Host` header is what tells a run's own call from one made from outside - the runtime's
+ * so the `Host` header is what tells a run's own call from one made from outside. It is the runtime's
  * stand-in for the run token the platform goes by.
  */
 function isFromActorContainer(req: Request): boolean {

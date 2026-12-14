@@ -330,12 +330,12 @@ Read the outcome off the run object, `apify api GET actor-runs/<runId>`, or the 
 
 - `chargedEventCounts` and `eventUsage` - what was charged and what it adds up to per event.
 - `stats.computeUnits`, `usage`, `usageUsd` - the compute units (memory times run time, $0.20 per unit)
-  and the run's storage operations (`DATASET_WRITES`, `KEY_VALUE_STORE_READS`, `REQUEST_QUEUE_WRITES` and
-  so on), both priced at the lowest paid tier, plus the sampled CPU and memory figures. The storage
+  and the run's storage operations (`DATASET_WRITES`, `KEY_VALUE_STORE_READS`, `REQUEST_QUEUE_WRITES`,
+  and so on), both priced at the lowest paid tier, plus the sampled CPU and memory figures. The storage
   operations are the ones the run's own container made on the run's own storages; the console page lists
   each with its count and cost.
 - `usageTotalUsd` - compute units and storage operations, plus events. An estimate, never a bill: timed
-  storage, data transfer and proxy are not metered. On the platform a user of a pay-per-event Actor pays
+  storage, data transfer, and proxy are not metered. On the platform a user of a pay-per-event Actor pays
   only the events unless the pricing sets `isPPEPlatformUsagePaidByUser`.
 
 ## Run an Actor server (Actor Standby)

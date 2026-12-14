@@ -1,13 +1,13 @@
 /**
- * A run's storage operations - dataset, key-value store and request queue reads and writes - estimated
+ * A run's storage operations (dataset, key-value store, and request queue reads and writes), estimated
  * from the storage API calls its container makes (`actor-driver.md`'s "Run usage estimate"). This file is
  * the whole estimate: which call is how many operations, what an operation costs, and the counts per run.
  * `api/storage-usage-interceptor.ts` feeds it; `run-usage.ts` reads it.
  *
  * Both the counting rules and the prices are the platform's own (`apify-core`), each rule naming the
- * code it mirrors. The platform counts per caller - calls made with the run's own token - where this
- * counts per storage: a call from an Actor container goes to the run that owns the storage it touches.
- * A run's calls to a named storage, or to another run's storage, are therefore not counted.
+ * code it mirrors. The platform counts per caller, by the run's own token, where this counts per
+ * storage: a call from an Actor container goes to the run that owns the storage it touches. A run's
+ * calls to a named storage, or to another run's storage, are therefore not counted.
  */
 import type { RunRecord } from '../storage/entities.js';
 import { getRegistries } from '../storage/registries.js';
@@ -29,7 +29,7 @@ export type StorageOperation = (typeof STORAGE_OPERATIONS)[number];
 export type StorageOperationCounts = Partial<Record<StorageOperation, number>>;
 
 /**
- * USD per 1,000 operations on the Starter plan, the lowest paid subscription tier - `STARTER_PLAN` in
+ * USD per 1,000 operations on the Starter plan, the lowest paid subscription tier: `STARTER_PLAN` in
  * `apify-core`'s `finances/src/subscription_plans.ts`, and https://apify.com/pricing. Higher tiers pay
  * less per operation.
  */
@@ -109,7 +109,7 @@ const COUNTING_RULES: Record<StorageKind, CountingRule[]> = {
 	dataset: [
 		// One write per item (`dataset_handler.ts: insertBatch`); a batch the schema rejects stores none.
 		{ method: 'POST', path: /^\/items$/, operation: 'DATASET_WRITES', count: pushedItemCount },
-		// One read per stored item read, before `clean`, `skipEmpty` or `fields` drop any
+		// One read per stored item read, before `clean`, `skipEmpty`, or `fields` drop any
 		// (`dataset_items.ts: DatasetItemsStream._read`).
 		{ method: 'GET', path: /^\/items$/, operation: 'DATASET_READS', count: pagedItemCount },
 	],
@@ -150,7 +150,7 @@ const COUNTING_RULES: Record<StorageKind, CountingRule[]> = {
 			},
 		},
 		// Prolonging a lock and releasing one are a write each. The platform skips the write when the
-		// lock was no longer held, which the answer does not say - so that case is overcounted here.
+		// lock was no longer held, which the answer does not say, so that case is overcounted here.
 		{ method: 'PUT', path: /^\/requests\/[^/]+\/lock$/, operation: 'REQUEST_QUEUE_WRITES', count: one },
 		{ method: 'DELETE', path: /^\/requests\/[^/]+\/lock$/, operation: 'REQUEST_QUEUE_WRITES', count: one },
 		{ method: 'GET', path: /^\/requests\/[^/]+$/, operation: 'REQUEST_QUEUE_READS', count: one },

@@ -391,9 +391,9 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 	];
 	return (
 		'<h2>Usage and cost</h2>' +
-		`<div class="totalled">${definitionList(overview)}</div>` +
+		`<div class="totaled">${definitionList(overview)}</div>` +
 		`<p class="empty">An estimate, not a bill: every price is the lowest paid subscription tier's (${RESOLVED_PRICING_TIER}). ` +
-		'Timed storage, data transfer and proxy usage are not counted. The total is the compute and storage costs plus ' +
+		'Timed storage, data transfer, and proxy usage are not counted. The total is the compute and storage costs plus ' +
 		'the pay-per-event charges; on the platform a user of a pay-per-event Actor pays only the events unless the ' +
 		'pricing says otherwise.</p>' +
 		`<div class="columns">${computeDetails(run, usage)}${storageDetails(usage)}</div>` +
@@ -412,7 +412,7 @@ function computeDetails(run: RunRecord, usage: RunUsage): string {
 		['price per compute unit', formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)],
 		['total', formatUsd(usage.computeUnitsUsd)],
 	];
-	return `<div class="totalled"><h3>Compute details</h3>${definitionList(rows)}</div>`;
+	return `<div class="totaled"><h3>Compute details</h3>${definitionList(rows)}</div>`;
 }
 
 /** The same seven lines a run's usage shows on the platform. A single operation costs less than the six
@@ -434,7 +434,7 @@ function storageDetails(usage: RunUsage): string {
 	]);
 	rows.push(['Total', '', '', formatUsd(usage.storageOperationsUsd)]);
 	return (
-		`<div class="totalled">${heading}` +
+		`<div class="totaled">${heading}` +
 		table(['operation', 'count', 'price per 1,000', 'total'], rows) +
 		`<p class="empty">Only an estimate, at the prices of the lowest paid subscription tier (${RESOLVED_PRICING_TIER}): ` +
 		"counted from the storage API calls the run's container made to the run's own storages.</p></div>"
@@ -458,7 +458,7 @@ function payPerEventDetails(run: RunRecord, usage: RunUsage): string {
 				(run.chargingStoppedAt ? `, reached at ${run.chargingStoppedAt}` : '')
 			: 'none';
 	return (
-		'<div class="totalled"><h3>Pay-per-event details</h3>' +
+		'<div class="totaled"><h3>Pay-per-event details</h3>' +
 		table(['event', 'title', 'charged', 'price per event', 'total'], rows) +
 		`<p class="empty"><code>maxTotalChargeUsd</code>: ${escapeHtml(cap)}.</p></div>`
 	);

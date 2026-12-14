@@ -1,6 +1,6 @@
 /**
  * The run's cost estimate (`actor-driver.md`'s "Run usage estimate"). Compute units are metered and
- * storage operations are counted (`storage-usage.ts`); timed storage, data transfer and proxy usage are
+ * storage operations are counted (`storage-usage.ts`); timed storage, data transfer, and proxy usage are
  * not measurable here, and reporting them as zero would read as "free" rather than "unknown".
  */
 import type { RunRecord } from '../storage/entities.js';

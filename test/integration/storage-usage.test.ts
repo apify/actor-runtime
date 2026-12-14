@@ -250,7 +250,7 @@ describe('storage operations of a run', () => {
 		expect((await call('GET', `${store}/records/FROM-HOST`, undefined, {})).status).toBe(200);
 		await server.client.dataset(run.defaultDatasetId).pushItems([{ n: 1 }]);
 		await server.client.dataset(run.defaultDatasetId).listItems();
-		// A miss, a metadata read and a `HEAD` cost nothing on the platform either.
+		// A miss, a metadata read, and a `HEAD` cost nothing on the platform either.
 		expect((await fromContainer('GET', `${store}/records/MISSING`)).status).toBe(404);
 		expect((await fromContainer('GET', store)).status).toBe(200);
 		expect((await fromContainer('HEAD', `${store}/records/FROM-HOST`)).status).toBe(200);
