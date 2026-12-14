@@ -41,7 +41,8 @@
 
 # Actor run origin
 
-- A run's `meta.origin` is set as on the platform, from the caller's `X-Apify-Request-Origin`.
+- A run's `meta.origin` is set as on the platform, from the caller's `X-Apify-Request-Origin`. Without
+  one, a run started with another run's token has the origin `ACTOR`.
 
 # Resource id encoding
 

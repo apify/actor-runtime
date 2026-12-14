@@ -1,14 +1,17 @@
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import type { UserRecord } from '../storage/entities.js';
-import { getOrCreateUserForToken } from '../services/users.js';
+import { resolveToken } from '../services/run-tokens.js';
 import { sendError } from './envelope.js';
 
 declare module 'express-serve-static-core' {
 	interface Request {
 		user?: UserRecord;
-		/** The token this request presented, as distinct from `user.token`, the user's latest one. */
+		/** The token this request presented, as distinct from `user.token`, the user's latest one. For a
+		 * request made with a run's token it is the user's own, which is the one the platform knows. */
 		token?: string;
+		/** The run whose token the request was made with: its container made the call. */
+		calledFromRunId?: string;
 	}
 }
 
@@ -37,12 +40,18 @@ export function auth(): RequestHandler {
 			sendError(res, 401, 'user-not-authenticated', 'Authentication token is not provided');
 			return;
 		}
-		// No try/catch: a `getOrCreateUserForToken()` rejection propagates as a rejected promise, which
+		// No try/catch: a `resolveToken()` rejection propagates as a rejected promise, which
 		// Express 5 forwards to the generic error middleware in `server.ts` on its own. That middleware
 		// already produces the same 500/`internal-error` envelope and (unlike a local catch) logs the real
 		// error via `console.error` first.
-		req.user = await getOrCreateUserForToken(token);
-		req.token = token;
+		const holder = await resolveToken(token);
+		if (!holder) {
+			sendError(res, 401, 'user-or-token-not-found', 'User was not found or authentication token is not valid');
+			return;
+		}
+		req.user = holder.user;
+		req.token = holder.runId ? (holder.user.token ?? token) : token;
+		req.calledFromRunId = holder.runId;
 		next();
 	};
 }

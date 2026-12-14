@@ -18,7 +18,7 @@ real account, not in the runtime.
 - Ad-hoc webhooks on run start
 - Metered usage other than compute units and storage operations: timed storage, data transfer, and proxy
 - Billing: a run's charges and costs are reported, never invoiced or paid out
-- Limited-permission Actors and per-run scoped tokens
+- Limited-permission Actors: a run's token can do everything its user can
 - Automatic run and build retention
 - Running Actors from the console
 

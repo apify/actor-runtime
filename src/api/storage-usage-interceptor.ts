@@ -1,11 +1,10 @@
 /**
- * Watches the storage API calls of run containers for the run's usage estimate
+ * Watches the storage API calls runs make for their usage estimate
  * (`services/storage-usage.ts`). It only watches: no request and no response is changed, and a failure
  * here is logged and never reaches the caller.
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { standbyUrlAudienceOf } from '../services/standby-config.js';
 import { matchStorageCall, recordStorageCall } from '../services/storage-usage.js';
 import { jsonBody } from './handler.js';
 
@@ -19,8 +18,9 @@ function safely(what: string, action: () => void): void {
 }
 
 function observe(req: Request, res: Response): void {
-	// The runtime's stand-in for the run token the platform goes by: only Actor containers use that alias.
-	if (standbyUrlAudienceOf(req.headers.host) !== 'container') return;
+	// As on the platform, a call counts on the run whose token it was made with.
+	const runId = req.calledFromRunId;
+	if (!runId) return;
 	const call = matchStorageCall(req.method, req.path);
 	if (!call) return;
 
@@ -45,7 +45,7 @@ function observe(req: Request, res: Response): void {
 					return value === undefined ? undefined : String(value);
 				},
 			});
-			recordStorageCall(call, count);
+			recordStorageCall(runId, call.operation, count);
 		});
 	});
 }

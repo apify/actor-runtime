@@ -15,6 +15,7 @@ import {
 	type TestServerHandle,
 } from './helpers/test-server.js';
 import { createConsoleServer } from '../../src/console/server.js';
+import { runTokenFor } from '../../src/services/run-tokens.js';
 import { resetStorageUsageForTests, storageOperationsSettled } from '../../src/services/storage-usage.js';
 import { getRegistries } from '../../src/storage/registries.js';
 import { generateId } from '../../src/storage/ids.js';
@@ -101,22 +102,17 @@ describe('storage operations of a run', () => {
 		await server.client.run(runId).waitForFinish({ waitSecs: 5 });
 	}
 
-	/** A call as a run's container makes it: to the API under its `apify-api` name. */
-	function fromContainer(method: string, path: string, body?: unknown): Promise<AxiosResponse> {
-		return call(method, path, body, { host: 'apify-api:3333' });
+	/** A call as `run`'s container makes it: with the run's own token. */
+	function fromContainer(run: { id: string }, method: string, path: string, body?: unknown): Promise<AxiosResponse> {
+		return call(method, path, body, runTokenFor(run.id));
 	}
 
-	function call(
-		method: string,
-		path: string,
-		body: unknown,
-		headers: Record<string, string>,
-	): Promise<AxiosResponse> {
+	function call(method: string, path: string, body: unknown, token = server.token): Promise<AxiosResponse> {
 		return axios.request({
 			method,
 			url: `${server.baseUrl}/v2${path}`,
 			data: body,
-			headers: { ...headers, 'content-type': 'application/json', authorization: `Bearer ${server.token}` },
+			headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
 			validateStatus: () => true,
 		});
 	}
@@ -142,37 +138,39 @@ describe('storage operations of a run', () => {
 		const queue = `/request-queues/${run.defaultRequestQueueId}`;
 
 		// Key-value store: 2 reads, 2 writes by the run (one more for the input the runtime stored), 1 list.
-		expect((await fromContainer('GET', `${store}/records/INPUT`)).data).toEqual({
+		expect((await fromContainer(run, 'GET', `${store}/records/INPUT`)).data).toEqual({
 			startUrl: 'https://example.com',
 		});
-		expect((await fromContainer('PUT', `${store}/records/OUTPUT`, { done: true })).status).toBe(201);
-		expect((await fromContainer('GET', `${store}/records/OUTPUT`)).data).toEqual({ done: true });
-		expect((await fromContainer('DELETE', `${store}/records/NEVER-THERE`)).status).toBe(204);
-		expect((await fromContainer('GET', `${store}/keys`)).data.data.items).toHaveLength(2);
+		expect((await fromContainer(run, 'PUT', `${store}/records/OUTPUT`, { done: true })).status).toBe(201);
+		expect((await fromContainer(run, 'GET', `${store}/records/OUTPUT`)).data).toEqual({ done: true });
+		expect((await fromContainer(run, 'DELETE', `${store}/records/NEVER-THERE`)).status).toBe(204);
+		expect((await fromContainer(run, 'GET', `${store}/keys`)).data.data.items).toHaveLength(2);
 
 		// Dataset: 3 writes in one push, then 2 + 1 reads over two pages.
-		expect((await fromContainer('POST', `${dataset}/items`, [{ n: 1 }, { n: 2 }, { n: 3 }])).status).toBe(201);
-		expect((await fromContainer('GET', `${dataset}/items?limit=2`)).data).toHaveLength(2);
-		expect((await fromContainer('GET', `${dataset}/items?offset=2`)).data).toHaveLength(1);
+		expect((await fromContainer(run, 'POST', `${dataset}/items`, [{ n: 1 }, { n: 2 }, { n: 3 }])).status).toBe(201);
+		expect((await fromContainer(run, 'GET', `${dataset}/items?limit=2`)).data).toHaveLength(2);
+		expect((await fromContainer(run, 'GET', `${dataset}/items?offset=2`)).data).toHaveLength(1);
 
 		// Request queue: 1 + 2 + 1 writes to add (the duplicate included), 3 reads for the head, 1 for a
 		// request, 2 writes to lock two, 1 to mark one handled.
-		const added = await fromContainer('POST', `${queue}/requests`, {
+		const added = await fromContainer(run, 'POST', `${queue}/requests`, {
 			url: 'https://example.com/1',
 			uniqueKey: '1',
 		});
 		expect(added.status).toBe(201);
-		const batch = await fromContainer('POST', `${queue}/requests/batch`, [
+		const batch = await fromContainer(run, 'POST', `${queue}/requests/batch`, [
 			{ url: 'https://example.com/1', uniqueKey: '1' },
 			{ url: 'https://example.com/2', uniqueKey: '2' },
 		]);
 		expect(batch.data.data.processedRequests).toHaveLength(2);
-		await fromContainer('POST', `${queue}/requests`, { url: 'https://example.com/3', uniqueKey: '3' });
-		expect((await fromContainer('GET', `${queue}/head`)).data.data.items).toHaveLength(3);
+		await fromContainer(run, 'POST', `${queue}/requests`, { url: 'https://example.com/3', uniqueKey: '3' });
+		expect((await fromContainer(run, 'GET', `${queue}/head`)).data.data.items).toHaveLength(3);
 		const requestId = added.data.data.requestId as string;
-		expect((await fromContainer('GET', `${queue}/requests/${requestId}`)).data.data.uniqueKey).toBe('1');
-		expect((await fromContainer('POST', `${queue}/head/lock?limit=2&lockSecs=60`)).data.data.items).toHaveLength(2);
-		const handled = await fromContainer('PUT', `${queue}/requests/${requestId}`, {
+		expect((await fromContainer(run, 'GET', `${queue}/requests/${requestId}`)).data.data.uniqueKey).toBe('1');
+		expect(
+			(await fromContainer(run, 'POST', `${queue}/head/lock?limit=2&lockSecs=60`)).data.data.items,
+		).toHaveLength(2);
+		const handled = await fromContainer(run, 'PUT', `${queue}/requests/${requestId}`, {
 			url: 'https://example.com/1',
 			uniqueKey: '1',
 			handledAt: new Date().toISOString(),
@@ -226,10 +224,10 @@ describe('storage operations of a run', () => {
 	it('counts the calls made through the run-scoped storage aliases', async () => {
 		const run = await startRun();
 
-		await fromContainer('PUT', `/actor-runs/${run.id}/key-value-store/records/STATE`, { page: 1 });
-		await fromContainer('GET', `/actor-runs/${run.id}/key-value-store/records/STATE`);
-		await fromContainer('POST', `/actor-runs/${run.id}/dataset/items`, { n: 1 });
-		await fromContainer('GET', `/actor-runs/${run.id}/request-queue/head`);
+		await fromContainer(run, 'PUT', `/actor-runs/${run.id}/key-value-store/records/STATE`, { page: 1 });
+		await fromContainer(run, 'GET', `/actor-runs/${run.id}/key-value-store/records/STATE`);
+		await fromContainer(run, 'POST', `/actor-runs/${run.id}/dataset/items`, { n: 1 });
+		await fromContainer(run, 'GET', `/actor-runs/${run.id}/request-queue/head`);
 
 		expect(await operationsOf(run.id)).toEqual({
 			...NO_OPERATIONS,
@@ -240,31 +238,76 @@ describe('storage operations of a run', () => {
 		});
 	});
 
-	it('leaves out calls from outside the container, failed calls, and storages that are not the run’s', async () => {
+	it('counts every storage the run touches, and nothing done with the user’s own token', async () => {
 		const run = await startRun();
+		const other = await startRun();
 		const store = `/key-value-stores/${run.defaultKeyValueStoreId}`;
 		const named = await server.client.keyValueStores().getOrCreate('shared-state');
 
 		// The developer looking at the run's storages from the host.
 		await server.client.keyValueStore(run.defaultKeyValueStoreId).setRecord({ key: 'FROM-HOST', value: { a: 1 } });
-		expect((await call('GET', `${store}/records/FROM-HOST`, undefined, {})).status).toBe(200);
+		expect((await call('GET', `${store}/records/FROM-HOST`, undefined)).status).toBe(200);
 		await server.client.dataset(run.defaultDatasetId).pushItems([{ n: 1 }]);
 		await server.client.dataset(run.defaultDatasetId).listItems();
 		// A miss, a metadata read, and a `HEAD` cost nothing on the platform either.
-		expect((await fromContainer('GET', `${store}/records/MISSING`)).status).toBe(404);
-		expect((await fromContainer('GET', store)).status).toBe(200);
-		expect((await fromContainer('HEAD', `${store}/records/FROM-HOST`)).status).toBe(200);
-		// A named storage belongs to no run.
-		expect((await fromContainer('PUT', `/key-value-stores/${named.id}/records/X`, { a: 1 })).status).toBe(201);
-
+		expect((await fromContainer(run, 'GET', `${store}/records/MISSING`)).status).toBe(404);
+		expect((await fromContainer(run, 'GET', store)).status).toBe(200);
+		expect((await fromContainer(run, 'HEAD', `${store}/records/FROM-HOST`)).status).toBe(200);
 		expect(await operationsOf(run.id)).toEqual(NO_OPERATIONS);
+
+		// A named storage, and another run's: both are the calling run's usage, as on the platform.
+		expect((await fromContainer(run, 'PUT', `/key-value-stores/${named.id}/records/X`, { a: 1 })).status).toBe(201);
+		expect((await fromContainer(run, 'GET', `/datasets/${other.defaultDatasetId}/items`)).status).toBe(200);
+		expect((await fromContainer(other, 'GET', `${store}/records/FROM-HOST`)).status).toBe(200);
+
+		expect(await operationsOf(run.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 1 });
+		expect(await operationsOf(other.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_READS: 1 });
+	});
+
+	it('lets a run act as its user with its token, and refuses a token made up for a run', async () => {
+		const run = await startRun();
+
+		const me = await fromContainer(run, 'GET', '/users/me');
+		expect(me.status).toBe(200);
+		expect(me.data.data.id).toBe((await server.client.user().get()).id);
+
+		// The signature is hexadecimal, so this is never the real one.
+		const tampered = await call('GET', '/users/me', undefined, `${runTokenFor(run.id).slice(0, -1)}x`);
+		expect(tampered.status).toBe(401);
+		expect(tampered.data.error.type).toBe('user-or-token-not-found');
+		const noSuchRun = await call('GET', '/users/me', undefined, runTokenFor('noSuchRun00000000'));
+		expect(noSuchRun.status).toBe(401);
+		// Nobody was created for either token.
+		expect(await getRegistries().users.list()).toHaveLength(1);
+	});
+
+	it('gives a run started by another run the origin ACTOR, and lets a run’s token expire a day after it ends', async () => {
+		const run = await startRun();
+		expect(runTokenFor(run.id)).toMatch(/^apify_actor_run_api_/);
+		const actorId = ((await server.client.run(run.id).get()) as unknown as { actId: string }).actId;
+
+		const started = await fromContainer(run, 'POST', `/acts/${actorId}/runs`, {});
+		expect(started.status).toBe(201);
+		expect(started.data.data.meta.origin).toBe('ACTOR');
+		await driver.waitForStartCalls(driver.startCalls.length + 1);
+		expect(((await server.client.run(run.id).get()) as unknown as { meta: { origin: string } }).meta.origin).toBe(
+			'API',
+		);
+
+		await finishRun(run.id);
+		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(200);
+		await getRegistries().runs.update(run.id, (current) => ({
+			...current!,
+			finishedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
+		}));
+		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(401);
 	});
 
 	it('keeps the counts on the run once it has ended, and adds nothing to a finished run', async () => {
 		const run = await startRun({ a: 1 });
 		const store = `/key-value-stores/${run.defaultKeyValueStoreId}`;
-		await fromContainer('PUT', `${store}/records/OUTPUT`, { a: 1 });
-		await fromContainer('POST', `/datasets/${run.defaultDatasetId}/items`, [{ n: 1 }, { n: 2 }]);
+		await fromContainer(run, 'PUT', `${store}/records/OUTPUT`, { a: 1 });
+		await fromContainer(run, 'POST', `/datasets/${run.defaultDatasetId}/items`, [{ n: 1 }, { n: 2 }]);
 		await finishRun(run.id);
 
 		// Written with the run's other final figures, before anyone can see it finished.
@@ -277,16 +320,16 @@ describe('storage operations of a run', () => {
 		const counted = { ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 2, DATASET_WRITES: 2 };
 		expect(await operationsOf(run.id)).toEqual(counted);
 
-		// Only another run's container can still reach these storages, and that is not this run's usage.
-		expect((await fromContainer('GET', `${store}/records/OUTPUT`)).status).toBe(200);
-		expect((await fromContainer('GET', `/datasets/${run.defaultDatasetId}/items`)).data).toHaveLength(2);
+		// Nothing of the run is left to make these calls, so its figures stay as they ended.
+		expect((await fromContainer(run, 'GET', `${store}/records/OUTPUT`)).status).toBe(200);
+		expect((await fromContainer(run, 'GET', `/datasets/${run.defaultDatasetId}/items`)).data).toHaveLength(2);
 		expect(await operationsOf(run.id)).toEqual(counted);
 	});
 
 	it('goes on counting from where it was when the run is resurrected', async () => {
 		const run = await startRun();
 		const store = `/key-value-stores/${run.defaultKeyValueStoreId}`;
-		await fromContainer('PUT', `${store}/records/STATE`, { step: 1 });
+		await fromContainer(run, 'PUT', `${store}/records/STATE`, { step: 1 });
 		await finishRun(run.id);
 		// As after a restart: the first life is known from the record alone.
 		resetStorageUsageForTests();
@@ -295,8 +338,8 @@ describe('storage operations of a run', () => {
 		await driver.waitForStartCalls(driver.startCalls.length + 1);
 		expect(await operationsOf(run.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 1 });
 
-		await fromContainer('GET', `${store}/records/STATE`);
-		await fromContainer('PUT', `${store}/records/STATE`, { step: 2 });
+		await fromContainer(run, 'GET', `${store}/records/STATE`);
+		await fromContainer(run, 'PUT', `${store}/records/STATE`, { step: 2 });
 		expect(await operationsOf(run.id)).toEqual({
 			...NO_OPERATIONS,
 			KEY_VALUE_STORE_READS: 1,

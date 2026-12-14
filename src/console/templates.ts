@@ -440,7 +440,7 @@ function storageDetails(usage: RunUsage): string {
 		`<div class="totaled">${heading}` +
 		table(['operation', 'count', 'price per 1,000', 'total'], rows) +
 		`<p class="empty">Only an estimate, at the prices of the lowest paid subscription tier (${RESOLVED_PRICING_TIER}): ` +
-		"counted from the storage API calls the run's container made to the run's own storages.</p></div>"
+		'counted from the storage API calls the run made.</p></div>'
 	);
 }
 

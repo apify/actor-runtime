@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { capturingDriver, startTestServer, type TestServerHandle } from './helpers/test-server.js';
+import { runTokenFor } from '../../src/services/run-tokens.js';
 import { CONTAINER_EVENTS_WS_BASE_URL } from '../../src/config.js';
 import { REAL_APIFY_PROXY_WARNING, setApifyProxyEnabled } from '../../src/services/apify-proxy.js';
 import { getRegistries } from '../../src/storage/registries.js';
@@ -47,7 +48,7 @@ describe('Actor version envVars are applied to the run container env', () => {
 		// Before the fix, `buildEnv()` never read `version.envVars` at all, so this was always undefined.
 		expect(env?.MY_CUSTOM_VAR).toBe('hello');
 		// The platform contract vars always win over a version's own envVars.
-		expect(env?.APIFY_TOKEN).toBe(server.token);
+		expect(env?.APIFY_TOKEN).toBe(runTokenFor(run.id));
 		expect(env?.APIFY_TOKEN).not.toBe('should-not-win');
 	});
 

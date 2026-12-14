@@ -43,6 +43,7 @@ import { CONTAINER_EVENTS_WS_BASE_URL } from '../config.js';
 import { containerUrl } from './container-url.js';
 import { formatRuntimeLogLines } from '../runtime-log.js';
 import { getRunTelemetry } from './events-channel.js';
+import { runTokenFor } from './run-tokens.js';
 import { persistStorageOperations } from './storage-usage.js';
 import { resolveRunMemory } from './actor-memory.js';
 import { DEFAULT_STORAGE_ALIAS, runStorageIds } from './actor-storages.js';
@@ -265,7 +266,8 @@ function buildEnv(
 		APIFY_HEADLESS: '1',
 		APIFY_META_ORIGIN: run.meta.origin,
 		APIFY_API_BASE_URL: options.apiBaseUrl,
-		APIFY_TOKEN: options.token,
+		// The run's own token, as on the platform: what it does with it is known to be its doing.
+		APIFY_TOKEN: runTokenFor(run.id),
 		...(actor.secretKeys ? inputSecretsEnv(actor.secretKeys) : {}),
 		ACTOR_DEFAULT_KEY_VALUE_STORE_ID: run.defaultKeyValueStoreId,
 		APIFY_DEFAULT_KEY_VALUE_STORE_ID: run.defaultKeyValueStoreId,
@@ -726,6 +728,7 @@ export async function runInBackground(
 	const env = buildEnv(record, keyedActor, version, options, debugPlan, owner?.username);
 	// As on the platform: the run's token and its secret env vars, never its secret input fields.
 	const logRedactor = createLogRedactor([
+		runTokenFor(record.id),
 		options.token,
 		...decryptedEnvVars(keyedActor, version?.envVars)
 			.filter((envVar) => envVar.isSecret)

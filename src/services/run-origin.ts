@@ -31,9 +31,11 @@ export function isMetaOrigin(value: unknown): value is MetaOrigin {
 	return typeof value === 'string' && (META_ORIGINS as readonly string[]).includes(value);
 }
 
-/** The origin a run started by `req` gets: the header's value when it is one the platform knows, `API`
- * otherwise. An unknown value is ignored, never an error, as on the platform. */
+/** The origin a run started by `req` gets: the header's value when it is one the platform knows;
+ * otherwise `ACTOR` for a request made with a run's token and `API` for any other. An unknown value is
+ * ignored, never an error, as on the platform. */
 export function requestOrigin(req: Request): MetaOrigin {
 	const header = req.header(REQUEST_ORIGIN_HEADER);
-	return isMetaOrigin(header) ? header : DEFAULT_RUN_ORIGIN;
+	if (isMetaOrigin(header)) return header;
+	return req.calledFromRunId ? 'ACTOR' : DEFAULT_RUN_ORIGIN;
 }

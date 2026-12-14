@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes } from 'node:crypto';
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -50,6 +50,11 @@ function requireKey(): Buffer {
  * are long random strings, so the hash cannot be reversed by guessing. */
 export function hashToken(token: string): string {
 	return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+/** A signature only this runtime's key produces, for a value the runtime must recognize as its own later. */
+export function sign(value: string): string {
+	return createHmac('sha256', requireKey()).update(value, 'utf8').digest('hex');
 }
 
 /** `context` (the record id) is bound in as associated data: a sealed value copied onto another record

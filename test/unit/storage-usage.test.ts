@@ -113,16 +113,10 @@ describe('storage usage: counting rules', () => {
 		}
 	});
 
-	it('names the storage, or the run for a default-storage alias', () => {
-		expect(matchStorageCall('GET', '/key-value-stores/kv1/keys')).toMatchObject({ storageId: 'kv1' });
-		expect(matchStorageCall('GET', '/key-value-stores/me~named/keys/')).toMatchObject({ storageId: 'me~named' });
-		const viaRun = matchStorageCall('POST', '/actor-runs/run1/dataset/items');
-		expect(viaRun).toMatchObject({ runId: 'run1', operation: 'DATASET_WRITES' });
-		expect(viaRun?.storageId).toBeUndefined();
-		expect(matchStorageCall('GET', '/actor-runs/run1/request-queue/head')).toMatchObject({
-			runId: 'run1',
-			operation: 'REQUEST_QUEUE_READS',
-		});
+	it('counts a call to a run-scoped storage alias like one to the storage itself', () => {
+		expect(matchStorageCall('POST', '/actor-runs/run1/dataset/items')?.operation).toBe('DATASET_WRITES');
+		expect(matchStorageCall('GET', '/actor-runs/run1/request-queue/head')?.operation).toBe('REQUEST_QUEUE_READS');
+		expect(matchStorageCall('GET', '/key-value-stores/me~named/keys/')?.operation).toBe('KEY_VALUE_STORE_LISTS');
 	});
 });
 
