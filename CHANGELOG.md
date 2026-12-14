@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file.
 ### 🚀 Features
 
 - Count a run&#x27;s storage operations in its usage estimate ([#134](https://github.com/apify/actor-runtime/pull/134)) ([18d8c5b](https://github.com/apify/actor-runtime/commit/18d8c5bea0f9c0175778d43626747eee2efb2431)) by [@Pijukatel](https://github.com/Pijukatel)
+- Give each run its own token and count its usage by it ([#136](https://github.com/apify/actor-runtime/pull/136)) ([5fd778a](https://github.com/apify/actor-runtime/commit/5fd778a3adeadec78b2b9c926ca051da9f762796)) by [@Pijukatel](https://github.com/Pijukatel)
 
 ### 🐛 Bug Fixes
 
