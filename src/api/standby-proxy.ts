@@ -14,7 +14,7 @@ import type { Duplex } from 'node:stream';
 
 import type { Driver } from '../driver/types.js';
 import type { UserRecord } from '../storage/entities.js';
-import { getOrCreateUserForToken } from '../services/users.js';
+import { resolveToken } from '../services/run-tokens.js';
 import { getOwnedActor, listOwnedActors } from '../services/actors.js';
 import { listOwnedTasks } from '../services/tasks.js';
 import { STANDBY_PATH_PREFIX, labelFromHost, standbyLabel } from '../services/standby-config.js';
@@ -93,7 +93,16 @@ async function resolveLease(driver: Driver, req: IncomingMessage, target: Standb
 		};
 	}
 	try {
-		const user = await getOrCreateUserForToken(token);
+		const holder = await resolveToken(token);
+		if (!holder) {
+			return {
+				kind: 'error',
+				status: 401,
+				type: 'user-or-token-not-found',
+				message: 'User was not found or authentication token is not valid',
+			};
+		}
+		const { user } = holder;
 		const service = await resolveStandbyService(user, target.label);
 		if (!service) {
 			return {

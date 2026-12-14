@@ -246,8 +246,9 @@ start`, ...) is refused by name, naming both the `CMD` fix and how to clear debu
 - Every run reports its usage and what it would cost, as on the platform. It differs in two ways: only
   compute units and storage operations are counted, so timed storage, data transfer, and proxy usage are
   neither counted nor priced; and every price is the lowest paid subscription tier's.
-- Storage operations are counted as on the platform, but only those an Actor container makes on a live
-  run's own storages. A run they could not be counted for reports none, not zero.
+- Storage operations are counted as on the platform: those the run itself makes, on any storage, calls
+  relayed to the platform (`api.md`) included, which the platform also bills for real. A run they could
+  not be counted for reports none, not zero.
 - Nothing is billed anywhere. The figures exist so a developer can see what a run of their Actor would
   cost the user running it.
 
@@ -303,6 +304,11 @@ start`, ...) is refused by name, naming both the `CMD` fix and how to clear debu
     - `APIFY_API_BASE_URL`, `ACTOR_EVENTS_WEBSOCKET_URL` / `APIFY_ACTOR_EVENTS_WS_URL`,
       `ACTOR_WEB_SERVER_URL` / `APIFY_CONTAINER_URL` and `ACTOR_STANDBY_URL` point at the runtime's own
       local addresses ("Networking" above, `api.md`).
+    - `APIFY_TOKEN` is the run's own token, as on the platform: it acts as the run's user, stops working an
+      hour after the run ends, gives way to a new one when the run is resurrected, and marks what is done with it as
+      the run's doing. It differs in carrying no narrower permissions than its user's, and in being known
+      only to this runtime: an Actor that sends it to a real Apify host directly, instead of through
+      `APIFY_API_BASE_URL`, is refused there.
     - `APIFY_PROXY_PASSWORD` is a real Apify Proxy password when one is known - the runtime's own
       (README.md's "Apify Proxy" section), else the run owner's account's (`cli.md`) - and absent
       otherwise; with the console's "Use Apify Proxy" setting off (`console.md`) it is empty. A run given

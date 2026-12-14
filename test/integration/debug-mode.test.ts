@@ -3,6 +3,7 @@
  * (no real Docker daemon here). Real port publishing/debugpy injection is only in
  * `test/e2e/debug-mode.test.ts`. */
 import type { AddressInfo } from 'node:net';
+import { runTokenFor } from '../../src/services/run-tokens.js';
 import type { Server } from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import axios from 'axios';
@@ -506,7 +507,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 
 		const ctx = capturing.getStartRunContexts()[0]!;
 		expect(ctx.env.NODE_OPTIONS).toBe('--inspect-brk=0.0.0.0:9229 --max-old-space-size=4096');
-		expect(ctx.env.APIFY_TOKEN).toBe(server.token);
+		expect(ctx.env.APIFY_TOKEN).toBe(runTokenFor(run.id));
 		expect(ctx.env.APIFY_TOKEN).not.toBe('should-not-win');
 	});
 
@@ -559,7 +560,7 @@ describe('run-start debug-plan resolution (services/runs.ts, through the real st
 
 		const ctx = capturing.getStartRunContexts()[0]!;
 		expect(ctx.env.PYTHONPATH).toBe('/opt/apify-debug:/actor/src');
-		expect(ctx.env.APIFY_TOKEN).toBe(server.token);
+		expect(ctx.env.APIFY_TOKEN).toBe(runTokenFor(run.id));
 	});
 
 	it('a debug-enabled python Actor whose own version-level envVars sets the debug-port var (APIFY_ACTOR_RUNTIME_DEBUG_PORT) has it CLOBBERED by the debug value, unlike PYTHONPATH/NODE_OPTIONS above: it has no list-join convention of its own', async () => {

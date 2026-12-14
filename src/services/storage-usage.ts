@@ -5,10 +5,7 @@
  * `api/storage-usage-interceptor.ts` feeds it; `run-usage.ts` reads it.
  *
  * Both the counting rules and the prices are the platform's own (`apify-core`), each rule naming the
- * code it mirrors. The platform counts per caller, by the run's own token, where this counts per
- * storage: a call from any Actor container goes to the live run that owns the storage it touches. So a
- * run's calls to a named storage are not counted, and its calls to another live run's storage are
- * counted on that other run.
+ * code it mirrors. As there, a call counts on the run that made it, whichever storage it touches.
  */
 import type { RunRecord } from '../storage/entities.js';
 import { getRegistries } from '../storage/registries.js';
@@ -169,14 +166,11 @@ const STORAGE_KINDS: Record<string, StorageKind> = {
 };
 
 const STORAGE_PATH =
-	/^\/(?:(datasets|key-value-stores|request-queues)\/([^/]+)|actor-runs\/([^/]+)\/(dataset|key-value-store|request-queue))(\/.+?)\/?$/;
+	/^\/(?:(datasets|key-value-stores|request-queues)\/[^/]+|actor-runs\/[^/]+\/(dataset|key-value-store|request-queue))(\/.+?)\/?$/;
 
-/** A storage API call the platform counts, and where it points. */
+/** A storage API call the platform counts. */
 export interface CountedStorageCall {
 	operation: StorageOperation;
-	/** The storage as the path names it; absent when the path names a run's default storage instead. */
-	storageId?: string;
-	runId?: string;
 	/** How many operations the call was, once it has been answered successfully. */
 	count(exchange: StorageCallExchange): number;
 }
@@ -185,25 +179,14 @@ export interface CountedStorageCall {
 export function matchStorageCall(method: string, path: string): CountedStorageCall | undefined {
 	const match = STORAGE_PATH.exec(path);
 	if (!match) return undefined;
-	const [, collection, storageId, runId, alias, operationPath] = match;
+	const [, collection, alias, operationPath] = match;
 	const kind = STORAGE_KINDS[(collection ?? alias)!]!;
 	const rule = COUNTING_RULES[kind].find((r) => r.method === method && r.path.test(operationPath!));
-	if (!rule) return undefined;
-	return {
-		operation: rule.operation,
-		count: rule.count,
-		...(storageId !== undefined ? { storageId } : { runId }),
-	};
+	return rule && { operation: rule.operation, count: rule.count };
 }
 
 /** The counts of the runs that are live; a run's are written to its record when it ends, and dropped. */
 const liveCounts = new Map<string, StorageOperationCounts>();
-
-/** Storage id to the run it is a default storage of, `null` for a storage that is not one. Never stale:
- * a storage's run is set at creation and ids are not reused. */
-const runByStorage = new Map<string, string | null>();
-
-const MAX_CACHED_STORAGES = 1000;
 
 /** Every change to the counts goes through here, one after another: a count never lands in the middle of
  * the write that ends its run. */
@@ -216,24 +199,11 @@ function enqueue(action: () => Promise<void>): Promise<void> {
 	return pending;
 }
 
-async function runOfStorage(storageId: string): Promise<string | null> {
-	// A run's default storages are unnamed, so a `username~name` reference never leads to one.
-	if (storageId.includes('~')) return null;
-	const cached = runByStorage.get(storageId);
-	if (cached !== undefined) return cached;
-	const runId = (await getRegistries().storages.get(storageId))?.actRunId ?? null;
-	// The oldest entry goes first: a `Map` iterates in insertion order.
-	if (runByStorage.size >= MAX_CACHED_STORAGES) runByStorage.delete(runByStorage.keys().next().value!);
-	runByStorage.set(storageId, runId);
-	return runId;
-}
-
 async function liveCountsOf(runId: string): Promise<StorageOperationCounts | undefined> {
 	const counts = liveCounts.get(runId);
 	if (counts) return counts;
 	const run = await getRegistries().runs.get(runId);
-	// A finished run's storage is only ever touched from another run's container, and on the platform
-	// that is the other run's usage.
+	// A run's token outlives it for an hour, but nothing of the run is left to make a call by then.
 	if (!run || isTerminalJobStatus(run.status)) return undefined;
 	// What a resurrected run had counted before it last ended.
 	const seeded = { ...run.storageOperations };
@@ -241,13 +211,12 @@ async function liveCountsOf(runId: string): Promise<StorageOperationCounts | und
 	return seeded;
 }
 
-/** Counts an answered call. Returns at once; the count lands a moment later, as it does on the platform. */
-export function recordStorageCall(call: CountedStorageCall, count: number): void {
+/** Counts a call `runId` made. Returns at once; the count lands a moment later, as on the platform. */
+export function recordStorageCall(runId: string, operation: StorageOperation, count: number): void {
 	if (count <= 0) return;
 	void enqueue(async () => {
-		const runId = call.runId ?? (await runOfStorage(call.storageId!));
-		const counts = runId ? await liveCountsOf(runId) : undefined;
-		if (counts) counts[call.operation] = (counts[call.operation] ?? 0) + count;
+		const counts = await liveCountsOf(runId);
+		if (counts) counts[operation] = (counts[operation] ?? 0) + count;
 	});
 }
 
@@ -298,6 +267,5 @@ export function storageOperationsSettled(): Promise<void> {
 /** Test-only. Never call this from runtime code. */
 export function resetStorageUsageForTests(): void {
 	liveCounts.clear();
-	runByStorage.clear();
 	pending = Promise.resolve();
 }

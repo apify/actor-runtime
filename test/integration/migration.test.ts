@@ -397,7 +397,7 @@ describe('migration emulation and reboot', () => {
 		};
 		await getRegistries().runs.set(record.id, record);
 
-		const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+		const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 		await driver.waitForStartCalls(1);
 		// Already the remaining budget on the first container too, ~200s of the 300s.
 		expect(driver.startCalls[0]!.ctx.timeoutSecs).toBeGreaterThanOrEqual(195);
@@ -442,7 +442,7 @@ describe('migration emulation and reboot', () => {
 		};
 		await getRegistries().runs.set(record.id, record);
 
-		const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+		const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 		await driver.waitForStartCalls(1);
 		expect(driver.startCalls[0]!.ctx.timeoutSecs).toBe(0);
 

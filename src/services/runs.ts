@@ -43,6 +43,7 @@ import { CONTAINER_EVENTS_WS_BASE_URL } from '../config.js';
 import { containerUrl } from './container-url.js';
 import { formatRuntimeLogLines } from '../runtime-log.js';
 import { getRunTelemetry } from './events-channel.js';
+import { runTokenFor } from './run-tokens.js';
 import { persistStorageOperations } from './storage-usage.js';
 import { resolveRunMemory } from './actor-memory.js';
 import { DEFAULT_STORAGE_ALIAS, runStorageIds } from './actor-storages.js';
@@ -185,7 +186,6 @@ export interface StartRunOptions {
 	/** `''` sets `APIFY_PROXY_PASSWORD` explicitly empty (the Apify Proxy setting turned off). */
 	proxyPassword?: string;
 	apiBaseUrl: string;
-	token: string;
 }
 
 function versionEnvOf(actor: ActorRecord, version: ActorVersionRecord | undefined): Record<string, string> {
@@ -265,7 +265,8 @@ function buildEnv(
 		APIFY_HEADLESS: '1',
 		APIFY_META_ORIGIN: run.meta.origin,
 		APIFY_API_BASE_URL: options.apiBaseUrl,
-		APIFY_TOKEN: options.token,
+		// The run's own token, as on the platform: what it does with it is known to be its doing.
+		APIFY_TOKEN: runTokenFor(run.id, run.stats?.resurrectCount),
 		...(actor.secretKeys ? inputSecretsEnv(actor.secretKeys) : {}),
 		ACTOR_DEFAULT_KEY_VALUE_STORE_ID: run.defaultKeyValueStoreId,
 		APIFY_DEFAULT_KEY_VALUE_STORE_ID: run.defaultKeyValueStoreId,
@@ -482,7 +483,6 @@ export interface ResurrectRunOptions {
 	standbyUrl?: string;
 	proxyPassword?: string;
 	apiBaseUrl: string;
-	token: string;
 }
 
 /** The route maps each of these to its HTTP status and error type. */
@@ -594,6 +594,10 @@ export async function resurrectRun(
 			isStatusMessageFromRuntime: undefined,
 			chargingStoppedAt: undefined,
 			resurrectedAt,
+			finishedAtBeforeResurrect: [
+				...(current.finishedAtBeforeResurrect ?? []),
+				current.finishedAt ?? resurrectedAt,
+			],
 			buildId: resolvedBuild.id,
 			buildNumber: resolvedBuild.buildNumber,
 			options: {
@@ -726,7 +730,7 @@ export async function runInBackground(
 	const env = buildEnv(record, keyedActor, version, options, debugPlan, owner?.username);
 	// As on the platform: the run's token and its secret env vars, never its secret input fields.
 	const logRedactor = createLogRedactor([
-		options.token,
+		runTokenFor(record.id, record.stats?.resurrectCount),
 		...decryptedEnvVars(keyedActor, version?.envVars)
 			.filter((envVar) => envVar.isSecret)
 			.map((envVar) => envVar.value),

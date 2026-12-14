@@ -680,7 +680,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 			expect(driver.startRunCalls).toEqual([record.id]);
 
@@ -705,7 +705,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 			await driver.started;
 
 			const aborted = await abortRun(driver, record);
@@ -726,7 +726,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const record: RunRecord = { ...bareRunRecord(actor, build), status: 'ABORTING' };
 			await getRegistries().runs.set(record.id, record);
 
-			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 
 			const final = await getRegistries().runs.get(record.id);
 			expect(final?.status).toBe('ABORTED');
@@ -749,7 +749,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			};
 			await getRegistries().runs.set(record.id, record);
 
-			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 
 			const final = await getRegistries().runs.get(record.id);
 			expect(final?.status).toBe('ABORTED');
@@ -767,7 +767,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
 
-			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
+			await runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl });
 
 			const final = await getRegistries().runs.get(record.id);
 			expect(final?.status).toBe('SUCCEEDED');
@@ -985,7 +985,7 @@ describe('fire-and-forget background handlers: unexpected exceptions are logged 
 		});
 		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-		const record = await startRun(driver, actor, build, { apiBaseUrl: server.baseUrl, token: server.token });
+		const record = await startRun(driver, actor, build, { apiBaseUrl: server.baseUrl });
 		expect(record.status).toBe('READY');
 
 		const final = await pollUntilNonPending(() => runs.list(), record.id, 5);
@@ -1020,7 +1020,7 @@ describe('startRun (public entry point) still creates a normal READY record the 
 		const created = await server.client.actors().create({ name: 'ready-actor' });
 		const actor = (await getRegistries().actors.get(created.id))!;
 		const build = await seedSucceededBuild(actor);
-		const record = await startRun(server.driver, actor, build, { apiBaseUrl: server.baseUrl, token: server.token });
+		const record = await startRun(server.driver, actor, build, { apiBaseUrl: server.baseUrl });
 		expect(record.status).toBe('READY');
 
 		driver.resolveRun({ exitCode: 0, timedOut: false });

@@ -19,6 +19,7 @@ import { resetMigrationsForTests } from '../../../src/services/migrations.js';
 import { resetGracefulAbortsForTests } from '../../../src/services/runs.js';
 import { resetChargingForTests } from '../../../src/services/charging.js';
 import { resetStorageUsageForTests } from '../../../src/services/storage-usage.js';
+import { resetRunTokensForTests } from '../../../src/services/run-tokens.js';
 import { resetStandbyForTests } from '../../../src/services/standby.js';
 import { resetStandbyFinishingForTests } from '../../../src/services/standby-finish.js';
 import { startWebhookDispatcher, stopWebhookDispatcherForTests } from '../../../src/services/webhook-dispatches.js';
@@ -546,6 +547,7 @@ export async function startTestServer(
 			resetGracefulAbortsForTests();
 			resetChargingForTests();
 			resetStorageUsageForTests();
+			resetRunTokensForTests();
 			resetStandbyForTests();
 			resetStandbyFinishingForTests();
 			await shutdownStorage();

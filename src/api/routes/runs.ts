@@ -160,7 +160,6 @@ export function mountRuns(router: Router, deps: ApiServerDeps): void {
 				standbyUrl: standbyUrl(actor, user.username),
 				proxyPassword: resolveProxyPassword(user),
 				apiBaseUrl: CONTAINER_API_BASE_URL,
-				token: user.token,
 			});
 			switch (result.kind) {
 				case 'not-finished':

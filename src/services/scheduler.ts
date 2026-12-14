@@ -218,6 +218,8 @@ async function startActionRun(
 	const processed = resolveBuildInput(lookup.build, input);
 	if (processed.kind !== 'ok') throw new Error(processed.message);
 
+	// Throws for a user whose token cannot be read: the run's own calls could not act as that user.
+	tokenOf(user);
 	await startRun(driver, actor, lookup.build, {
 		input: processed.input,
 		memoryMbytes: runOptions.memoryMbytes,
@@ -231,7 +233,6 @@ async function startActionRun(
 		standbyUrl: standbyUrl(actor, user.username),
 		proxyPassword: resolveProxyPassword(user),
 		apiBaseUrl: CONTAINER_API_BASE_URL,
-		token: tokenOf(user),
 	});
 }
 

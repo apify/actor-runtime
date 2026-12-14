@@ -1,11 +1,10 @@
 /**
- * Watches the storage API calls of run containers for the run's usage estimate
+ * Watches the storage API calls runs make for their usage estimate
  * (`services/storage-usage.ts`). It only watches: no request and no response is changed, and a failure
  * here is logged and never reaches the caller.
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { standbyUrlAudienceOf } from '../services/standby-config.js';
 import { matchStorageCall, recordStorageCall } from '../services/storage-usage.js';
 import { jsonBody } from './handler.js';
 
@@ -19,17 +18,31 @@ function safely(what: string, action: () => void): void {
 }
 
 function observe(req: Request, res: Response): void {
-	// The runtime's stand-in for the run token the platform goes by: only Actor containers use that alias.
-	if (standbyUrlAudienceOf(req.headers.host) !== 'container') return;
+	// As on the platform, a call counts on the run whose token it was made with.
+	const runId = req.calledFromRunId;
+	if (!runId) return;
 	const call = matchStorageCall(req.method, req.path);
 	if (!call) return;
 
 	// The handlers answer through `res.json`, so the value is taken there instead of re-parsing the body.
-	let responseBody: unknown;
+	// A call relayed to the platform (`services/api-fallback.ts`) is answered with the platform's bytes
+	// instead, which are parsed only if the count needs them.
+	let answered: { json: unknown } | undefined;
+	let sent: unknown;
 	const json = res.json.bind(res);
 	res.json = (body?: unknown) => {
-		responseBody = body;
+		answered = { json: body };
 		return json(body);
+	};
+	const send = res.send.bind(res);
+	res.send = (body?: unknown) => {
+		sent = body;
+		return send(body);
+	};
+	const responseBody = (): unknown => {
+		if (answered) return answered.json;
+		if (!Buffer.isBuffer(sent) || !String(res.getHeader('content-type') ?? '').includes('json')) return undefined;
+		return JSON.parse(sent.toString('utf8'));
 	};
 
 	res.once('finish', () => {
@@ -39,13 +52,15 @@ function observe(req: Request, res: Response): void {
 			const count = call.count({
 				query: req.query,
 				requestJson: () => jsonBody(req),
-				responseBody,
+				get responseBody() {
+					return responseBody();
+				},
 				responseHeader: (name) => {
 					const value = res.getHeader(name);
 					return value === undefined ? undefined : String(value);
 				},
 			});
-			recordStorageCall(call, count);
+			recordStorageCall(runId, call.operation, count);
 		});
 	});
 }

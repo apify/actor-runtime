@@ -155,6 +155,8 @@ async function startStandbyRun(
 		input = processed.input;
 	}
 	const { maxTotalChargeUsd, restartOnError } = task?.options ?? {};
+	// Throws for a user whose token cannot be read: the run's own calls could not act as that user.
+	tokenOf(user);
 	return startRun(driver, actor, build, {
 		origin: 'STANDBY',
 		input,
@@ -167,7 +169,6 @@ async function startStandbyRun(
 		standbyUrl: standbyUrl(task ?? actor, user.username),
 		proxyPassword: resolveProxyPassword(user),
 		apiBaseUrl: CONTAINER_API_BASE_URL,
-		token: tokenOf(user),
 	});
 }
 

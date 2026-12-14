@@ -259,7 +259,6 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 
 				const bg = runInBackground(driver, actor, record, {
 					apiBaseUrl: server.baseUrl,
-					token: server.token,
 				});
 
 				// Wait for `resolveDriverRun` to actually be assigned before doing anything that might
@@ -398,7 +397,6 @@ describe('CLI log-stream race: apify-cli outputJobLog must always settle (regres
 
 				const bg = runInBackground(driver, actor, record, {
 					apiBaseUrl: server.baseUrl,
-					token: server.token,
 				});
 				await started;
 
