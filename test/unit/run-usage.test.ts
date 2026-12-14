@@ -1,7 +1,8 @@
 /**
  * `services/run-usage.ts`: the cost estimate's arithmetic (`actor-driver.md`'s "Run usage estimate"):
  * compute units from memory times wall-clock time, priced at the Starter plan's per-unit price, the
- * per-event totals of a pay-per-event run, live-vs-persisted telemetry, and what counts against the cap.
+ * run's storage operations, the per-event totals of a pay-per-event run, live-vs-persisted telemetry,
+ * and what counts against the cap.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -34,6 +35,16 @@ function run(overrides: Partial<RunRecord> = {}): RunRecord {
 }
 
 const HOUR_LATER = new Date('2026-09-21T11:00:00.000Z');
+
+const NO_STORAGE_OPERATIONS = {
+	DATASET_READS: 0,
+	DATASET_WRITES: 0,
+	KEY_VALUE_STORE_READS: 0,
+	KEY_VALUE_STORE_WRITES: 0,
+	KEY_VALUE_STORE_LISTS: 0,
+	REQUEST_QUEUE_READS: 0,
+	REQUEST_QUEUE_WRITES: 0,
+};
 
 const ppeRun = (chargedEventCounts: Record<string, number>, extra: Partial<RunRecord> = {}) =>
 	run({
@@ -89,10 +100,12 @@ describe('computeRunUsage', () => {
 	it('prices compute units at the Starter plan price and reports the platform stats fields', () => {
 		const usage = computeRunUsage(run(), undefined, HOUR_LATER);
 		expect(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD).toBe(0.2);
-		expect(usage.usage).toEqual({ ACTOR_COMPUTE_UNITS: 1 });
-		expect(usage.usageUsd).toEqual({ ACTOR_COMPUTE_UNITS: 0.2 });
+		expect(usage.usage).toEqual({ ACTOR_COMPUTE_UNITS: 1, ...NO_STORAGE_OPERATIONS });
+		expect(usage.usageUsd).toEqual({ ACTOR_COMPUTE_UNITS: 0.2, ...NO_STORAGE_OPERATIONS });
 		expect(usage.usageTotalUsd).toBe(0.2);
 		expect(usage.platformUsageUsd).toBe(0.2);
+		expect(usage.computeUnitsUsd).toBe(0.2);
+		expect(usage.storageOperationsUsd).toBe(0);
 		expect(usage.eventsUsd).toBe(0);
 		expect(usage.eventUsage).toBeUndefined();
 		expect(usage.stats).toEqual({
@@ -106,6 +119,50 @@ describe('computeRunUsage', () => {
 			metamorph: 0,
 			computeUnits: 1,
 		});
+	});
+
+	it('adds the storage operations of the run, each priced per operation, to the platform usage', () => {
+		const usage = computeRunUsage(
+			run({
+				status: 'SUCCEEDED',
+				finishedAt: HOUR_LATER.toISOString(),
+				// The write that stored the input is one more than the run made itself.
+				stats: { inputBodyLen: 2 },
+				storageOperations: { DATASET_WRITES: 1000, KEY_VALUE_STORE_WRITES: 1, REQUEST_QUEUE_READS: 3 },
+			}),
+			undefined,
+			HOUR_LATER,
+		);
+		expect(usage.usage).toEqual({
+			ACTOR_COMPUTE_UNITS: 1,
+			...NO_STORAGE_OPERATIONS,
+			DATASET_WRITES: 1000,
+			KEY_VALUE_STORE_WRITES: 2,
+			REQUEST_QUEUE_READS: 3,
+		});
+		expect(usage.usageUsd).toEqual({
+			ACTOR_COMPUTE_UNITS: 0.2,
+			...NO_STORAGE_OPERATIONS,
+			DATASET_WRITES: 0.005,
+			KEY_VALUE_STORE_WRITES: 0.0001,
+			REQUEST_QUEUE_READS: 0.000012,
+		});
+		expect(usage.storageOperationsUsd).toBe(0.005112);
+		expect(usage.computeUnitsUsd).toBe(0.2);
+		expect(usage.platformUsageUsd).toBe(0.205112);
+		expect(usage.usageTotalUsd).toBe(0.205112);
+	});
+
+	it('leaves storage operations out, rather than at zero, for a run they were never counted for', () => {
+		const usage = computeRunUsage(
+			run({ status: 'SUCCEEDED', finishedAt: HOUR_LATER.toISOString(), stats: { inputBodyLen: 2 } }),
+			undefined,
+			HOUR_LATER,
+		);
+		expect(usage.usage).toEqual({ ACTOR_COMPUTE_UNITS: 1 });
+		expect(usage.usageUsd).toEqual({ ACTOR_COMPUTE_UNITS: 0.2 });
+		expect(usage).not.toHaveProperty('storageOperationsUsd');
+		expect(usage.platformUsageUsd).toBe(0.2);
 	});
 
 	it('uses the live telemetry snapshot when given, else the figures persisted on the record', () => {

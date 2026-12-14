@@ -515,7 +515,10 @@ describe('run usage estimate', () => {
 		expect(usage.ACTOR_COMPUTE_UNITS).toBe(stats.computeUnits);
 		// The runtime's own rounding rather than a tolerance. See the same assertion in the e2e test.
 		expect(usageUsd.ACTOR_COMPUTE_UNITS).toBe(Number((stats.computeUnits! * 0.2).toFixed(6)));
-		expect(run.usageTotalUsd).toBe(usageUsd.ACTOR_COMPUTE_UNITS);
+		// The run made no storage call; storing its input is the one key-value store write.
+		expect(usage.KEY_VALUE_STORE_WRITES).toBe(1);
+		expect(usageUsd.KEY_VALUE_STORE_WRITES).toBe(0.00005);
+		expect(run.usageTotalUsd).toBe(Number((usageUsd.ACTOR_COMPUTE_UNITS! + 0.00005).toFixed(6)));
 		expect(run).not.toHaveProperty('eventUsage');
 
 		// The same figures on the list endpoint.
@@ -651,7 +654,13 @@ describe('console: pricing form and usage section', () => {
 
 		const detail = await axios.get(`${consoleBaseUrl}/runs/${runId}`);
 		expect(detail.data).toContain('<h2>Usage and cost</h2>');
-		expect(detail.data).toContain('<h3>Charged events</h3>');
+		// The overview carries one cost per category; each category's own figures are in its details.
+		// Five pages at $0.02 and the start event the runtime charged itself.
+		expect(detail.data).toContain('<dt>pay-per-event cost</dt><dd>$0.105</dd>');
+		expect(detail.data).toContain('<h3>Compute details</h3>');
+		expect(detail.data).toContain('<h3>Storage details</h3>');
+		expect(detail.data).toContain('<h3>Pay-per-event details</h3>');
+		expect(detail.data).toContain('<code>maxTotalChargeUsd</code>: $2.');
 		expect(detail.data).toContain('Page scraped');
 		expect(detail.data).toContain('<td>5</td>');
 		expect(detail.data).toContain('$0.1</td>');

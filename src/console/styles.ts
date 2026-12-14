@@ -207,6 +207,15 @@ h2 {
 	font-weight: 650;
 }
 
+/* The heading of one part of an \`<h2>\` section, kept visibly smaller than it. */
+h3 {
+	margin: 1.6rem 0 0.8rem;
+	font-size: 1.4rem;
+	line-height: 2rem;
+	font-weight: 650;
+	color: var(--color-neutral-text-muted);
+}
+
 p {
 	margin: 0 0 1.2rem;
 }
@@ -288,6 +297,12 @@ dl > :nth-last-child(-n + 2) {
 	font-weight: 700;
 	background: var(--color-neutral-background-subtle);
 	border-bottom: 1px solid var(--color-neutral-separator-subtle);
+}
+
+/* A breakdown whose last row is its sum. */
+.totaled tr:last-child td,
+.totaled dl > :nth-last-child(-n + 2) {
+	font-weight: 650;
 }
 
 .columns {

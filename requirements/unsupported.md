@@ -6,8 +6,8 @@ emulated** at all, as short statements of intent rather than specifications. Beh
 emulated but differs from the platform in detail stays documented next to the feature it belongs to
 (`storage.md`'s "Known differences from the Apify platform", `api.md`'s `501` list).
 
-An unsupported API call answers `501`/`404` locally (`api.md`), or, with the opt-in upstream fallback
-enabled, is relayed to the real platform. Relaying is not emulation: the behavior then happens in the
+An unsupported API call answers `501`/`404` locally (`api.md`), or - with the opt-in upstream fallback
+enabled - is relayed to the real platform. Relaying is not emulation: the behavior then happens in the
 real account, not in the runtime.
 
 ## Running Actors
@@ -16,7 +16,7 @@ real account, not in the runtime.
 - Metamorph
 - Result cap (`maxItems`)
 - Ad-hoc webhooks on run start
-- Metered usage other than compute units: storage operations, data transfer, and proxy
+- Metered usage other than compute units and storage operations: timed storage, data transfer, and proxy
 - Billing: a run's charges and costs are reported, never invoiced or paid out
 - Limited-permission Actors and per-run scoped tokens
 - Automatic run and build retention
@@ -24,15 +24,15 @@ real account, not in the runtime.
 
 ## Building and publishing Actors
 
-- Building from a Git repository, archive, or Gist
+- Building from Git repository, archive or Gist
 - Build on push (Git integration)
 - Generated per-build OpenAPI definition
-- Output, key-value store, and web server schemas
+- Output, key-value store and web server schemas
 - Publishing to Apify Store, published tasks included
 - Actor monetization other than pay-per-event pricing (`actor-driver.md`): rental, pay per result, and the
   Store-side flows (payouts, pricing-change notifications, per-tier prices above the lowest paid tier)
-- Actor status, deprecation, and maintenance notices
-- README, changelog, categories, and SEO metadata
+- Actor status, deprecation and maintenance notices
+- README, changelog, categories and SEO metadata
 
 ## Automation and integrations
 
@@ -58,10 +58,10 @@ real account, not in the runtime.
 ## Account and platform
 
 - Apify Store (browsing and running public Actors)
-- Actor issues, reviews, and quality score
-- Organizations, teams, and access rights
-- Account usage, limits, and billing
-- Multiple, scoped, and expiring API tokens
+- Actor issues, reviews and quality score
+- Organizations, teams and access rights
+- Account usage, limits and billing
+- Multiple, scoped and expiring API tokens
 - Apify Proxy emulation (real proxy used when password known)
 - OAuth connections for Actors
 - Unauthenticated reads of public resources
@@ -70,25 +70,25 @@ real account, not in the runtime.
 
 - Input editor and run start from the console
 - Run charts
-- Output tab, storage export, and download
-- Login, account, token, and billing settings
-- Actor insights, analytics, and monitoring
+- Output tab, storage export and download
+- Login, account, token and billing settings
+- Actor insights, analytics and monitoring
 - Per-user scoping (`console.md`)
 
 ## Inside the Actor container
 
-- Env vars for account, permissions, workflows, MCP connectors, the public API URL, and the result cap
+- Env vars for account, permissions, workflows, MCP connectors, the public API URL and the result cap
   (`actor-driver.md`'s "Not set")
 - Apify Proxy env vars other than the password (hostname, port, status URL)
-- Log rate limiting, line truncation, and size cap
+- Log rate limiting, line truncation and size cap
 - Legacy `cpuInfo` events
 
 ## Platform limits not enforced
 
-- Memory steps and bounds (128 MB to 32 GB, powers of two); a run asking for anything else is warned
+- Memory steps and bounds (128 MB - 32 GB, powers of two); a run asking for anything else is warned
   about in its log and started with it anyway
 - Run disk limit (`diskMbytes`)
-- Record, item, and input size limits
-- Concurrent run, rate, and per-account quotas
-- Process, file-descriptor, and shared-memory limits
+- Record, item and input size limits
+- Concurrent run, rate and per-account quotas
+- Process, file-descriptor and shared-memory limits
 - Network isolation of Actor containers

@@ -4,7 +4,9 @@ import { getApiFallbackState, type ApiFallbackState } from '../services/api-fall
 import type { ActorLocalBrowserView, ActorLocalDebug, ActorPricingInfoRecord, RunRecord } from '../storage/entities.js';
 import { effectivePricingInfo, RESOLVED_PRICING_TIER } from '../services/pricing.js';
 import { STARTER_PLAN_COMPUTE_UNIT_PRICE_USD, type RunUsage } from '../services/run-usage.js';
+import { STORAGE_OPERATION_PRICING, STORAGE_OPERATIONS, STORAGE_USD_DECIMALS } from '../services/storage-usage.js';
 import { runStorageIds } from '../services/actor-storages.js';
+import { dedicatedCpusFor } from '../resources.js';
 
 export function escapeHtml(value: unknown): string {
 	return String(value ?? '')
@@ -290,8 +292,8 @@ connect();
 }
 
 /** Six decimals at most, trailing zeros trimmed, never exponent notation. */
-export function formatUsd(value: number): string {
-	return `$${Number(value.toFixed(6)).toString()}`;
+export function formatUsd(value: number, decimals = 6): string {
+	return `$${value.toFixed(decimals).replace(/\.?0+$/, '')}`;
 }
 
 /** The pricing in effect plus a form carrying the whole array, the same value the API takes
@@ -343,8 +345,6 @@ export function pricingSection(
 	);
 }
 
-/** The run object's own estimate, with the compute and event components split and the assumptions named
- * (`console.md`): the figures are easy to mistake for a bill otherwise. */
 /** The run's own fields beside its storages, which wrap below them on a narrow screen. */
 export function runDetailsColumns(run: RunRecord, fields: Array<[string, unknown]>): string {
 	const { datasets, keyValueStores, requestQueues } = runStorageIds(run);
@@ -362,21 +362,17 @@ export function runDetailsColumns(run: RunRecord, fields: Array<[string, unknown
 	return `<div class="columns">${definitionList(fields)}${definitionList(storages, 'Storages')}</div>`;
 }
 
+/** The run object's own estimate (`console.md`): an overview with one cost per category, then each
+ * category's own breakdown under a smaller heading. The assumptions are named, since the figures are easy
+ * to mistake for a bill otherwise. */
 export function usageSection(run: RunRecord, usage: RunUsage): string {
 	const { stats } = usage;
 	const megabytes = (bytes: number | undefined) =>
 		bytes === undefined ? '' : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 	const percent = (value: number | undefined) => (value === undefined ? '' : `${value.toFixed(1)} %`);
-	const rows: Array<[string, unknown]> = [
+	// What the run used, then one cost per category; each category's own figures are in its details below.
+	const overview: Array<[string, unknown]> = [
 		['run time', `${stats.runTimeSecs.toFixed(1)} s`],
-		[
-			'compute units',
-			`${stats.computeUnits.toFixed(6)} (${run.options.memoryMbytes} MB for ${stats.runTimeSecs.toFixed(1)} s)`,
-		],
-		[
-			'platform usage',
-			`${formatUsd(usage.platformUsageUsd)} (compute units at ${formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)} each)`,
-		],
 		[
 			'memory avg / max / current',
 			[stats.memAvgBytes, stats.memMaxBytes, stats.memCurrentBytes].map(megabytes).join(' / '),
@@ -385,36 +381,89 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 			'CPU avg / max / current (of one core)',
 			[stats.cpuAvgUsage, stats.cpuMaxUsage, stats.cpuCurrentUsage].map(percent).join(' / '),
 		],
+		['compute cost (CPU and memory)', formatUsd(usage.computeUnitsUsd)],
+		[
+			'storage cost',
+			usage.storageOperationsUsd === undefined ? '(not counted)' : formatUsd(usage.storageOperationsUsd),
+		],
+		['pay-per-event cost', usage.eventUsage ? formatUsd(usage.eventsUsd) : '(not a pay-per-event run)'],
+		['total cost (usageTotalUsd)', formatUsd(usage.usageTotalUsd)],
 	];
-	let events = '';
-	if (usage.eventUsage) {
-		rows.push(['pay-per-event charges', formatUsd(usage.eventsUsd)]);
-		rows.push([
-			'maxTotalChargeUsd',
-			run.options.maxTotalChargeUsd !== undefined && run.options.maxTotalChargeUsd > 0
-				? formatUsd(run.options.maxTotalChargeUsd) +
-					(run.chargingStoppedAt ? ` - reached at ${run.chargingStoppedAt}` : '')
-				: '(no cap)',
-		]);
-		const eventRows = Object.entries(usage.eventUsage).map(([eventName, event]) => [
-			eventName,
-			event.eventTitle,
-			String(run.chargedEventCounts?.[eventName] ?? 0),
-			formatUsd(run.pricingInfo?.pricingPerEvent?.actorChargeEvents[eventName]?.eventPriceUsd ?? 0),
-			formatUsd(event.eventTotalUsd),
-		]);
-		events =
-			'<h3>Charged events</h3>' + table(['event', 'title', 'charged', 'price per event', 'total'], eventRows);
-	}
-	rows.push(['usageTotalUsd', formatUsd(usage.usageTotalUsd)]);
 	return (
 		'<h2>Usage and cost</h2>' +
-		definitionList(rows) +
-		events +
-		`<p class="empty">An estimate, not a bill: compute units are the run's memory times its wall-clock time, priced at the ` +
-		`lowest paid subscription tier (${RESOLVED_PRICING_TIER}). Storage operations, data transfer and proxy usage are not counted. ` +
-		'<code>usageTotalUsd</code> is the platform usage plus the pay-per-event charges; on the platform a user of a ' +
-		'pay-per-event Actor pays only the events unless the pricing says otherwise.</p>'
+		`<div class="totaled">${definitionList(overview)}</div>` +
+		`<p class="empty">An estimate, not a bill: every price is the lowest paid subscription tier's (${RESOLVED_PRICING_TIER}). ` +
+		'Timed storage, data transfer, and proxy usage are not counted. The total is the compute and storage costs plus ' +
+		'the pay-per-event charges; on the platform a user of a pay-per-event Actor pays only the events unless the ' +
+		'pricing says otherwise.</p>' +
+		`<div class="columns">${computeDetails(run, usage)}${storageDetails(usage)}</div>` +
+		payPerEventDetails(run, usage)
+	);
+}
+
+/** The platform prices memory over time and nothing else: the CPU share comes with the memory. */
+function computeDetails(run: RunRecord, usage: RunUsage): string {
+	const { stats } = usage;
+	const cores = Number(dedicatedCpusFor(run.options.memoryMbytes).toFixed(2));
+	const rows: Array<[string, unknown]> = [
+		['memory', `${run.options.memoryMbytes} MB`],
+		['CPU', `${cores} ${cores === 1 ? 'core' : 'cores'} (included with the memory)`],
+		['run time', `${stats.runTimeSecs.toFixed(1)} s`],
+		['compute units', `${stats.computeUnits.toFixed(6)} (one is 1 GB of memory for 1 hour)`],
+		['price per compute unit', formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)],
+		['total', formatUsd(usage.computeUnitsUsd)],
+	];
+	return `<div class="totaled"><h3>Compute details</h3>${definitionList(rows)}</div>`;
+}
+
+/** The same seven lines a run's usage shows on the platform. A single operation costs less than the six
+ * decimals the other figures are shown to, so each line's own total is exact instead. */
+function storageDetails(usage: RunUsage): string {
+	const heading = '<h3>Storage details</h3>';
+	if (usage.storageOperationsUsd === undefined) {
+		return (
+			`<div>${heading}` +
+			'<p class="empty">Not counted for this run: it ended before the runtime counted storage operations, ' +
+			'or the runtime was restarted while it ran.</p></div>'
+		);
+	}
+	const rows = STORAGE_OPERATIONS.map((operation) => [
+		STORAGE_OPERATION_PRICING[operation].label,
+		String(usage.usage[operation] ?? 0),
+		formatUsd(STORAGE_OPERATION_PRICING[operation].usdPer1000),
+		formatUsd(usage.usageUsd[operation] ?? 0, STORAGE_USD_DECIMALS),
+	]);
+	// Exact like the lines above it; the overview rounds the same sum to its own six decimals.
+	const total = STORAGE_OPERATIONS.reduce((sum, operation) => sum + (usage.usageUsd[operation] ?? 0), 0);
+	rows.push(['Total', '', '', formatUsd(total, STORAGE_USD_DECIMALS)]);
+	return (
+		`<div class="totaled">${heading}` +
+		table(['operation', 'count', 'price per 1,000', 'total'], rows) +
+		`<p class="empty">Only an estimate, at the prices of the lowest paid subscription tier (${RESOLVED_PRICING_TIER}): ` +
+		"counted from the storage API calls the run's container made to the run's own storages.</p></div>"
+	);
+}
+
+/** Nothing at all for a run that is not pay-per-event. */
+function payPerEventDetails(run: RunRecord, usage: RunUsage): string {
+	if (!usage.eventUsage) return '';
+	const rows = Object.entries(usage.eventUsage).map(([eventName, event]) => [
+		eventName,
+		event.eventTitle,
+		String(run.chargedEventCounts?.[eventName] ?? 0),
+		formatUsd(run.pricingInfo?.pricingPerEvent?.actorChargeEvents[eventName]?.eventPriceUsd ?? 0),
+		formatUsd(event.eventTotalUsd),
+	]);
+	rows.push(['Total', '', '', '', formatUsd(usage.eventsUsd)]);
+	const cap =
+		run.options.maxTotalChargeUsd !== undefined && run.options.maxTotalChargeUsd > 0
+			? formatUsd(run.options.maxTotalChargeUsd) +
+				(run.chargingStoppedAt ? `, reached at ${run.chargingStoppedAt}` : '')
+			: 'none';
+	return (
+		'<div class="totaled"><h3>Pay-per-event details</h3>' +
+		table(['event', 'title', 'charged', 'price per event', 'total'], rows) +
+		`<p class="empty"><code>maxTotalChargeUsd</code>: ${escapeHtml(cap)}.</p></div>`
 	);
 }
 

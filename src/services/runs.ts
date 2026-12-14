@@ -9,6 +9,7 @@ import type {
 	RunRecord,
 } from '../storage/entities.js';
 import { getRegistries } from '../storage/registries.js';
+import type { Registry } from '../storage/registry.js';
 import { createStorage } from './storages.js';
 import { DEFAULT_RUN_ORIGIN, type MetaOrigin } from './run-origin.js';
 import { openKeyValueStore } from '../storage/open.js';
@@ -42,6 +43,7 @@ import { CONTAINER_EVENTS_WS_BASE_URL } from '../config.js';
 import { containerUrl } from './container-url.js';
 import { formatRuntimeLogLines } from '../runtime-log.js';
 import { getRunTelemetry } from './events-channel.js';
+import { persistStorageOperations } from './storage-usage.js';
 import { resolveRunMemory } from './actor-memory.js';
 import { DEFAULT_STORAGE_ALIAS, runStorageIds } from './actor-storages.js';
 import {
@@ -869,7 +871,7 @@ export async function runInBackground(
 			await flushLog(record.id);
 			// Before the status write for the same reason as the flush: the sampled figures live only in
 			// memory until this runs, and a client that sees the run turn terminal reads the record next.
-			await persistRunTelemetry(record.id);
+			await persistRunTelemetry(runs, record.id);
 			// Guarded: `container.wait()` resolving is not proof the run was not aborted. `container.stop()`
 			// (from an in-flight `abortRun`) and the container exiting on its own race off the same
 			// underlying Docker event with no ordering guarantee. If `abortRun` already moved the record to
@@ -892,7 +894,7 @@ export async function runInBackground(
 		flushRedactedLog();
 		appendRuntimeLog(record.id, `Cannot start run: ${statusMessage}`);
 		await flushLog(record.id);
-		await persistRunTelemetry(record.id);
+		await persistRunTelemetry(runs, record.id);
 		await transitionJobStatus(runs, record.id, 'FAILED', {
 			finishedAt: new Date().toISOString(),
 			statusMessage,
@@ -903,7 +905,7 @@ export async function runInBackground(
 		// path above and the catch below, so a client seeing this terminal status can still read all of it.
 		// The accumulators are in-memory, so a finished run keeps its figures only if they are written
 		// here: before the transition below, and again for the paths above that end the run elsewhere.
-		await persistRunTelemetry(record.id);
+		await persistRunTelemetry(runs, record.id);
 		if (cancelGracefulAbort(record.id)) {
 			await transitionJobStatus(runs, record.id, 'ABORTED', { finishedAt: new Date().toISOString() });
 		}
@@ -952,10 +954,12 @@ async function restartAfterError(record: RunRecord, exitCode: number, restartTim
 }
 
 /** A plain update, never a status transition: the run is already terminal when this runs. */
-async function persistRunTelemetry(runId: string): Promise<void> {
+async function persistRunTelemetry(runs: Registry<RunRecord>, runId: string): Promise<void> {
+	// The other figures that live only in memory until the run ends.
+	await persistStorageOperations(runs, runId);
 	const telemetry = getRunTelemetry(runId);
 	if (!telemetry) return;
-	await getRegistries().runs.update(runId, (current) =>
+	await runs.update(runId, (current) =>
 		current ? { ...current, stats: { ...current.stats, ...telemetry } } : current,
 	);
 }

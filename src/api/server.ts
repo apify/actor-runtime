@@ -26,6 +26,7 @@ import { mountApiFallback } from './routes/api-fallback.js';
 import { mountLiveDevFolder } from './routes/live-dev-folder.js';
 import { mountSkill } from './routes/skill.js';
 import { mountSourceContext } from './routes/source-context.js';
+import { storageUsageInterceptor } from './storage-usage-interceptor.js';
 import { standbyProxy } from './standby-proxy.js';
 import { containerProxy } from './container-proxy.js';
 import { attemptFallback, type LocalError } from '../services/api-fallback.js';
@@ -102,6 +103,8 @@ export function createApiServer(deps: ApiServerDeps): Express {
 
 	const v2 = express.Router();
 	v2.use(auth());
+	// Only watches: counts the storage calls of run containers for the run's usage estimate.
+	v2.use(storageUsageInterceptor());
 
 	mountUsers(v2);
 	mountActors(v2, deps);

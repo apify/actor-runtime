@@ -18,6 +18,7 @@ import { resetEventsChannelForTests } from '../../../src/services/events-channel
 import { resetMigrationsForTests } from '../../../src/services/migrations.js';
 import { resetGracefulAbortsForTests } from '../../../src/services/runs.js';
 import { resetChargingForTests } from '../../../src/services/charging.js';
+import { resetStorageUsageForTests } from '../../../src/services/storage-usage.js';
 import { resetStandbyForTests } from '../../../src/services/standby.js';
 import { resetStandbyFinishingForTests } from '../../../src/services/standby-finish.js';
 import { startWebhookDispatcher, stopWebhookDispatcherForTests } from '../../../src/services/webhook-dispatches.js';
@@ -544,6 +545,7 @@ export async function startTestServer(
 			resetMigrationsForTests();
 			resetGracefulAbortsForTests();
 			resetChargingForTests();
+			resetStorageUsageForTests();
 			resetStandbyForTests();
 			resetStandbyFinishingForTests();
 			await shutdownStorage();
