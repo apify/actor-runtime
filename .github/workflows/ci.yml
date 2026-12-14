@@ -33,7 +33,7 @@ jobs:
 
     apify-cli:
         # The CLI the e2e jobs drive the runtime with, built once here and installed by each of them
-        # (`.github/scripts/install-apify-cli-package.sh`) - see `APIFY_CLI_REF` above.
+        # (`.github/scripts/install-apify-cli-package.sh`). See `APIFY_CLI_REF` above.
         name: Build apify-cli from master
         runs-on: ubuntu-latest
         timeout-minutes: 15
@@ -52,7 +52,7 @@ jobs:
                   cache: pnpm
             - run: pnpm install --frozen-lockfile
             # `pnpm pack` runs the CLI's `prepack` (its build included) and produces the same package
-            # `pnpm publish` would, the published `files` only - what `npm install -g apify-cli` gets.
+            # `pnpm publish` would, the published `files` only: what `npm install -g apify-cli` gets.
             - run: pnpm pack --out apify-cli.tgz
             - uses: actions/upload-artifact@v4.6.2
               with:
@@ -65,7 +65,7 @@ jobs:
         name: e2e ${{ matrix.file }} (apify-cli + ${{ matrix.engine }})
         needs: apify-cli
         # `podman-3.4` is the Podman 3.x leg: Ubuntu 22.04's stock Podman 3.4.4, which the ubuntu-22.04
-        # runner image ships preinstalled - the CNI generation, with no usable user-defined networks.
+        # runner image ships preinstalled, the CNI generation, with no usable user-defined networks.
         runs-on: ${{ matrix.engine == 'podman-3.4' && 'ubuntu-22.04' || 'ubuntu-latest' }}
         # `all-modes` also installs and compiles the Actor's sources on the runner, hence the wider budget.
         timeout-minutes: ${{ matrix.file == 'all-modes' && 45 || 30 }}
@@ -74,7 +74,7 @@ jobs:
             # One job per e2e file and container engine. Each file starts its own runtime container on
             # the fixed host ports (3333/3000), so files cannot share a daemon; separate runners make them
             # parallel instead. The `podman` legs drive the runner's preinstalled Podman rootless, as the
-            # runner user - the same suite, unchanged, against the other supported engine (`test.md`):
+            # runner user. The same suite, unchanged, against the other supported engine (`test.md`):
             # Podman 4 on the default runner, Podman 3.4 on the Ubuntu 22.04 one.
             matrix:
                 engine:
@@ -158,7 +158,7 @@ jobs:
             - name: Install the apify-cli package built from its ${{ env.APIFY_CLI_REF }} branch
               run: .github/scripts/install-apify-cli-package.sh "$RUNNER_TEMP/apify-cli-package/apify-cli.tgz"
             # Only this file. The browser-based cases need the amd64 emulation `startBuild`'s fallback
-            # builds under, and nothing here installs binfmt/QEMU - `e2e-macos-arm64` runs them, under
+            # builds under, and nothing here installs binfmt/QEMU. `e2e-macos-arm64` runs them, under
             # Rosetta.
             - run: pnpm exec vitest run test/e2e/actor-dev-loop.test.ts
             - name: Dump runtime container logs on failure
@@ -175,15 +175,15 @@ jobs:
         # gets mounted being the VM's, not a kernel socket of the host. Each job starts its own VM and
         # removes it when done (`.github/scripts/macos-container-engine.sh`): Docker via Colima, which
         # the job also brings along (the runner has no Docker; Docker Desktop is the commercial product),
-        # and Podman as the runner's installed `podman` makes it - its own `podman machine`, the one a
-        # developer has - once rootless, the default a developer gets, and once rootful, so both of the
+        # and Podman as the runner's installed `podman` makes it (its own `podman machine`, the one a
+        # developer has) once rootless, the default a developer gets, and once rootful, so both of the
         # modes `apify runtime start` handles are covered. It is a persistent self-hosted machine, so
         # unlike every hosted leg above it is also cleaned before and after.
         #
         # One job per engine running a few e2e files in turn (fixed host ports, so never in parallel),
         # rather than one job per file as above: the engine setup is per job, and there is one runner,
         # so jobs queue rather than parallelize anyway. Not every file: the hosted legs already prove
-        # the runtime's behaviour on every engine, and this leg is for what is different on a Mac - the
+        # the runtime's behavior on every engine, and this leg is for what is different on a Mac: the
         # engine in a VM, the host's folders reaching it over virtiofs, amd64 images under Rosetta,
         # `*.localhost` names and published ports crossing the VM boundary. The files below are the
         # smallest set that drives every hard feature through all of that (`MACOS_E2E_FILES`). The
@@ -199,7 +199,7 @@ jobs:
             deployment: false
         timeout-minutes: 60
         env:
-            # - all-modes: one run with debug mode, the live dev folder and browser view all on - a local
+            # - all-modes: one run with debug mode, the live dev folder, and browser view all on: a local
             #   edit runs without a rebuild (the dev folder over virtiofs), the browser's display streams
             #   live (amd64 Playwright image under Rosetta), the debugger port is published
             # - web-server: the run's own web server is served live at its `*.localhost` container URL
@@ -220,7 +220,7 @@ jobs:
             # Starts the VM (for Docker: after downloading the pinned pieces into one directory under the
             # runner user's home, removed again in the last step) and smoke-tests the socket and home
             # mounts the suite relies on. Exports the engine's env (`CONTAINER_CLI`, `TMPDIR`, and for
-            # Podman the in-VM socket as `DOCKER_HOST`) to the job - see the script's header.
+            # Podman the in-VM socket as `DOCKER_HOST`) to the job. See the script's header.
             # The Docker Hub credentials are the Apify service account's, the same `docker` environment secrets
             # `release.yml` publishes with: every job here starts from an empty engine and pulls every base
             # image again, and Docker Hub's anonymous limit is per IP, which one Mac exhausts in a day of
@@ -231,7 +231,7 @@ jobs:
                   DOCKERHUB_USERNAME: ${{ secrets.APIFY_SERVICE_ACCOUNT_DOCKERHUB_USERNAME }}
                   DOCKERHUB_TOKEN: ${{ secrets.APIFY_SERVICE_ACCOUNT_DOCKERHUB_TOKEN }}
               run: .github/scripts/macos-container-engine.sh install ${{ matrix.engine }}
-            # A previous job on this machine may have been cancelled or timed out mid-suite. The engine is
+            # A previous job on this machine may have been canceled or timed out mid-suite. The engine is
             # new, so there is nothing of ours left in it; this catches the suite's temp dirs and, above
             # all, fails with the holder named if 3333/3000 is taken by something that is not ours, rather
             # than letting the container start fail deep in `beforeAll`.
@@ -249,8 +249,8 @@ jobs:
                   path: ${{ runner.temp }}/apify-cli-package
             - name: Install the apify-cli package built from its ${{ env.APIFY_CLI_REF }} branch
               run: .github/scripts/install-apify-cli-package.sh "$RUNNER_TEMP/apify-cli-package/apify-cli.tgz"
-            # The files above, one after another, on this engine. The runs get 8 GB each - two cores
-            # under the platform's memory-to-CPU rule - rather than the suite's 1 GB default: this VM
+            # The files above, one after another, on this engine. The runs get 8 GB each (two cores
+            # under the platform's memory-to-CPU rule) rather than the suite's 1 GB default: this VM
             # has the memory and cores for it, and a run's CPU share is what its duration hangs on
             # (`helpers/apify-cli.ts`'s `RUN_MEMORY_MBYTES`).
             - run: pnpm exec vitest run $MACOS_E2E_FILES --no-file-parallelism
@@ -269,7 +269,7 @@ jobs:
               if: always()
               run: .github/scripts/e2e-host-cleanup.sh
             # Stops and deletes the VM and removes the binaries, the engines' state, the isolated docker
-            # config and Lima's image cache - the machine is left as the job found it (the installed
+            # config, and Lima's image cache. The machine is left as the job found it (the installed
             # podman and its machine image cache included).
             - name: Remove the container engine
               if: always()

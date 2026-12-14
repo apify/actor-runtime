@@ -1,5 +1,5 @@
 /**
- * The memory fields of `.actor/actor.json` - `defaultMemoryMbytes`, `minMemoryMbytes`, `maxMemoryMbytes` -
+ * The memory fields of `.actor/actor.json` (`defaultMemoryMbytes`, `minMemoryMbytes`, `maxMemoryMbytes`),
  * read at build time and applied at run start, in the platform's order: the caller's `memory`, else the
  * Actor's default expression, then clamped to the Actor's bounds.
  */
@@ -82,7 +82,7 @@ export async function resolveRunMemory(
 				input: body ? (JSON.parse(body) as Record<string, unknown>) : {},
 			});
 		} catch (error) {
-			// The platform falls back the same way, but silently - locally the Actor's author is the one reading.
+			// The platform falls back the same way, but silently. Locally the Actor's author is the one reading.
 			logLines.push(
 				`Warning: could not evaluate "defaultMemoryMbytes" from .actor/actor.json ` +
 					`(${(error as Error).message}); running with ${context.fallbackMemoryMbytes} MB instead.`,

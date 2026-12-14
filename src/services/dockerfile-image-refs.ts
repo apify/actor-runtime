@@ -1,6 +1,6 @@
 /**
- * Docker's own rule for a short image name - no registry host in front of it means Docker Hub
- * (`docker.io`), and a single-segment name lives under `library/` - applied by the runtime to the
+ * Docker's own rule for a short image name (no registry host in front of it means Docker Hub
+ * (`docker.io`), and a single-segment name lives under `library/`), applied by the runtime to the
  * `FROM` lines of every Actor Dockerfile it builds. Docker applies that rule implicitly; Podman leaves
  * it to the host's `registries.conf`, which on a stock Debian/Ubuntu install names no search registry
  * at all, so `FROM apify/actor-node:20` fails there with "short-name did not resolve to an alias".

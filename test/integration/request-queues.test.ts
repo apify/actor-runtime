@@ -22,7 +22,7 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 		expect(items).toHaveLength(1);
 	});
 
-	it('the GET response includes consoleUrl, using the real Apify Console URL shape (regression: apify-client Python `RequestQueue` model requires it; the console server redirects this shape to its own page - see console.test.ts)', async () => {
+	it('the GET response includes consoleUrl, using the real Apify Console URL shape (regression: apify-client Python `RequestQueue` model requires it; the console server redirects this shape to its own page. See console.test.ts)', async () => {
 		const { id } = await server.client.requestQueues().getOrCreate();
 		const res = await fetch(`${server.baseUrl}/v2/request-queues/${id}`, {
 			headers: { Authorization: `Bearer ${server.token}` },
@@ -32,7 +32,7 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 		expect(body.data.consoleUrl).toContain(`/storage/request-queues/${id}`);
 	});
 
-	it('getOrCreate is idempotent by name - two calls with the same name yield the same queue', async () => {
+	it('getOrCreate is idempotent by name: two calls with the same name yield the same queue', async () => {
 		const first = await server.client.requestQueues().getOrCreate('same-name');
 		const second = await server.client.requestQueues().getOrCreate('same-name');
 		expect(second.id).toBe(first.id);
@@ -103,7 +103,7 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 
 		const head = await queue.listHead({ limit: 10 });
 		// The second (still-locked) request is not offered again by a non-consuming peek since it was
-		// already staged/handed-out; head reflects only what's currently staged.
+		// already staged/handed-out; head reflects only what is currently staged.
 		expect(head.items.every((i) => i.uniqueKey !== first.uniqueKey)).toBe(true);
 
 		const info = await queue.get();
@@ -191,8 +191,8 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 			handledAt: new Date().toISOString(),
 		});
 
-		// Reclaim (no handledAt) of the now-handled request must not 500, and - mirroring markHandled's
-		// own fallback for the same situation - must report `wasAlreadyHandled: true`, not `false`.
+		// Reclaim (no handledAt) of the now-handled request must not 500, and (mirroring markHandled's
+		// own fallback for the same situation) must report `wasAlreadyHandled: true`, not `false`.
 		const reclaimed = await queue.updateRequest({
 			id: added.requestId,
 			uniqueKey: 'h',
@@ -208,7 +208,7 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 
 		// The `RequestQueue` frontend itself collapses duplicate uniqueKeys within one `addRequests`
 		// call before it ever reaches the backend (`adapter.test.ts:83-97`), so only one request is
-		// processed even though two were submitted - this is Crawlee's behaviour, not ours.
+		// processed even though two were submitted: this is Crawlee's behavior, not ours.
 		const batch = await queue.batchAddRequests([
 			{ url: 'http://example.com/dup', uniqueKey: 'dup' },
 			{ url: 'http://example.com/dup', uniqueKey: 'dup' },
@@ -291,7 +291,7 @@ describe('request-queues API (via real apify-client, both client dialects)', () 
 		const queue = server.client.requestQueue(id);
 		await queue.addRequest({ url: 'http://example.com/1', uniqueKey: '1' });
 
-		// apify-client-js's `ApifyApiError` reads `type`/`message` off `responseData.error` - a bare
+		// apify-client-js's `ApifyApiError` reads `type`/`message` off `responseData.error`: a bare
 		// `{data: null}` 501 body would leave `type` undefined and `message` a generic "Unexpected
 		// error: null" instead of the real `not-implemented` envelope every other 501/404 uses.
 		await expect(queue.deleteRequest('nonexistent12345')).rejects.toMatchObject({

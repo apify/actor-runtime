@@ -3,7 +3,7 @@
  * API endpoint's auth/ownership/shape/probe-classification contract (`api.md`'s `/actor-runtime/*`
  * section), that the registered value never leaks into any `/v2` Actor response, and the console's
  * single-field form (render, submit, clear, redirect, inline error). Every probe outcome is stubbed
- * (`devFolderDriver` below) - there is no Docker daemon in this sandbox (`docker-driver.ts`'s class doc
+ * (`devFolderDriver` below): there is no Docker daemon in this sandbox (`docker-driver.ts`'s class doc
  * comment); the real-probe accept/reject path, `ensureProbeImage`'s real build, and the mount itself are
  * only exercised end-to-end in `test/e2e/dev-folder-bind-mount.test.ts`.
  */
@@ -21,17 +21,17 @@ import { recordTaggedBuild, updateActor } from '../../src/services/actors.js';
 import type { ActorRecord, BuildRecord } from '../../src/storage/entities.js';
 import type { Driver, DevFolderMount, DevFolderProbeOutcome } from '../../src/driver/types.js';
 
-/** The fixed id `devFolderDriver`'s stubbed `ensureProbeImage` reports - stands in for the runtime's own
+/** The fixed id `devFolderDriver`'s stubbed `ensureProbeImage` reports: stands in for the runtime's own
  * probe image (`DockerDriver.ensureProbeImage`), never any Actor's build. Assertions below check probe
  * calls carry exactly this id, proving registration never resolves an Actor build to probe against. */
 const STUB_PROBE_IMAGE_ID = 'stub-probe-image:probe';
 
 /**
- * A `Driver` whose only interesting behaviour is `probeDevFolder`, returning a caller-controlled
+ * A `Driver` whose only interesting behavior is `probeDevFolder`, returning a caller-controlled
  * outcome that can be changed mid-test via `setOutcome` (for the "a prior registration survives a later
  * failed attempt" contract, which needs the same driver to succeed once and then fail). `probeDevFolderCalls`
- * records every `(candidatePath, imageId)` pair it was called with, so a test can assert the probe was -
- * or, for the "clearing never checks" contract, was NOT - invoked at all. `ensureProbeImage` always
+ * records every `(candidatePath, imageId)` pair it was called with, so a test can assert the probe was
+ * (or, for the "clearing never checks" contract, was NOT) invoked at all. `ensureProbeImage` always
  * resolves to `STUB_PROBE_IMAGE_ID`, regardless of what (if anything) the Actor has built.
  */
 function devFolderDriver(
@@ -79,10 +79,10 @@ function devFolderDriver(
 	};
 }
 
-/** A SUCCEEDED build with a fake image, tagged against the actor - used only by the run-start
+/** A SUCCEEDED build with a fake image, tagged against the Actor. Used only by the run-start
  * `devMount`-derivation coverage further down this file (mirrors `job-lifecycle.test.ts`'s identical
  * helper); registration itself never needs a build at all. `imageWorkingDirectory` lives on this build
- * record itself, never on the Actor (directive: build-specific, not Actor-specific) - pass it here to
+ * record itself, never on the Actor (directive: build-specific, not Actor-specific). Pass it here to
  * seed a build whose working directory a run would resolve. */
 async function seedSucceededBuild(
 	actor: ActorRecord,
@@ -114,7 +114,7 @@ function post(baseUrl: string, actorId: string, body: string, token?: string) {
 	});
 }
 
-/** Same request as `post` above, but through the `/v2/actor-runtime/*` alias - exists solely because
+/** Same request as `post` above, but through the `/v2/actor-runtime/*` alias: exists solely because
  * `apify api` hardcodes a `/v2`-suffixed base URL; the clean, documented CLI invocation with no `../`
  * resolves onto exactly this path. */
 function postViaV2Alias(baseUrl: string, actorId: string, body: string, token?: string) {
@@ -137,13 +137,13 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(res.status).toBe(401);
 	});
 
-	it("404s for an actor id that doesn't exist", async () => {
+	it('404s for an Actor id that does not exist', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const res = await post(server.baseUrl, 'totally-made-up-id', JSON.stringify('/abs/path'), server.token);
 		expect(res.status).toBe(404);
 	});
 
-	it("404s for another user's actor (ownership-scoped, like every other Actor write on this port)", async () => {
+	it("404s for another user's Actor (ownership-scoped, like every other Actor write on this port)", async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'other-users-actor' });
 
@@ -151,7 +151,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(res.status).toBe(404);
 	});
 
-	it('resolves the actor by plain name and by username~name, not only by id', async () => {
+	it('resolves the Actor by plain name and by username~name, not only by id', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'name-resolution-actor' });
 		const me = await server.client.user('me').get();
@@ -183,7 +183,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(res.status).toBe(400);
 	});
 
-	it('400s for a whitespace-only body instead of silently clearing - only the literal empty string clears', async () => {
+	it('400s for a whitespace-only body instead of silently clearing: only the literal empty string clears', async () => {
 		const driver = devFolderDriver({ ok: true });
 		server = await startTestServer(driver);
 		const actor = await server.client.actors().create({ name: 'whitespace-only-actor' });
@@ -191,7 +191,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 
 		const res = await post(server.baseUrl, actor.id, JSON.stringify('   '), server.token);
 		expect(res.status).toBe(400);
-		// The probe must never be reached either - a whitespace-only body is rejected by the shape check,
+		// The probe must never be reached either: a whitespace-only body is rejected by the shape check,
 		// not treated as a candidate path to verify.
 		expect(driver.probeDevFolderCalls).toEqual([['/abs/existing-path', STUB_PROBE_IMAGE_ID]]);
 
@@ -200,7 +200,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(stored?.localDevFolder).toBe('/abs/existing-path');
 	});
 
-	it('400s for a relative path, even for an actor that has never been built, and stores nothing', async () => {
+	it('400s for a relative path, even for an Actor that has never been built, and stores nothing', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'relative-path-actor' });
 
@@ -210,7 +210,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(stored?.localDevFolder).toBeUndefined();
 	});
 
-	it('200s and stores the path for an actor that has never had any build at all - registration has no build-first precondition', async () => {
+	it('200s and stores the path for an Actor that has never had any build at all: registration has no build-first precondition', async () => {
 		const driver = devFolderDriver({ ok: true });
 		server = await startTestServer(driver);
 		const actor = await server.client.actors().create({ name: 'never-built-actor' });
@@ -226,7 +226,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(stored?.localDevFolder).toBe('/abs/path');
 	});
 
-	it('200s and stores the path for an actor whose only build attempt failed - a failed build is not a precondition either', async () => {
+	it('200s and stores the path for an Actor whose only build attempt failed: a failed build is not a precondition either', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'failed-build-only-actor' });
 		const actorRecord = (await getRegistries().actors.get(actor.id))!;
@@ -246,11 +246,11 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(res.status).toBe(200);
 	});
 
-	it('200s and stores the path for an actor whose only successful build is tagged something other than "latest" - registration never resolves any tag at all', async () => {
+	it('200s and stores the path for an Actor whose only successful build is tagged something other than "latest": registration never resolves any tag at all', async () => {
 		const driver = devFolderDriver({ ok: true });
 		server = await startTestServer(driver);
 		const actor = await server.client.actors().create({ name: 'non-latest-tag-only-actor' });
-		// Mirrors exactly the Actor shape a tag-less `POST /actors/:actorId/runs` would 404 against - and
+		// Mirrors exactly the Actor shape a tag-less `POST /actors/:actorId/runs` would 404 against, and
 		// registration succeeds anyway, unlike that run-start resolution: the two are unrelated.
 		await seedSucceededBuild((await getRegistries().actors.get(actor.id))!, 'staging');
 
@@ -277,7 +277,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(stored?.localDevFolder).toBe('/abs/path/to/src');
 	});
 
-	it('the response reports only the registered localDevFolder - never a build working directory or a global "mount will apply" claim, which only a specific run could make good on', async () => {
+	it('the response reports only the registered localDevFolder, never a build working directory or a global "mount will apply" claim, which only a specific run could make good on', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'status-fields-actor' });
 
@@ -329,13 +329,13 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		const res = await post(server.baseUrl, actor.id, JSON.stringify(''), server.token);
 		expect(res.status).toBe(200);
 		expect(res.data.data.localDevFolder).toBeNull();
-		expect(driver.probeDevFolderCalls.length).toBe(1); // unchanged - clearing never probes
+		expect(driver.probeDevFolderCalls.length).toBe(1); // unchanged: clearing never probes
 
 		const stored = await getRegistries().actors.get(actor.id);
 		expect(stored?.localDevFolder).toBeUndefined();
 	});
 
-	it('clearing succeeds even when Docker is unreachable (unavailable driver) - no existence check needed', async () => {
+	it('clearing succeeds even when Docker is unreachable (unavailable driver): no existence check needed', async () => {
 		server = await startTestServer(devFolderDriver({ ok: false, reason: 'unreachable' }, false));
 		const actor = await server.client.actors().create({ name: 'clear-unreachable-actor' });
 
@@ -413,7 +413,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(res.data.error.message.toLowerCase()).not.toContain('does not exist');
 	});
 
-	it('the registered value never appears in any /v2 Actor response (list or get), and modifiedAt does not move either - closing the timestamp side channel, not just the path string', async () => {
+	it('the registered value never appears in any /v2 Actor response (list or get), and modifiedAt does not move either, closing the timestamp side channel, not just the path string', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'no-leak-actor' });
 		const beforeFetch = await server.client.actor(actor.id).get();
@@ -424,7 +424,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(JSON.stringify(fetched)).not.toContain('/abs/should-not-leak');
 		expect(fetched).not.toHaveProperty('localDevFolder');
 		expect(fetched).not.toHaveProperty('imageWorkingDirectory');
-		// `modifiedAt` *is* a real `/v2` field - a plain path-string check would miss a registration that
+		// `modifiedAt` *is* a real `/v2` field: a plain path-string check would miss a registration that
 		// leaked only through this timestamp moving, so this asserts it explicitly stays put.
 		expect(fetched?.modifiedAt).toEqual(beforeFetch?.modifiedAt);
 
@@ -457,7 +457,7 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 		expect(after).toBe(before);
 	});
 
-	it('clearing an actor that has nothing registered is a no-op write and never bumps modifiedAt', async () => {
+	it('clearing an Actor that has nothing registered is a no-op write and never bumps modifiedAt', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'modifiedat-noop-clear-actor' });
 		const before = (await getRegistries().actors.get(actor.id))!.modifiedAt;
@@ -471,20 +471,20 @@ describe('POST /actor-runtime/dev-folder/:actorId', () => {
 	});
 });
 
-describe("POST /v2/actor-runtime/dev-folder/:actorId - the alias apify api's hardcoded /v2 base makes reachable", () => {
+describe("POST /v2/actor-runtime/dev-folder/:actorId (the alias apify api's hardcoded /v2 base makes reachable)", () => {
 	let server: TestServerHandle;
 
 	afterEach(async () => {
 		await server.close();
 	});
 
-	it('401s with no auth token, exactly like the canonical path - authenticated exactly once, never skipped nor doubled', async () => {
+	it('401s with no auth token, exactly like the canonical path: authenticated exactly once, never skipped nor doubled', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const res = await postViaV2Alias(server.baseUrl, 'whatever-id', JSON.stringify('/abs/path'));
 		expect(res.status).toBe(401);
 	});
 
-	it("404s for another user's actor via the alias, exactly like the canonical path (ownership-scoped)", async () => {
+	it("404s for another user's Actor via the alias, exactly like the canonical path (ownership-scoped)", async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'alias-other-users-actor' });
 
@@ -497,7 +497,7 @@ describe("POST /v2/actor-runtime/dev-folder/:actorId - the alias apify api's har
 		expect(res.status).toBe(404);
 	});
 
-	it('registers and reads back successfully via the alias - the same handler as the canonical path, not a separate implementation', async () => {
+	it('registers and reads back successfully via the alias: the same handler as the canonical path, not a separate implementation', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'alias-happy-path-actor' });
 
@@ -509,7 +509,7 @@ describe("POST /v2/actor-runtime/dev-folder/:actorId - the alias apify api's har
 		expect(stored?.localDevFolder).toBe('/abs/via-alias');
 	});
 
-	it('a registration made through the canonical path is read back identically through the alias, and vice versa - one piece of state, two paths to it', async () => {
+	it('a registration made through the canonical path is read back identically through the alias, and vice versa: one piece of state, two paths to it', async () => {
 		server = await startTestServer(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'alias-parity-actor' });
 
@@ -569,8 +569,8 @@ describe("POST /v2/actor-runtime/dev-folder/:actorId - the alias apify api's har
 			headers: { Authorization: `Bearer ${server.token}` },
 			validateStatus: () => true,
 		});
-		// Never a 200/mutation - either this namespace's own 404 (unmatched route on the devFolder
-		// router) or, if it falls through to `v2`'s own catch-all, that catch-all's 404/501 - either way,
+		// Never a 200/mutation: either this namespace's own 404 (unmatched route on the devFolder
+		// router) or, if it falls through to `v2`'s own catch-all, that catch-all's 404/501. Either way,
 		// never treated as a genuine Apify Actor path.
 		expect([404, 501]).toContain(res.status);
 	});
@@ -583,8 +583,8 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 
 	async function setUpConsole(driver: Driver): Promise<void> {
 		// The API server's own driver is irrelevant to these tests (only the console's dev-folder route
-		// is exercised here), but `startTestServer` needs one to create Actors through `server.client` -
-		// reusing the same instance keeps this simple and means `probeDevFolderCalls`/`setOutcome` (if the
+		// is exercised here), but `startTestServer` needs one to create Actors through `server.client`.
+		// Reusing the same instance keeps this simple and means `probeDevFolderCalls`/`setOutcome` (if the
 		// caller passed a `devFolderDriver`) are also visible through `server.driver`.
 		server = await startTestServer(driver);
 		const app = createConsoleServer({ driver });
@@ -607,14 +607,14 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 		expect(detail.status).toBe(200);
 		expect(detail.data).toContain('name="localDevFolder" value=""');
 		expect(detail.data).not.toContain('<dt>localDevFolder</dt>');
-		// No build working directory or "mount will apply" claim - registration is Actor-level and has no
+		// No build working directory or "mount will apply" claim: registration is Actor-level and has no
 		// per-run build to speak for (`services/dev-folder.ts: devFolderStatus`'s doc comment).
 		expect(detail.data).not.toContain('imageWorkingDirectory');
 		expect(detail.data).not.toContain('mount will apply');
 		expect(detail.data).toContain(`<form method="post" action="/actors/${actor.id}/dev-folder">`);
 	});
 
-	it('submitting the form registers the path and redirects back to the detail page, which then shows it - no build required first', async () => {
+	it('submitting the form registers the path and redirects back to the detail page, which then shows it, no build required first', async () => {
 		const consoleDriver = devFolderDriver({ ok: true });
 		await setUpConsole(consoleDriver);
 		const actor = await server.client.actors().create({ name: 'devfolder-submit-actor' });
@@ -681,7 +681,7 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 		expect(stored?.localDevFolder).toBeUndefined();
 	});
 
-	it('submitting a whitespace-only value does not clear - it redirects with an inline error and the prior path survives', async () => {
+	it('submitting a whitespace-only value does not clear: it redirects with an inline error and the prior path survives', async () => {
 		await setUpConsole(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'devfolder-whitespace-actor' });
 		await updateActor(actor.id, (current) => ({
@@ -709,7 +709,7 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 		const actor = await server.client.actors().create({ name: 'devfolder-missing-field-actor' });
 		await updateActor(actor.id, (current) => ({ ...current, localDevFolder: '/abs/old-path' }));
 
-		// A urlencoded body with no `localDevFolder` key at all - `body?.localDevFolder` is `undefined`,
+		// A urlencoded body with no `localDevFolder` key at all: `body?.localDevFolder` is `undefined`,
 		// not an empty string, so this exercises the guard's false branch, not its true branch.
 		const submit = await axios.post(`${consoleBaseUrl}/actors/${actor.id}/dev-folder`, 'unrelated=1', {
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -722,7 +722,7 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 		expect(stored?.localDevFolder).toBeUndefined();
 	});
 
-	it('a submission for an Actor that has never been built succeeds through the console form too - no build-first precondition on either surface', async () => {
+	it('a submission for an Actor that has never been built succeeds through the console form too: no build-first precondition on either surface', async () => {
 		await setUpConsole(devFolderDriver({ ok: true }));
 		const actor = await server.client.actors().create({ name: 'devfolder-never-built-actor' });
 
@@ -775,9 +775,9 @@ describe('console: dev-folder registration form on the Actor detail view', () =>
 });
 
 /**
- * A driver that is "available" and records the `devMount` it was asked to start a container with -
- * mirrors `run-env-vars.test.ts`'s `envCapturingDriver`, capturing `ctx.devMount` instead of `ctx.env`,
- * so `services/runs.ts`'s actor-fields -> `RunContext.devMount` derivation can be exercised end to end
+ * A driver that is "available" and records the `devMount` it was asked to start a container with.
+ * Mirrors `run-env-vars.test.ts`'s `envCapturingDriver`, capturing `ctx.devMount` instead of `ctx.env`,
+ * so `services/runs.ts`'s Actor-fields -> `RunContext.devMount` derivation can be exercised end to end
  * through the real `startRun` service path, without a real Docker socket.
  */
 function devMountCapturingDriver(): {
@@ -819,14 +819,14 @@ function devMountCapturingDriver(): {
 	return { driver, getCapturedDevMount: () => capturedDevMount };
 }
 
-describe('run-start devMount derivation (actor fields -> RunContext.devMount, services/runs.ts)', () => {
+describe('run-start devMount derivation (Actor fields -> RunContext.devMount, services/runs.ts)', () => {
 	let server: TestServerHandle;
 
 	afterEach(async () => {
 		await server.close();
 	});
 
-	it("an Actor with localDevFolder set and a latest-tagged build carrying imageWorkingDirectory gets exactly that pair as devMount - from the build's own field, never an Actor-level one", async () => {
+	it("an Actor with localDevFolder set and a latest-tagged build carrying imageWorkingDirectory gets exactly that pair as devMount, from the build's own field, never an Actor-level one", async () => {
 		const capturing = devMountCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-present-actor' });
@@ -915,8 +915,8 @@ describe('run-start devMount derivation (actor fields -> RunContext.devMount, se
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-cross-tag-actor' });
 		await seedSucceededBuild((await getRegistries().actors.get(actor.id))!, 'latest', '/usr/src/app');
-		// Built more recently than `latest`, under a different tag, with a different working directory -
-		// this must never leak into a tag-less (`latest`) run's devMount.
+		// Built more recently than `latest`, under a different tag, with a different working directory.
+		// This must never leak into a tag-less (`latest`) run's devMount.
 		await seedSucceededBuild((await getRegistries().actors.get(actor.id))!, 'staging', '/app');
 		await updateActor(actor.id, (current) => ({
 			...current,
@@ -936,7 +936,7 @@ describe('run-start devMount derivation (actor fields -> RunContext.devMount, se
 		const capturing = devMountCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-no-working-directory-actor' });
-		// No working directory recorded - what an image with no `WORKDIR` (or `/`) produces.
+		// No working directory recorded: what an image with no `WORKDIR` (or `/`) produces.
 		await seedSucceededBuild((await getRegistries().actors.get(actor.id))!, 'latest');
 		await updateActor(actor.id, (current) => ({
 			...current,
@@ -1024,7 +1024,7 @@ describe('per-run opt-out: POST /v2/actors/:actorId/runs?devFolder=false (servic
 		expect(log).not.toContain('Live dev folder');
 	});
 
-	it('devFolder=false leaves the registration itself untouched - the next run without the opt-out mounts again', async () => {
+	it('devFolder=false leaves the registration itself untouched: the next run without the opt-out mounts again', async () => {
 		const capturing = devMountCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-optout-once-actor' });
@@ -1067,7 +1067,7 @@ describe('per-run opt-out: POST /v2/actors/:actorId/runs?devFolder=false (servic
 		expect(await server.client.log(run.id).get()).not.toContain('Skipping the registered local dev folder');
 	});
 
-	it('devFolder=false on an Actor whose build has no working directory says nothing either - that run was never going to mount anything', async () => {
+	it('devFolder=false on an Actor whose build has no working directory says nothing either: that run was never going to mount anything', async () => {
 		const capturing = devMountCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-optout-no-working-directory' });
@@ -1086,7 +1086,7 @@ describe('per-run opt-out: POST /v2/actors/:actorId/runs?devFolder=false (servic
 		expect(log).not.toContain('Skipping the registered local dev folder');
 	});
 
-	it('devFolder=false on an Actor with nothing registered is a plain run - no mount, and no "skipping" line either', async () => {
+	it('devFolder=false on an Actor with nothing registered is a plain run: no mount, and no "skipping" line either', async () => {
 		const capturing = devMountCapturingDriver();
 		server = await startTestServer(capturing.driver);
 		const actor = await server.client.actors().create({ name: 'devmount-optout-unregistered-actor' });

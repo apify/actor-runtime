@@ -23,7 +23,7 @@ import { subscribeEvents } from '../../src/services/events-channel.js';
 import type { ActorRecord, BuildRecord, JobStatus, RunRecord } from '../../src/storage/entities.js';
 
 /** Creates an Actor via the real client (so it has a genuine owner) and returns the underlying
- * `ActorRecord` - mirrors `graceful-abort.test.ts`'s identical helper. */
+ * `ActorRecord`. Mirrors `graceful-abort.test.ts`'s identical helper. */
 async function seedActor(server: TestServerHandle, name: string): Promise<ActorRecord> {
 	const created = await server.client.actors().create({ name });
 	return (await getRegistries().actors.get(created.id))!;
@@ -48,7 +48,7 @@ async function seedTaggedBuild(actor: ActorRecord): Promise<BuildRecord> {
 	return build;
 }
 
-/** Real-time poll (never a fake timer) until `predicate` holds - the migration stop's registry write
+/** Real-time poll (never a fake timer) until `predicate` holds: the migration stop's registry write
  * is real fs I/O that lands after the faked timer fires. */
 async function pollUntil(predicate: () => boolean, what: string, timeoutMs = 3000): Promise<void> {
 	const deadline = Date.now() + timeoutMs;
@@ -58,7 +58,7 @@ async function pollUntil(predicate: () => boolean, what: string, timeoutMs = 300
 	}
 }
 
-/** Real-time poll for a run's registry status - see `pollUntil`'s doc comment. */
+/** Real-time poll for a run's registry status. See `pollUntil`'s doc comment. */
 async function waitForRunStatus(runId: string, status: JobStatus, timeoutMs = 3000): Promise<void> {
 	const deadline = Date.now() + timeoutMs;
 	for (;;) {
@@ -100,7 +100,7 @@ describe('migration emulation and reboot', () => {
 		await server.close();
 	});
 
-	it('POST /actor-runtime/migrate/:runId: migrating frame immediately, run stays RUNNING, container stopped only after the full window, then the same run restarts with byte-identical env and migrationCount 1, and still finishes normally afterwards', async () => {
+	it('POST /actor-runtime/migrate/:runId: migrating frame immediately, run stays RUNNING, container stopped only after the full window, then the same run restarts with byte-identical env and migrationCount 1, and still finishes normally afterward', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { runId } = await startRunningRun(server, driver, 'migrate-flow-actor');
@@ -112,14 +112,14 @@ describe('migration emulation and reboot', () => {
 
 		const response = await postMigrate(server.baseUrl, runId, server.token);
 		expect(response.status).toBe(200);
-		// The response is the run object, like abort/reboot - still RUNNING, since migration is not a status.
+		// The response is the run object, like abort/reboot: still RUNNING, since migration is not a status.
 		expect(response.data.data.id).toBe(runId);
 		expect(response.data.data.status).toBe('RUNNING');
 
-		// Only a migrating frame - never a server-sent persistState alongside it.
+		// Only a migrating frame, never a server-sent persistState alongside it.
 		expect(frames).toEqual([JSON.stringify({ name: 'migrating', data: {} })]);
 
-		// Mid-window: the run is untouched - still RUNNING, container still up.
+		// Mid-window: the run is untouched (still RUNNING, container still up).
 		const midWindow = await getRegistries().runs.get(runId);
 		expect(midWindow?.status).toBe('RUNNING');
 		expect(driver.abortRunCalls).toEqual([]);
@@ -128,12 +128,12 @@ describe('migration emulation and reboot', () => {
 		await vi.advanceTimersByTimeAsync(MIGRATING_STOP_WINDOW_MS - 1);
 		expect(driver.abortRunCalls).toEqual([]);
 
-		// At the window: the stop lands (after the timer's own real registry write - poll in real time).
+		// At the window: the stop lands (after the timer's own real registry write: poll in real time).
 		await vi.advanceTimersByTimeAsync(1);
 		await pollUntil(() => driver.abortRunCalls.length === 1, 'the migration stop to reach the driver');
 		expect(driver.abortRunCalls).toEqual([runId]);
 
-		// The container exits the way a stopped container does; the run must NOT finish - it restarts.
+		// The container exits the way a stopped container does; the run must NOT finish: it restarts.
 		driver.startCalls[0]!.resolve({ exitCode: 137, timedOut: false });
 		await driver.waitForStartCalls(2);
 
@@ -204,7 +204,7 @@ describe('migration emulation and reboot', () => {
 		unsubscribe();
 	});
 
-	it("POST /v2/actor-runs/:runId/reboot during the open window - the SDKs' default migrating reaction - cancels the pending stop and restarts immediately, and the stale window never kills the new container", async () => {
+	it("POST /v2/actor-runs/:runId/reboot during the open window (the SDKs' default migrating reaction) cancels the pending stop and restarts immediately, and the stale window never kills the new container", async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { runId } = await startRunningRun(server, driver, 'migrate-reboot-actor');
@@ -221,14 +221,14 @@ describe('migration emulation and reboot', () => {
 		expect(rebooted.status).toBe('RUNNING');
 		expect((rebooted.stats as { rebootCount?: number }).rebootCount).toBe(1);
 
-		// The pending migration stop is cancelled and the container stops NOW, without advancing time.
+		// The pending migration stop is canceled and the container stops NOW, without advancing time.
 		expect(hasPendingMigrationStop(runId)).toBe(false);
 		expect(driver.abortRunCalls).toEqual([runId]);
 
 		driver.startCalls[0]!.resolve({ exitCode: 137, timedOut: false });
 		await driver.waitForStartCalls(2);
 
-		// The stale window, had it survived, would fire about now - nothing further may stop the run.
+		// The stale window, had it survived, would fire about now. Nothing further may stop the run.
 		await vi.advanceTimersByTimeAsync(MIGRATING_STOP_WINDOW_MS * 2);
 		await realDelay(50);
 		expect(driver.abortRunCalls).toEqual([runId]);
@@ -315,7 +315,7 @@ describe('migration emulation and reboot', () => {
 		expect(final?.stats?.migrationCount).toBe(0);
 	});
 
-	it('migrating an ABORTING run (a graceful-abort window is open) is 400 invalid-request - the abort owns the container', async () => {
+	it('migrating an ABORTING run (a graceful-abort window is open) is 400 invalid-request: the abort owns the container', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { runId } = await startRunningRun(server, driver, 'migrate-aborting-actor');
@@ -334,7 +334,7 @@ describe('migration emulation and reboot', () => {
 		driver.startCalls[0]!.resolve({ exitCode: 137, timedOut: false });
 	});
 
-	it('migrate endpoint: 401 with no token, 404 for an unknown or foreign run, 403 job-finished for a finished run - and the /v2 alias works on a RUNNING one', async () => {
+	it('migrate endpoint: 401 with no token, 404 for an unknown or foreign run, 403 job-finished for a finished run, and the /v2 alias works on a RUNNING one', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { runId } = await startRunningRun(server, driver, 'migrate-errors-actor');
@@ -374,7 +374,7 @@ describe('migration emulation and reboot', () => {
 		});
 	});
 
-	it("the restarted container gets only the run's remaining timeout budget, counted from the run's own startedAt - never the full figure again", async () => {
+	it("the restarted container gets only the run's remaining timeout budget, counted from the run's own startedAt, never the full figure again", async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const actor = await seedActor(server, 'migrate-timeout-actor');

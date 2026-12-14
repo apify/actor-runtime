@@ -1,5 +1,5 @@
 /**
- * Fan-out for the per-run events websocket, modelled on `services/logs.ts`. A subscriber is only ever
+ * Fan-out for the per-run events websocket, modeled on `services/logs.ts`. A subscriber is only ever
  * added to its own run's entry and there is no broadcast listener, which is what keeps one run's frames
  * away from another. Owns the envelope shaping and the avg/max accumulation; the driver only measures.
  */
@@ -68,7 +68,7 @@ function broadcast(state: RunEventsState, frame: string): void {
 
 /**
  * Shapes one sample into the `systemInfo` envelope and sends it to `runId`'s subscribers; a run with
- * nobody connected is fine. All eight fields are always present - the Python SDK drops a frame missing
+ * nobody connected is fine. All eight fields are always present: the Python SDK drops a frame missing
  * any of them. `cpuCurrentUsage` is percent of one core, `memMaxBytes` is the configured limit rather
  * than an observed peak, and `isCpuOverloaded` compares used cores against the grant.
  */
@@ -113,12 +113,12 @@ export function getRunTelemetry(runId: string): RunTelemetrySnapshot | undefined
 	};
 }
 
-/** Publishes `{"name":"aborting","data":{}}` - both SDKs define this event as carrying no data. */
+/** Publishes `{"name":"aborting","data":{}}`: both SDKs define this event as carrying no data. */
 export function publishAborting(runId: string): void {
 	broadcast(getOrCreate(runId), JSON.stringify({ name: 'aborting', data: {} }));
 }
 
-/** Never paired with a server-sent `persistState` - the SDKs synthesize that one on `migrating`. */
+/** Never paired with a server-sent `persistState`: the SDKs synthesize that one on `migrating`. */
 export function publishMigrating(runId: string): void {
 	broadcast(getOrCreate(runId), JSON.stringify({ name: 'migrating', data: {} }));
 }

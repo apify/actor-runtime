@@ -1,7 +1,7 @@
 /**
  * How a log line written by the runtime itself looks, so it is never mistaken for the Actor's own
  * output: a blue `[actor-runtime]` marker (textual too, so it survives the colors being stripped).
- * Only the marker and any URL are colored - coloring whole messages makes a log harder to read.
+ * Only the marker and any URL are colored: coloring whole messages makes a log harder to read.
  *
  * Per line, never once around a chunk: `services/logs.ts` stamps each line with its own timestamp, so
  * a span left open across a newline would swallow the next line's stamp.
@@ -17,10 +17,10 @@ const BOLD_BLUE = '\x1b[1;34m';
 const BOLD = '\x1b[1m';
 const RESET = '\x1b[0m';
 
-/** Trailing sentence punctuation is left out: `browser.` must not colour the period into the link. */
+/** Trailing sentence punctuation is left out: `browser.` must not color the period into the link. */
 const URL_PATTERN = /https?:\/\/[^\s]*[^\s.,;:!?)\]}'"]/g;
 
-/** `emphasis` is bold (loud warnings, section rules) - never a different color: the color means "the
+/** `emphasis` is bold (loud warnings, section rules), never a different color: the color means "the
  * runtime wrote this", not a severity. */
 export interface RuntimeLogLine {
 	text: string;
@@ -48,7 +48,7 @@ function formatMessage(message: string, emphasis: boolean | undefined): string {
 }
 
 function formatLine(line: string, emphasis: boolean | undefined): string {
-	// A blank separator line inside a section stays blank - nothing to mark.
+	// A blank separator line inside a section stays blank: nothing to mark.
 	if (line === '') return '';
 	return `${styleSegment(RUNTIME_LOG_PREFIX, emphasis ? BOLD_BLUE : BLUE)} ${formatMessage(line, emphasis)}`;
 }

@@ -1,6 +1,6 @@
-"""The non-standard sample Actor's body - Python standard library only, no Apify SDK.
+"""The non-standard sample Actor's body: Python standard library only, without the Apify SDK.
 
-Input, storages and log all come from the runtime's env vars and its HTTP API: an Actor that never
+Input, storages, and log all come from the runtime's env vars and its HTTP API: an Actor that never
 imports `apify` gets the same platform contract as an SDK-based one.
 """
 
@@ -47,7 +47,7 @@ def main() -> None:
     raw_input = api_request('GET', f'key-value-stores/{key_value_store_id}/records/INPUT')
     actor_input = json.loads(raw_input) if raw_input else {}
     # `itemCount` has a `default` in the input schema, so the runtime fills it in before the run
-    # starts - no fallback needed here.
+    # starts: no fallback needed here.
     item_count = int(actor_input['itemCount'])
     print(f'main.py: pushing {item_count} item(s) to dataset {dataset_id}.')
 

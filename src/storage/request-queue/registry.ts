@@ -2,10 +2,10 @@ import { openRequestQueue } from '../open.js';
 import { RequestQueueBuffer } from './buffer.js';
 
 /**
- * Memoised by *promise*, not by resolved value - two concurrent first-touch calls for the same `id`
+ * Memoized by *promise*, not by resolved value: two concurrent first-touch calls for the same `id`
  * must observe the in-flight `openRequestQueue`+construct as a single critical section, otherwise both
  * pass the "not found" check before either has stored a buffer, each builds its own
- * `RequestQueueBuffer` wrapping the same underlying `RequestQueue`, and whichever `set` runs last wins -
+ * `RequestQueueBuffer` wrapping the same underlying `RequestQueue`, and whichever `set` runs last wins,
  * silently orphaning the other buffer's staged/handed-out requests (they stay marked in-progress in
  * Crawlee forever, since `releaseAllBuffersForShutdown` can only iterate buffers still reachable from
  * this map). Storing the pending promise closes that window: the second concurrent caller gets back the
@@ -17,7 +17,7 @@ export async function getRequestQueueBuffer(id: string): Promise<RequestQueueBuf
 	let pending = buffers.get(id);
 	if (!pending) {
 		pending = openRequestQueue(id).then((queue) => new RequestQueueBuffer(queue));
-		// A failed open must not poison every future call for this id - drop the memoised rejection so
+		// A failed open must not poison every future call for this id: drop the memoized rejection so
 		// the next caller gets a fresh attempt instead of an eternally-rejecting promise.
 		pending.catch(() => buffers.delete(id));
 		buffers.set(id, pending);

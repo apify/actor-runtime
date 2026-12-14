@@ -219,7 +219,7 @@ function validatePricingInfo(raw: unknown, index: number, now: Date): ValidatedP
 }
 
 /**
- * Every entry comes out with `createdAt`, `startedAt` and `apifyMarginPercentage` filled in: the public
+ * Every entry comes out with `createdAt`, `startedAt`, and `apifyMarginPercentage` filled in: the public
  * API and the SDKs' models mark all three required, so a stored entry must carry them to go back out.
  * An empty array is valid and means no pricing.
  */
@@ -373,7 +373,7 @@ export function initialChargedEventCounts(
 	return counts;
 }
 
-/** One start event per whole gigabyte of the run's memory, at least one - charged at every start,
+/** One start event per whole gigabyte of the run's memory, at least one. Charged at every start,
  * a resurrection included. */
 export function actorStartEventCount(memoryMbytes: number): number {
 	return Math.max(1, Math.floor(memoryMbytes / 1024));

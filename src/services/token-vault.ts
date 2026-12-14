@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 /**
  * Keeps login tokens out of the data directory in plain text (`system.md`): a token is stored only as its
- * SHA-256 (enough to recognise a login) and sealed with AES-256-GCM under a key file the runtime creates in
+ * SHA-256 (enough to recognize a login) and sealed with AES-256-GCM under a key file the runtime creates in
  * the data directory, readable only by the runtime's own user. Root and that user can still open the
  * tokens; any other user on the host, reading the rest of the data directory, cannot.
  */
@@ -33,7 +33,7 @@ export function initTokenVault(dataDir: string): { created: boolean } {
 		if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
 	}
 	const fresh = randomBytes(KEY_BYTES);
-	// `wx`: never overwrite a key another process wrote in the meantime - that would orphan its tokens.
+	// `wx`: never overwrite a key another process wrote in the meantime. That would orphan its tokens.
 	writeFileSync(path, fresh, { mode: 0o600, flag: 'wx' });
 	// `mode` above is narrowed by the umask only, never widened; this pins it whatever the umask.
 	chmodSync(path, 0o600);

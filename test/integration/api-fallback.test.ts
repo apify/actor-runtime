@@ -2,7 +2,7 @@
  * Covers the upstream API fallback (`api.md`'s "Upstream fallback" section, `services/api-fallback.ts`):
  * the `GET`/`POST /actor-runtime/api-fallback` toggle-state endpoint, the eligibility mapping (both
  * toggles, in isolation and together), the fail-closed guarantee, own-token-only forwarding, and the two
- * marker headers - against a stubbed upstream (`helpers/stub-upstream.ts`, the pattern
+ * marker headers, against a stubbed upstream (`helpers/stub-upstream.ts`, the pattern
  * `test/integration/identity-resolution.test.ts` established for the identity probe). Never real egress
  * to `api.apify.com`.
  *
@@ -28,8 +28,8 @@ import { generateId } from '../../src/storage/ids.js';
 import type { RunRecord } from '../../src/storage/entities.js';
 import type { Driver, DevFolderProbeOutcome } from '../../src/driver/types.js';
 
-/** An upstream that completes a final `2xx` status line and headers - the point at which a relay would
- * normally commit - and then dies before the body finishes: it declares a `content-length` larger than
+/** An upstream that completes a final `2xx` status line and headers (the point at which a relay would
+ * normally commit) and then dies before the body finishes: it declares a `content-length` larger than
  * the bytes it actually writes, then destroys the connection outright. This is the shape the fail-closed
  * guarantee must also cover, distinct from every other stub above (which all fail before or instead of
  * ever sending a status line at all). */
@@ -50,7 +50,7 @@ function startHeadersThenDieUpstream(): Promise<StubUpstream> {
 				res.flushHeaders();
 				res.write('{"neverFinishes":true'); // far fewer bytes than the declared content-length
 				// A short delay before killing the connection, so the client has actually received and
-				// parsed the status line/headers (and its `fetch()` call has settled) before the failure -
+				// parsed the status line/headers (and its `fetch()` call has settled) before the failure:
 				// without this, a same-tick `destroy()` can reset the connection before the client ever
 				// gets past establishing the response, which would fail inside `fetch()` itself rather
 				// than the later `arrayBuffer()` read this stub exists to exercise.
@@ -69,7 +69,7 @@ function startHeadersThenDieUpstream(): Promise<StubUpstream> {
 	});
 }
 
-/** A fixed `2xx` JSON response with a distinguishing header - the shape every successful-relay test
+/** A fixed `2xx` JSON response with a distinguishing header: the shape every successful-relay test
  * below checks the caller receives unchanged (`api.md`'s "A successful relay" bullet). */
 function fixedOkResponse(distinguishingValue: string) {
 	return () => ({
@@ -85,10 +85,10 @@ describe('api-fallback: toggle-state endpoint', () => {
 	beforeEach(async () => {
 		server = await startTestServer();
 		// Unlike the other two describe blocks in this file, this one never points
-		// `APIFY_UPSTREAM_API_BASE_URL` anywhere - several assertions below expect the endpoint's reported
+		// `APIFY_UPSTREAM_API_BASE_URL` anywhere: several assertions below expect the endpoint's reported
 		// `upstreamBaseUrl` to read as the real, unconfigured default (`https://api.apify.com`). But every
 		// authenticated request still runs the one-time identity probe first, and that probe targets
-		// whichever upstream is configured *at the moment it runs* - so warm it up now, against a
+		// whichever upstream is configured *at the moment it runs*, so warm it up now, against a
 		// guaranteed-dead address, and restore the (absent) env var immediately afterward. The probe fails
 		// and caches instantly with zero real egress, and every request the tests below actually make
 		// still sees the true default.
@@ -100,7 +100,7 @@ describe('api-fallback: toggle-state endpoint', () => {
 	});
 
 	afterEach(async () => {
-		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`) - nothing to do here.
+		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`): nothing to do here.
 		await server.close();
 	});
 
@@ -174,7 +174,7 @@ describe('api-fallback: toggle-state endpoint', () => {
 		expect(bothOnAlias.data).toEqual(bothOn.data);
 	});
 
-	it('a partial POST flips only the field it mentions, leaving the other untouched - matching the spec worked example verbatim', async () => {
+	it('a partial POST flips only the field it mentions, leaving the other untouched, matching the spec worked example verbatim', async () => {
 		const first = await post('/actor-runtime/api-fallback', { fallbackUnimplementedEnabled: true });
 		expect(first.status).toBe(200);
 		expect(first.data).toEqual({
@@ -259,7 +259,7 @@ describe('api-fallback: toggle-state endpoint', () => {
 			fallbackUnimplementedEnabled: true,
 			upstreamBaseUrl: 'https://evil.example',
 		});
-		// Either shape is acceptable per the spec (rejected as an unknown key, or ignored) - either way
+		// Either shape is acceptable per the spec (rejected as an unknown key, or ignored). Either way
 		// the reported upstreamBaseUrl must never be the attacker-supplied one.
 		if (res.status === 200) {
 			expect(res.data.data.upstreamBaseUrl).toBe('https://api.apify.com');
@@ -272,7 +272,7 @@ describe('api-fallback: toggle-state endpoint', () => {
 	});
 });
 
-describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
+describe('api-fallback: eligibility, relay, and fail-closed behavior', () => {
 	let server: TestServerHandle;
 	let previousUpstreamUrl: string | undefined;
 
@@ -280,18 +280,18 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		server = await startTestServer();
 		previousUpstreamUrl = process.env.APIFY_UPSTREAM_API_BASE_URL;
 		// Force the one-time identity probe (`services/identity-resolution.ts`) to happen now, before any
-		// test below points `APIFY_UPSTREAM_API_BASE_URL` at its own stub - otherwise that very probe
+		// test below points `APIFY_UPSTREAM_API_BASE_URL` at its own stub: otherwise that very probe
 		// would be the first request to land on a per-test stub, inflating its hit count and logging its
 		// own "using local identity" line into a spy meant to observe only `attemptFallback`'s own
 		// logging. Pointed at a guaranteed-dead address first (never the real default
-		// `https://api.apify.com`), so the probe fails instantly with zero real egress - the same pattern
+		// `https://api.apify.com`), so the probe fails instantly with zero real egress: the same pattern
 		// `identity-resolution.test.ts` uses throughout.
 		process.env.APIFY_UPSTREAM_API_BASE_URL = 'http://127.0.0.1:1';
 		await warmUpIdentity(server.baseUrl, server.token);
 	});
 
 	afterEach(async () => {
-		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`) - nothing to do here.
+		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`): nothing to do here.
 		if (previousUpstreamUrl === undefined) delete process.env.APIFY_UPSTREAM_API_BASE_URL;
 		else process.env.APIFY_UPSTREAM_API_BASE_URL = previousUpstreamUrl;
 		await server.close();
@@ -312,7 +312,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 	}
 
 	/** Seeds and returns a non-terminal (`RUNNING`) run owned by the test's default token, so
-	 * `DELETE /v2/actor-runs/:runId` throws `cannot-remove-running-run` - one of the error types `api.md`'s
+	 * `DELETE /v2/actor-runs/:runId` throws `cannot-remove-running-run`, one of the error types `api.md`'s
 	 * "Which local outcome each toggle covers" bullet lists as never relayed, regardless of either
 	 * toggle's state. */
 	async function seedRunningRun(): Promise<string> {
@@ -396,7 +396,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 			}
 		});
 
-		it('does NOT relay a record-not-found case - the other toggle is off', async () => {
+		it('does NOT relay a record-not-found case: the other toggle is off', async () => {
 			const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 			process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 			try {
@@ -410,14 +410,14 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 			}
 		});
 
-		it('does NOT relay a genuine local miss inside /v2/actor-runtime/* itself, even though the toggle is on and the error type otherwise maps to "unimplemented" - the path exclusion, not the error type, is what blocks this', async () => {
+		it('does NOT relay a genuine local miss inside /v2/actor-runtime/* itself, even though the toggle is on and the error type otherwise maps to "unimplemented": the path exclusion, not the error type, is what blocks this', async () => {
 			const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 			process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 			try {
 				// No route inside the `actor-runtime` sub-router matches this sub-path, so it falls through
-				// to the terminal catch-all exactly like a genuine off-spec `/v2/*` path would - the same
+				// to the terminal catch-all exactly like a genuine off-spec `/v2/*` path would: the same
 				// local error shape (`not-found`) that the sibling test above confirms *does* relay when
-				// it's outside `/v2/actor-runtime/*`. Here it must not, because `isEligibleUpstreamPath`
+				// it is outside `/v2/actor-runtime/*`. Here it must not, because `isEligibleUpstreamPath`
 				// excludes this namespace regardless of the error's type.
 				const res = await call('get', '/v2/actor-runtime/does-not-exist-at-all');
 				expect(res.status).toBe(404);
@@ -430,7 +430,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 			}
 		});
 
-		it('does NOT relay a case-varied /v2/ACTOR-RUNTIME/* path either - the exclusion must not be case-sensitive even though Express itself routes case-insensitively', async () => {
+		it('does NOT relay a case-varied /v2/ACTOR-RUNTIME/* path either: the exclusion must not be case-sensitive even though Express itself routes case-insensitively', async () => {
 			const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 			process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 			try {
@@ -452,8 +452,8 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 			process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 			try {
 				// The doubled slash means Express's own mount matching for `/v2/actor-runtime` misses too,
-				// so this also falls through to the terminal catch-all - exactly the shape that bypassed
-				// the exclusion before it normalised repeated slashes.
+				// so this also falls through to the terminal catch-all: exactly the shape that bypassed
+				// the exclusion before it normalized repeated slashes.
 				const res = await call('get', '/v2//actor-runtime/api-fallback');
 				expect(res.status).toBe(404);
 				expect(res.data.error.type).toBe('not-found');
@@ -498,7 +498,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 			}
 		});
 
-		it('does NOT relay an off-spec path or a spec-known 501 path - the other toggle is off', async () => {
+		it('does NOT relay an off-spec path or a spec-known 501 path: the other toggle is off', async () => {
 			const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 			process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 			try {
@@ -530,7 +530,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		});
 
 		// A `username~name` with no local storage behind it is a plain `record-not-found`, so the platform
-		// gets to decide what the reference means for the caller's real token - someone else's public
+		// gets to decide what the reference means for the caller's real token: someone else's public
 		// dataset, say.
 		describe('storage references by username~name', () => {
 			it("relays another user's `username~name` reference (a local miss) with the URL intact, so the platform resolves the name", async () => {
@@ -546,7 +546,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 						'/v2/datasets/apify~some-public-dataset/items?clean=true&limit=5',
 					);
 
-					// Same for a key-value-store record and a request-queue head - every storage type's
+					// Same for a key-value-store record and a request-queue head: every storage type's
 					// routes resolve the reference the same way.
 					await call('get', '/v2/key-value-stores/apify~some-store/records/OUTPUT');
 					await call('get', '/v2/request-queues/00000000000000009~some-queue/head');
@@ -560,7 +560,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 				}
 			});
 
-			it("relays the caller's own `~name` / `username~name` only when no local storage has that name - a local hit never consults the upstream", async () => {
+			it("relays the caller's own `~name` / `username~name` only when no local storage has that name: a local hit never consults the upstream", async () => {
 				const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit-for-local'));
 				process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 				try {
@@ -579,7 +579,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 					expect(byUsername.headers['x-actor-runtime-fallback']).toBeUndefined();
 					expect(stub.hitCount()).toBe(0);
 
-					// The same caller's *missing* name does go upstream - the platform may well have it.
+					// The same caller's *missing* name does go upstream: the platform may well have it.
 					const missing = await call('get', '/v2/datasets/~only-on-the-platform');
 					expect(missing.status).toBe(200);
 					expect(missing.headers['x-actor-runtime-fallback-trigger']).toBe('record-not-found');
@@ -590,7 +590,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 				}
 			});
 
-			it("does NOT relay an empty-name reference - that is the platform's own 400 invalid-request, never a fallback trigger", async () => {
+			it("does NOT relay an empty-name reference: that is the platform's own 400 invalid-request, never a fallback trigger", async () => {
 				const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 				process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 				try {
@@ -665,7 +665,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		// (`api.md`'s "What a successful relay looks like"): `Set-Cookie` is the one repeated header name
 		// this runtime's HTTP client can hand back as genuinely separate entries, and the one name where
 		// comma-joining would corrupt the value (a cookie's own attributes routinely contain a comma, e.g.
-		// `Expires=Wed, 21 Oct 2026 07:28:00 GMT`) - so it is always relayed as one line per cookie. Every
+		// `Expires=Wed, 21 Oct 2026 07:28:00 GMT`), so it is always relayed as one line per cookie. Every
 		// other repeated header name is relayed as a single, comma-joined value, because that is the only
 		// representation the client's `Headers` object exposes for a non-`Set-Cookie` repeat; this is the
 		// RFC 7230-legitimate form for a repeated list-valued field, not a loss of information the caller
@@ -684,9 +684,9 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 				const res = await call('get', '/v2/totally-made-up-path');
 				expect(res.status).toBe(200);
 
-				// axios/Node's http client itself always exposes repeated `set-cookie` response lines as an
+				// axios/Node.js's http client itself always exposes repeated `set-cookie` response lines as an
 				// array (the same special-casing this runtime's own relay code relies on for the inbound
-				// leg) - so an array of exactly the two original cookies, in order, confirms both lines
+				// leg), so an array of exactly the two original cookies, in order, confirms both lines
 				// reached the caller separately, not merged into one.
 				expect(res.headers['set-cookie']).toEqual(['session=abc123; Path=/', 'theme=dark; Path=/']);
 				// The documented contract for any other repeated header name: one value, comma-joined.
@@ -706,7 +706,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		}
 
 		/** `api.md`'s "Fail-closed guarantee" bullet requires the original local error to be reproduced
-		 * unchanged - checked here as the header *name* set plus every value except `date`, whose value
+		 * unchanged, checked here as the header *name* set plus every value except `date`, whose value
 		 * legitimately differs run-to-run (its mere presence on both sides is asserted instead). This is
 		 * what would have caught the fail-closed mid-body-death path silently dropping
 		 * `date`/`connection`/`keep-alive`: that regression left status, body, and the two marker headers
@@ -811,7 +811,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 
 		it('upstream hangs past the timeout -> original local error, unchanged, full header set matches the both-toggles-off baseline', async () => {
 			// The production timeout is 30s; shrunk here so this assertion runs in real time instead of
-			// waiting out the full value - the assertion itself (fail-closed on a hang) is unaffected by
+			// waiting out the full value. The assertion itself (fail-closed on a hang) is unaffected by
 			// how long the timeout actually is.
 			setFallbackTimeoutMsForTests(200);
 			try {
@@ -844,8 +844,8 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 				expect(res.headers['x-actor-runtime-fallback-trigger']).toBeUndefined();
 				expect(String(res.headers['content-type'])).toContain('application/json');
 				// The regression this guards against: a prior implementation's cleanup path stripped
-				// `date`/`connection`/`keep-alive` from this response even though it never appended them -
-				// status/body/markers alone don't catch that; the full set comparison does.
+				// `date`/`connection`/`keep-alive` from this response even though it never appended them.
+				// Status/body/markers alone do not catch that; the full set comparison does.
 				expectSameHeaderSet(res.headers, baseline.headers);
 			} finally {
 				await stub.close();
@@ -876,7 +876,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		});
 
 		it('the upstream sees exactly the caller-presented token, never a different one', async () => {
-			// Warm this distinct token's identity first (see `warmUpIdentity`'s doc comment) - otherwise
+			// Warm this distinct token's identity first (see `warmUpIdentity`'s doc comment): otherwise
 			// its own one-time identity probe would be the first request the stub below sees.
 			await warmUpIdentity(server.baseUrl, 'the-exact-caller-token');
 
@@ -1025,9 +1025,9 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 		});
 
 		// dev-folder-* errors and internal-error are covered by the standalone describe block below
-		// (`api-fallback: dev-folder-* and internal-error types never forward`) - that test needs its own
+		// (`api-fallback: dev-folder-* and internal-error types never forward`). That test needs its own
 		// `startTestServer()` with a custom probing driver, which cannot coexist with this block's own
-		// `server` (the storage bootstrap is a process-wide singleton - only one `TestServerHandle` can be
+		// `server` (the storage bootstrap is a process-wide singleton: only one `TestServerHandle` can be
 		// open at a time, see `storage/bootstrap.ts`).
 	});
 
@@ -1088,7 +1088,7 @@ describe('api-fallback: eligibility, relay, and fail-closed behaviour', () => {
 
 describe('api-fallback: dev-folder-* and internal-error types never forward', () => {
 	// A standalone describe block (its own `TestServerHandle`, not the shared `server` from the block
-	// above) because it needs a driver whose `probeDevFolder` outcome changes mid-test - and because the
+	// above) because it needs a driver whose `probeDevFolder` outcome changes mid-test, and because the
 	// storage bootstrap this needs is a process-wide singleton (`storage/bootstrap.ts`), so it cannot run
 	// while another `startTestServer()`-created server is still open.
 	let server: TestServerHandle;
@@ -1137,13 +1137,13 @@ describe('api-fallback: dev-folder-* and internal-error types never forward', ()
 	});
 
 	afterEach(async () => {
-		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`) - nothing to do here.
+		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`): nothing to do here.
 		if (previousUpstreamUrl === undefined) delete process.env.APIFY_UPSTREAM_API_BASE_URL;
 		else process.env.APIFY_UPSTREAM_API_BASE_URL = previousUpstreamUrl;
 		await server.close();
 	});
 
-	it("dev-folder-path-not-found (400) and internal-error (500), raised from the dev-folder route's recordNotFound-adjacent rejections, never forward - not because of their type alone, but also because /actor-runtime/* is never an eligible path", async () => {
+	it("dev-folder-path-not-found (400) and internal-error (500), raised from the dev-folder route's recordNotFound-adjacent rejections, never forward: not because of their type alone, but also because /actor-runtime/* is never an eligible path", async () => {
 		const stub = await startStubUpstream(fixedOkResponse('should-not-be-hit'));
 		process.env.APIFY_UPSTREAM_API_BASE_URL = stub.baseUrl;
 		try {

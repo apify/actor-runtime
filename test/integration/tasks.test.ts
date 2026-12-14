@@ -98,7 +98,7 @@ describe('tasks', () => {
 		return record?.value;
 	}
 
-	it('creates a task with a generated name, title and prefilled input, as the platform does', async () => {
+	it('creates a task with a generated name, title, and prefilled input, as the platform does', async () => {
 		const first = await server.client.tasks().create({ actId: actorId } as never);
 		expect(first).toMatchObject({
 			actId: actorId,
@@ -117,7 +117,7 @@ describe('tasks', () => {
 		expect(items[0]).toMatchObject({ actName: 'my-actor', id: first.id });
 	});
 
-	it('rejects a taken or invalid name, an unknown Actor, invalid input and publishing', async () => {
+	it('rejects a taken or invalid name, an unknown Actor, invalid input, and publishing', async () => {
 		await server.client.tasks().create({ actId: actorId, name: 'taken' } as never);
 
 		const taken = await call('post', 'actor-tasks', { actId: actorId, name: 'TAKEN' });
@@ -156,7 +156,7 @@ describe('tasks', () => {
 		expect((await server.client.tasks().list()).total).toBe(1);
 	});
 
-	it('reads, updates and deletes a task by id or by name', async () => {
+	it('reads, updates, and deletes a task by id or by name', async () => {
 		const task = await server.client.tasks().create({ actId: actorId, name: 'one' } as never);
 		expect((await server.client.task('~one').get())?.id).toBe(task.id);
 

@@ -1,4 +1,4 @@
-/** `POST /actor-runtime/live-dev-folder/:actorId` - same shape and scoping as `browser-view.ts`. */
+/** `POST /actor-runtime/live-dev-folder/:actorId`: same shape and scoping as `browser-view.ts`. */
 import type { Router } from 'express';
 
 import { sendData } from '../envelope.js';

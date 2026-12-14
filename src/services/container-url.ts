@@ -37,7 +37,7 @@ export function runLabelFromHost(host: string | undefined): string | undefined {
 
 /**
  * The run a container-URL label names. Run ids are case-sensitive but a hostname is not, so a label that
- * matches no id exactly is matched case-insensitively against every run - the runtime's intended scale
+ * matches no id exactly is matched case-insensitively against every run: the runtime's intended scale
  * (`system.md`) keeps that cheap.
  */
 export async function findRunByLabel(label: string): Promise<RunRecord | undefined> {

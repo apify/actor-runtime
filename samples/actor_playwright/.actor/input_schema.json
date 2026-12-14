@@ -1,6 +1,6 @@
 {
 	"$schema": "https://apify.com/schemas/v1/input.ide.json",
-	"title": "Playwright sample actor input",
+	"title": "Playwright sample Actor input",
 	"type": "object",
 	"schemaVersion": 1,
 	"properties": {

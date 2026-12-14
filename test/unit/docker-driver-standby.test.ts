@@ -61,7 +61,7 @@ async function settle(): Promise<void> {
 	for (let i = 0; i < 5; i++) await new Promise((resolve) => setImmediate(resolve));
 }
 
-describe('DockerDriver.startRun - containerServerPort', () => {
+describe('DockerDriver.startRun: containerServerPort', () => {
 	const ORIGINAL_HOSTNAME = process.env.HOSTNAME;
 	let dir: string;
 

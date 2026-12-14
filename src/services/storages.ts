@@ -1,7 +1,7 @@
 /**
  * Ownership-filtered domain layer over the three user-facing storage types, shared by the API and the
  * console. All data access goes through the `Dataset` / `KeyValueStore` / `RequestQueue` frontends
- * (via `storage/open.ts`); `__STORAGES__` is the only place ownership, display name and timestamps
+ * (via `storage/open.ts`); `__STORAGES__` is the only place ownership, display name, and timestamps
  * live, because `KeyValueStore` has no `getInfo()` of its own.
  */
 import { generateId } from '../storage/ids.js';
@@ -22,7 +22,7 @@ const createByNameMutex = new KeyedMutex();
 /**
  * Idempotent by `name`: apify-client-js's `getOrCreate(name)` does no dedup of its own
  * (`resource_collection_client.ts:41-49`), so the server must. An existing storage comes back
- * unchanged, matched case-insensitively and keeping its original casing - its `schema` too, as on the
+ * unchanged, matched case-insensitively and keeping its original casing, its `schema` too, as on the
  * platform.
  */
 /** The run a default storage was created for (`storage.md`); absent for a storage a user created. */
@@ -61,7 +61,7 @@ async function createStorageRecord(
 	const id = generateId();
 	const now = new Date().toISOString();
 
-	// Opening as a side effect materialises the Crawlee storage on disk immediately, named by id.
+	// Opening as a side effect materializes the Crawlee storage on disk immediately, named by id.
 	if (type === 'dataset') await openDataset(id);
 	else if (type === 'keyValueStore') await openKeyValueStore(id);
 	else await openRequestQueue(id);
@@ -121,7 +121,7 @@ export async function findOwnedStorageByName(
 	return owned.find((s) => s.name !== undefined && normalizeName(s.name) === wanted) ?? null;
 }
 
-/** Unlike an Actor, a bare segment is only ever an id here - so is it on the platform. */
+/** Unlike an Actor, a bare segment is only ever an id here. So is it on the platform. */
 export async function resolveOwnedStorage(
 	user: UserRecord,
 	reference: ResolvableReference,

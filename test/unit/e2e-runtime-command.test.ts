@@ -27,7 +27,7 @@ const common = [
 ];
 
 describe("the e2e suite's runtime start command mirrors apify runtime start", () => {
-	it('Docker, rootful Podman and rootless Podman 4+ get the plain command', () => {
+	it('Docker, rootful Podman, and rootless Podman 4+ get the plain command', () => {
 		const plain = ['run', '--rm', '--init', '--name', 'apify-actor-runtime', '--detach', ...common];
 		expect(runtimeRunArgs({ cli: 'docker', rootless: false }, options)).toEqual(plain);
 		expect(runtimeRunArgs({ cli: 'podman', rootless: false, podmanMajorVersion: 3 }, options)).toEqual(plain);
@@ -35,7 +35,7 @@ describe("the e2e suite's runtime start command mirrors apify runtime start", ()
 		expect(runtimeRunArgs({ cli: 'podman', rootless: true }, options)).toEqual(plain);
 	});
 
-	it('Podman with SELinux enforcing gets the socket mount un-labelled, after any network mode', () => {
+	it('Podman with SELinux enforcing gets the socket mount un-labeled, after any network mode', () => {
 		const detached = ['run', '--rm', '--init', '--name', 'apify-actor-runtime', '--detach'];
 		const unlabelled = ['--security-opt', 'label=disable'];
 		expect(runtimeRunArgs({ cli: 'podman', rootless: false, selinux: true }, options)).toEqual([

@@ -1,11 +1,11 @@
 /**
  * Covers the real-platform identity probe (`services/identity-resolution.ts`'s `fetchRealIdentity`) and
- * its orchestration in `services/users.ts: getOrCreateUserForToken()`, against a stubbed upstream -
+ * its orchestration in `services/users.ts: getOrCreateUserForToken()`, against a stubbed upstream,
  * never real egress to `api.apify.com` (this sandbox's proxy blocks it anyway; see `cli.md`'s User
  * bootstrap section for the documented contract this exercises).
  *
  * Every test below authenticates with its own never-before-used token, so each test's identity
- * resolution is independent - `getOrCreateUserForToken`'s per-token cache is a module-level singleton
+ * resolution is independent: `getOrCreateUserForToken`'s per-token cache is a module-level singleton
  * for the lifetime of this file's test run, and reusing a token across tests would let an earlier
  * test's outcome (adopted or fabricated) leak into a later one.
  */
@@ -88,7 +88,7 @@ describe('identity resolution against the real platform (stubbed upstream)', () 
 			expect(me.username).toBe('real-username-1');
 			expect(me.proxy?.password).toBe('real-proxy-password-1');
 
-			// The record itself is keyed by (and owns) the real id - no separate internal id survives
+			// The record itself is keyed by (and owns) the real id: no separate internal id survives
 			// alongside it.
 			const stored = await getRegistries().users.get('real-user-id-1');
 			expect(stored?.username).toBe('real-username-1');
@@ -235,7 +235,7 @@ describe('harvested proxy password flows into Actor run containers, per user', (
 	});
 
 	/** Drives one push+build+run through a client authenticated with `token`, then returns the run
-	 * container's captured env - a fresh, never-before-seen `token` per test keeps each case's identity
+	 * container's captured env. A fresh, never-before-seen `token` per test keeps each case's identity
 	 * resolution independent (see the top-of-file note). */
 	async function runOnceAndGetEnv(token: string): Promise<Record<string, string> | undefined> {
 		const client = clientWithToken(server.baseUrl, token);

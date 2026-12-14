@@ -102,7 +102,7 @@ export function inputSecretsEnv(secretKeys: ActorSecretKeys): Record<string, str
 	};
 }
 
-/** The env vars with every secret decrypted, for a build or run of `actor` - the only place a secret's
+/** The env vars with every secret decrypted, for a build or run of `actor`: the only place a secret's
  * plain value exists again. */
 export function decryptedEnvVars(actor: ActorRecord, envVars: ActorEnvVarRecord[] | undefined): ActorEnvVarRecord[] {
 	const sealed = (envVars ?? []).filter((envVar) => envVar.isSecret && envVar.encryptedAes256Password);

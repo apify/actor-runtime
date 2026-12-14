@@ -1,5 +1,5 @@
-/** Pure-logic coverage for `services/browser-view.ts` - body validation, read-back shaping, and the
- * user-facing text - no storage, no Docker. */
+/** Pure-logic coverage for `services/browser-view.ts`: body validation, read-back shaping, and the
+ * user-facing text. No storage, no Docker. */
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -23,7 +23,7 @@ describe('validateBrowserViewBody', () => {
 		});
 	});
 
-	it('accepts {"enabled": false} (a clear), ignoring nothing else - interactive still defaults', () => {
+	it('accepts {"enabled": false} (a clear), ignoring nothing else: interactive still defaults', () => {
 		expect(validateBrowserViewBody({ enabled: false })).toEqual({ kind: 'ok', enabled: false, interactive: false });
 	});
 

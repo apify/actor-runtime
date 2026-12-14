@@ -65,7 +65,7 @@ describe('formatRuntimeLog', () => {
 		expect(formatRuntimeLog('one\n\ntwo')).toBe(`${MARKER} one\n\n${MARKER} two\n`);
 	});
 
-	it('identifies the runtime even with every escape byte stripped - the marker is textual, not only visual', () => {
+	it('identifies the runtime even with every escape byte stripped: the marker is textual, not only visual', () => {
 		// eslint-disable-next-line no-control-regex
 		const withoutAnsi = formatRuntimeLog('Browser view: ...').replace(/\x1b\[[0-9;]*m/g, '');
 		expect(withoutAnsi).toBe(`${RUNTIME_LOG_PREFIX} Browser view: ...\n`);

@@ -6,8 +6,8 @@ A small Actor for trying Actor Standby callers against the local runtime. `.acto
 - **Standby run**: serves a web page whose script calls `GET /api/greeting` with a root-relative URL, as most
   web UIs do. That works because the Actor owns `/` of its standby URL, as on `*.apify.actor`.
 - **Ordinary run** (`apify call`): a client of a standby Actor, this one unless the `standbyActor` input
-  names another. It reads that Actor's `standbyUrl` through the API - from inside a container that is
-  `http://apify-api:3333/actor-runtime/standby/<username>--<actor-name>` - calls `/api/greeting` there and
+  names another. It reads that Actor's `standbyUrl` through the API (from inside a container that is
+  `http://apify-api:3333/actor-runtime/standby/<username>--<actor-name>`), calls `/api/greeting` there, and
   pushes the answer to its default dataset.
 
 ```bash

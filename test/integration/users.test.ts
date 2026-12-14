@@ -84,8 +84,8 @@ describe('users API', () => {
 		const numberOf = (username: string) => Number(/^local-user-(\d+)$/.exec(username)![1]);
 		const numberA = numberOf(userA.username);
 
-		// Simulate a process restart: forget every in-memory memo (token cache + fabricated counter) -
-		// the `__USERS__` registry itself (this test's data directory) is untouched.
+		// Simulate a process restart: forget every in-memory memo (token cache + fabricated counter).
+		// The `__USERS__` registry itself (this test's data directory) is untouched.
 		usersService.resetUsersForTests();
 
 		const clientB = new ApifyClient({ baseUrl: server.baseUrl, token: 'restart-fabricated-b', maxRetries: 0 });
@@ -135,7 +135,7 @@ describe('users API', () => {
 
 		expect(res.status).toBe(500);
 		expect(res.data.error.type).toBe('internal-error');
-		// The generic error middleware (`server.ts`) must have actually logged the real error - this is
+		// The generic error middleware (`server.ts`) must have actually logged the real error: this is
 		// the part a local `catch { sendError(...) }` in `auth()` would have swallowed entirely.
 		expect(errorSpy).toHaveBeenCalledWith(boom);
 

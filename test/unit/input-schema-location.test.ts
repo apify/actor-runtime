@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveInputSchemaLocation, type InputSchemaResolution } from '../../src/services/input-schema-location.js';
 import type { SourceFile } from '../../src/storage/entities.js';
 
-/** A minimal but genuinely valid input schema - every field the Apify meta-schema demands is present,
+/** A minimal but genuinely valid input schema: every field the Apify meta-schema demands is present,
  * so a test that is not about schema validity never trips over it. */
 function validSchema(extra: Record<string, unknown> = {}): Record<string, unknown> {
 	return {
@@ -124,7 +124,7 @@ describe('resolveInputSchemaLocation', () => {
 		expect(resolution.schema.title).toBe('Encoded');
 	});
 
-	it('reports no schema at all - not a failure - when the source declares none', () => {
+	it('reports no schema at all (not a failure) when the source declares none', () => {
 		const resolution = resolveInputSchemaLocation([text('main.js', 'console.log(1)')]);
 		expect(resolution.outcome).toBe('none');
 	});

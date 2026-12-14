@@ -1,5 +1,5 @@
 /**
- * Schedule records (`api.md`'s "Schedules"), after apify-core's `ScheduleSchema`, `routes/schedules` and
+ * Schedule records (`api.md`'s "Schedules"), after apify-core's `ScheduleSchema`, `routes/schedules`, and
  * `lib/schedules`. Running a schedule is `services/scheduler.ts`.
  */
 import { generateId } from '../storage/ids.js';
@@ -277,7 +277,7 @@ export function nextRunAtOf(
 	}
 }
 
-/** Names are unique per user, so creating or renaming a schedule is serialised per user. */
+/** Names are unique per user, so creating or renaming a schedule is serialized per user. */
 const nameLocks = new KeyedMutex();
 
 export async function listOwnedSchedules(userId: string): Promise<ScheduleRecord[]> {

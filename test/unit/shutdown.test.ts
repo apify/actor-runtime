@@ -13,7 +13,7 @@ describe('closeServer', () => {
 	it('resolves even while a response is held open (never end()-ed)', async () => {
 		const server = http.createServer((_req, res) => {
 			res.writeHead(200);
-			res.write('chunk'); // deliberately never res.end() - mirrors a live `?stream=true` log response
+			res.write('chunk'); // deliberately never res.end(): mirrors a live `?stream=true` log response
 		});
 		await new Promise<void>((resolve) => server.listen(0, resolve));
 		const { port } = server.address() as AddressInfo;

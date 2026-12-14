@@ -10,7 +10,7 @@ export class ApiError extends Error {
 }
 
 /**
- * apify-client-js keys its "return `undefined` instead of throwing" behaviour off this exact type -
+ * apify-client-js keys its "return `undefined` instead of throwing" behavior off this exact type:
  * `apify push`'s "does this Actor exist" probe depends on it.
  */
 export function recordNotFound(message = 'Record was not found'): ApiError {
@@ -31,7 +31,7 @@ export function endpointNotFound(message: string): ApiError {
 }
 
 /** Matches the real platform's rejection of an input its Actor's input schema does not accept
- * (`@apify-packages/errors`'s `actor.inputNotValid` and its neighbours), message included. */
+ * (`@apify-packages/errors`'s `actor.inputNotValid` and its neighbors), message included. */
 export function invalidInput(message: string): ApiError {
 	return new ApiError(400, 'invalid-input', message);
 }

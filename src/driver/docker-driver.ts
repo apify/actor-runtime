@@ -3,24 +3,24 @@
  * container joins the `apify-local` network so it can resolve the runtime's own container by the
  * fixed DNS alias `apify-api` (`actor-driver.md`). Storage access is HTTP-only; the only filesystem
  * bind mounts this driver ever adds are the optional local-dev-folder mount on a real run
- * (`RunContext.devMount`, see `startRun` below) - conditional, never unconditional, on every Actor's
- * container - and the read-only probe mount `probeDevFolder` creates to validate a candidate dev folder
+ * (`RunContext.devMount`, see `startRun` below) (conditional, never unconditional, on every Actor's
+ * container) and the read-only probe mount `probeDevFolder` creates to validate a candidate dev folder
  * before it is ever registered (see below), whose container is never started.
  *
  * `probeDevFolder`'s container is created against `ensureProbeImage`'s own minimal image, not any
- * Actor's build - registering a dev folder must work for an Actor that has never been built. That image
+ * Actor's build: registering a dev folder must work for an Actor that has never been built. That image
  * is a one-line `FROM scratch` Dockerfile built the same `buildImage`-plus-in-memory-tar way as an Actor
  * build, so it needs no network access; built lazily on first use and reused after that, never rebuilt
  * per registration.
  *
  * Genuine cancellation: `docker.buildImage()` accepts an `abortSignal` option that dockerode forwards
- * all the way to Node's `http.request({ signal })` (`docker-modem/lib/modem.js`: `optionsf.signal =
- * options.abortSignal`, then `http[...].request(opts, ...)` in `buildRequest`) - aborting it destroys
+ * all the way to Node.js's `http.request({ signal })` (`docker-modem/lib/modem.js`: `optionsf.signal =
+ * options.abortSignal`, then `http[...].request(opts, ...)` in `buildRequest`). Aborting it destroys
  * the in-flight HTTP request to the daemon, and `followProgress`'s stream then emits `error`/`close`
  * (`dockerode/lib/buildkit.js`'s `onStreamError`), so `startBuild`'s promise settles instead of hanging
  * or silently ignoring the abort. One `AbortController` is kept per in-flight build, keyed by build id,
  * so `abortBuild` can call `.abort()` on the live one. Runs have no HTTP request to abort and are
- * cancelled at the container instead (`abortRun`).
+ * canceled at the container instead (`abortRun`).
  *
  * Host architecture: a build runs for the host's own, except that one whose base image has no manifest
  * for it is retried once for `linux/amd64` under the engine's emulation (`build-platform.ts`).
@@ -31,11 +31,11 @@
  * at the code that meets it: bind-mount sources Podman would auto-create (`probeDevFolder`,
  * `assertDevFolderStillPresent`); Podman's `system_cpu_usage` scale (`cpuUsageSnapshotOf`); how Actor
  * containers reach this API when this container is not on `apify-local` (`selfAttachToNetwork`,
- * `chooseDefaultNetworkRoute` - Podman 3.x never uses the network at all); resource limits a rootless
+ * `chooseDefaultNetworkRoute`: Podman 3.x never uses the network at all); resource limits a rootless
  * engine cannot apply (`detectResourceLimitSupport`); and the image names and volume options Podman 3.x
  * needs (`LOCAL_IMAGE_PREFIX`, `ensureBrowserViewerImage`, `buildDevMounts`, `startBrowserViewer`).
  * Without any reachable socket, `init()` finds `available: false` and every build/run fails fast with a
- * clear status message instead of hanging; the rest of the runtime (storages, actors-as-records,
+ * clear status message instead of hanging; the rest of the runtime (storages, Actors-as-records,
  * console) is unaffected.
  */
 import { PassThrough } from 'node:stream';
@@ -103,7 +103,7 @@ const ENGINE_HOST_NAMES = ['host.containers.internal', 'host.docker.internal'];
  * The address Actor containers can reach the host at, read from this process's own hosts file (this
  * container got it from the same engine, on the same default network, as every Actor container will).
  * Falls back to the engine keyword `host-gateway` (Docker 20.10+, Podman 4.1+) when the file has no such
- * entry - on Docker Engine, or when this process runs outside a container.
+ * entry: on Docker Engine, or when this process runs outside a container.
  */
 export async function hostAddressSeenFromContainers(hostsFile: string): Promise<string> {
 	return (await engineHostEntry(hostsFile)) ?? 'host-gateway';
@@ -138,7 +138,7 @@ export interface DefaultNetworkRoute {
 
 const SLIRP4NETNS_GATEWAY = '10.0.2.2';
 const SLIRP4NETNS_INTERFACE = 'tap0';
-/** Podman's user-mode network with the host's loopback reachable at the gateway - Actors under rootless
+/** Podman's user-mode network with the host's loopback reachable at the gateway. Actors under rootless
  * Podman before 4.0 need it, where the engine's own host entry IS that gateway and is otherwise blocked. */
 const SLIRP4NETNS_HOST_LOOPBACK_MODE = 'slirp4netns:allow_host_loopback=true';
 
@@ -190,7 +190,7 @@ const ALL_LIMITS_SUPPORTED: ResourceLimitSupport = { cpu: true, memory: true };
 /**
  * Docker applies (or silently drops) whatever limits it is handed. Rootless Podman on cgroups v2 instead
  * refuses to START a container whose limit needs a cgroup controller systemd did not delegate to the
- * user - Ubuntu 22.04 delegates `memory` and `pids` but not `cpu`, so every run with a CPU quota died
+ * user: Ubuntu 22.04 delegates `memory` and `pids` but not `cpu`, so every run with a CPU quota died
  * at start. Podman's own (non-Docker) info endpoint lists the controllers it can use; a limit whose
  * controller is missing is left out, and `init` says so once. Anything unexpected keeps every limit.
  */
@@ -293,7 +293,7 @@ const RUN_LABEL = 'actor-runtime.runId';
 /** Marks a create-only dev-folder-probe container (`probeDevFolder` below) so `reconcileOrphans` can
  * sweep one that outlived its own removal call. */
 const PROBE_LABEL = 'actor-runtime.devFolderProbe';
-/** Target path for the probe container's mount - arbitrary, since the probe is never started and
+/** Target path for the probe container's mount: arbitrary, since the probe is never started and
  * nothing ever reads from it. */
 const PROBE_MOUNT_TARGET = '/probe';
 /** On the browser-view sidecar container and its volume, so `reconcileOrphans` can sweep leftovers. */
@@ -331,39 +331,39 @@ const BROWSER_VIEWER_PORT_ENV = 'APIFY_BROWSER_VIEWER_PORT';
 /** Removing a volume right after its last container can race the daemon ("volume is in use"). */
 const VOLUME_REMOVE_ATTEMPTS = 10;
 const VOLUME_REMOVE_RETRY_MS = 200;
-/** Tag for `ensureProbeImage`'s own minimal image - built and owned by this driver, never an Actor's.
+/** Tag for `ensureProbeImage`'s own minimal image, built and owned by this driver, never an Actor's.
  * An explicit `:probe` suffix, deliberately never `latest` (Docker's own implicit default for an
- * untagged name) - this image has nothing to do with an Actor's `latest`-tagged build, and an untagged
+ * untagged name): this image has nothing to do with an Actor's `latest`-tagged build, and an untagged
  * name would silently print as `...probe:latest` and invite exactly that confusion. */
 const PROBE_IMAGE_TAG = `${LOCAL_IMAGE_PREFIX}actor-runtime/dev-folder-probe:probe`;
 /**
  * `FROM scratch` with nothing else would build fine but fails every `createContainer` against it with
  * HTTP 400 "no command specified" (moby refuses to create a container for an image with no `Cmd`/
- * `Entrypoint`) - which would look exactly like a bad candidate path if left undiagnosed. `CMD` fixes
+ * `Entrypoint`), which would look exactly like a bad candidate path if left undiagnosed. `CMD` fixes
  * that; the command itself is never exec'd, since `probeDevFolder`'s container is created but never
  * started. Verified empirically against real Docker and Podman daemons: builds and creates with no
  * network access.
  */
 const PROBE_DOCKERFILE = 'FROM scratch\nCMD ["/nonexistent"]\n';
 /** The host path the probe container binds read-only at `PROBE_MOUNT_TARGET`: the host's root, so the
- * mount source always exists and the daemon never has to validate (or, on Podman, auto-create - see
+ * mount source always exists and the daemon never has to validate (or, on Podman, auto-create: see
  * `probeDevFolder`) the candidate path itself. */
 const PROBE_MOUNT_SOURCE = '/';
-/** Response header of `HEAD /containers/{id}/archive?path=...` - base64 JSON of moby's
+/** Response header of `HEAD /containers/{id}/archive?path=...`: base64 JSON of moby's
  * `ContainerPathStat` (`name`, `size`, `mode`, `mtime`, `linkTarget`), identical on Podman. */
 const PATH_STAT_HEADER = 'x-docker-container-path-stat';
 /** Go `os.FileMode` type bits, as serialized into the stat header's `mode`. `GO_MODE_DIR` is bit 31, so a
- * JS bitwise AND against it yields a negative int32 for a directory - non-zero, which is all the checks
+ * JS bitwise AND against it yields a negative int32 for a directory: non-zero, which is all the checks
  * below need. */
 const GO_MODE_DIR = 0x80000000;
 const GO_MODE_SYMLINK = 0x08000000;
-/** Bounds `probeDevFolder`'s manual symlink following - a longer chain is reported `unknown`. */
+/** Bounds `probeDevFolder`'s manual symlink following: a longer chain is reported `unknown`. */
 const MAX_SYMLINK_HOPS = 16;
-/** Docker daemon rejection substrings for "host port already bound" - covers both the classic and
+/** Docker daemon rejection substrings for "host port already bound". Covers both the classic and
  * newer moby wording. */
 const PORT_IN_USE_SUBSTRINGS = ['port is already allocated', 'address already in use'];
 
-/** Per-run CPU/memory sampling cadence - decided, not tunable via env in this PR. A single module
+/** Per-run CPU/memory sampling cadence: decided, not tunable via env in this PR. A single module
  * constant, so it is trivially adjustable later if per-second `stats()` calls against the daemon (up to
  * one per concurrently running Actor, `system.md`'s scale budget) ever prove too much load. */
 const SAMPLE_INTERVAL_MS = 1000;
@@ -379,7 +379,7 @@ interface HostCapacity {
 }
 
 /** Narrows an unknown rejection to the shape `docker-modem` attaches to a daemon HTTP-level error
- * response (`Modem.prototype.buildPayload`: `msg.statusCode = res.statusCode`) - present only when the
+ * response (`Modem.prototype.buildPayload`: `msg.statusCode = res.statusCode`), present only when the
  * daemon actually answered; a raw transport failure (socket refused/missing) carries no `statusCode` at
  * all, which is exactly the distinction `classifyProbeError`'s first branch depends on. */
 function hasStatusCode(error: unknown): error is Error & { statusCode: number } {
@@ -391,7 +391,7 @@ function hasStatusCode(error: unknown): error is Error & { statusCode: number } 
 	);
 }
 
-/** Classifies a `createContainer` rejection from `probeDevFolder` - see `DevFolderProbeFailureReason`'s
+/** Classifies a `createContainer` rejection from `probeDevFolder`. See `DevFolderProbeFailureReason`'s
  * doc comment in `driver/types.ts`. The probe's mount source is always `/`, so a create rejection is
  * never about the candidate path: it is either the daemon being gone or the probe image being gone. */
 function classifyProbeCreateError(error: unknown): DevFolderProbeFailureReason {
@@ -409,7 +409,7 @@ interface ProbeStat {
 type ProbeStatOutcome = { ok: true; stat: ProbeStat } | { ok: false; reason: DevFolderProbeFailureReason };
 
 /** Classifies an `infoArchive` (`HEAD .../archive`) rejection: the daemon answers 404 for a path that
- * does not exist under the probe mount - the one case allowed to say "does not exist". Anything else the
+ * does not exist under the probe mount, the one case allowed to say "does not exist". Anything else the
  * daemon answered is "could not verify" (a permission problem, a Docker Desktop file-sharing denial); no
  * answer at all is `unreachable`. */
 function classifyProbeStatError(error: unknown): DevFolderProbeFailureReason {
@@ -442,7 +442,7 @@ function parseProbeStatResponse(response: unknown): ProbeStatOutcome {
 }
 
 /** Stats one path inside the (never-started) probe container, through the daemon's own archive-stat
- * endpoint - the same resolution `docker cp` uses, which both Docker and Podman perform on a stopped
+ * endpoint: the same resolution `docker cp` uses, which both Docker and Podman perform on a stopped
  * container's bind mounts too. */
 async function statInProbe(container: Docker.Container, containerPath: string): Promise<ProbeStatOutcome> {
 	let response: unknown;
@@ -456,7 +456,7 @@ async function statInProbe(container: Docker.Container, containerPath: string): 
 	return parseProbeStatResponse(response);
 }
 
-/** A TCP port that is free in this process's own network namespace right now - bound on loopback and
+/** A TCP port that is free in this process's own network namespace right now: bound on loopback and
  * released again, for a sidecar about to share that namespace (`startBrowserViewer`). */
 async function allocateFreePort(): Promise<number> {
 	return new Promise((resolve, reject) => {
@@ -522,7 +522,7 @@ export function sharedNetnsEnv(env: Record<string, string>, port: number): Recor
  * the scope of the container's root filesystem and reports that absolute container path: a target that
  * landed under the probe mount is reported with the `PROBE_MOUNT_TARGET` prefix (a relative link, or an
  * absolute one pointing back inside), while a host-absolute target that escaped the mount is reported
- * verbatim - which, since the mount source is the host's `/`, is already the host path. Podman follows
+ * verbatim, which, since the mount source is the host's `/`, is already the host path. Podman follows
  * symlinks itself before answering, so this never runs there.
  */
 function hostPathOfLinkTarget(linkTarget: string): string {
@@ -555,7 +555,7 @@ function buildTarball(sourceFiles: SourceFile[]): NodeJS.ReadableStream {
 	return pack;
 }
 
-/** An in-memory tar containing only a `Dockerfile` - the same `buildImage`-plus-tar-stream path an Actor
+/** An in-memory tar containing only a `Dockerfile`: the same `buildImage`-plus-tar-stream path an Actor
  * build uses (`buildTarball` above), reused here to build `ensureProbeImage`'s own image. */
 function dockerfileTarball(contents: string): NodeJS.ReadableStream {
 	const pack = tar.pack();
@@ -588,7 +588,7 @@ function memoryUsageBytesExcludingCache(stats: Docker.ContainerStats): number | 
 /**
  * Presence-and-finiteness guard for the one `cpu_stats` field the delta reads. A missing or non-finite
  * `total_usage` skips the tick instead of throwing or producing a `NaN`. The read time is the daemon's own
- * `read` timestamp when it parses, else this process's clock - the two differ only by the request's
+ * `read` timestamp when it parses, else this process's clock: the two differ only by the request's
  * latency, which a one-second cadence makes negligible.
  *
  * Deliberately NOT `docker stats`' `cpu_delta / system_cpu_delta * online_cpus` formula: that one is only
@@ -626,16 +626,16 @@ function startResourceSampler(
 			stats = await container.stats({ stream: false, 'one-shot': true });
 		} catch {
 			// The container may have already exited (or be mid-removal) by the time this particular tick's
-			// round trip lands - not an error condition for the sampler itself, just a skipped sample.
+			// round trip lands: not an error condition for the sampler itself, just a skipped sample.
 			return;
 		}
-		if (stopped) return; // `stop()` raced this call to completion - never emit after stop.
+		if (stopped) return; // `stop()` raced this call to completion: never emit after stop.
 
 		const current = cpuUsageSnapshotOf(stats);
 		const memoryBytes = memoryUsageBytesExcludingCache(stats);
 		if (!current || memoryBytes === undefined) {
 			// This tick's stats blob is missing (or reports non-finite for) a field a complete eight-field
-			// `systemInfo` frame needs - skipped exactly like the rejecting-stats case above: no emission,
+			// `systemInfo` frame needs. Skipped exactly like the rejecting-stats case above: no emission,
 			// `previous` left untouched. Never emit a partial frame (a frame missing even one field fails
 			// Python-SDK-side pydantic validation and is silently dropped there), and never let a
 			// `NaN`/`undefined` reach `events-channel.ts`'s running avg/max accumulators, which would poison
@@ -646,7 +646,7 @@ function startResourceSampler(
 		if (emit && previous) {
 			const cpuDeltaNs = current.totalUsageNs - previous.totalUsageNs;
 			const wallDeltaNs = (current.readAtMs - previous.readAtMs) * 1_000_000;
-			// `wallDeltaNs` is 0 only in a degenerate case (two reads stamped with the very same instant) -
+			// `wallDeltaNs` is 0 only in a degenerate case (two reads stamped with the very same instant),
 			// reported as 0% rather than producing NaN/Infinity.
 			const cpuPercentOfOneCore = wallDeltaNs > 0 ? (cpuDeltaNs / wallDeltaNs) * 100 : 0;
 			onSample({
@@ -659,7 +659,7 @@ function startResourceSampler(
 		previous = current;
 	};
 
-	// The unemitted baseline read (see doc comment above) - kicked off synchronously so `inFlight` is
+	// The unemitted baseline read (see doc comment above), kicked off synchronously so `inFlight` is
 	// already set before this function returns, exactly like every later tick.
 	inFlight = takeSample(false).finally(() => {
 		inFlight = undefined;
@@ -677,7 +677,7 @@ function startResourceSampler(
 			stopped = true;
 			clearInterval(timer);
 			if (!inFlight) return;
-			// Bounded per `SAMPLER_STOP_GRACE_MS`'s own doc comment - a `stats()` call that never settles must
+			// Bounded per `SAMPLER_STOP_GRACE_MS`'s own doc comment: a `stats()` call that never settles must
 			// never leave this `await` (and everything waiting on it) unbounded. The grace timer's own handle
 			// is captured and cleared once the race settles either way, so the common case (`inFlight` wins
 			// well inside the grace window) never leaves an armed timer behind on the event loop.
@@ -694,7 +694,7 @@ function startResourceSampler(
 
 export class DockerDriver implements Driver {
 	private readonly docker: Docker;
-	/** One `AbortController` per in-flight `startBuild` call, keyed by build id - `abortBuild` aborts it. */
+	/** One `AbortController` per in-flight `startBuild` call, keyed by build id. `abortBuild` aborts it. */
 	private readonly buildControllers = new Map<string, AbortController>();
 	/** Build/run ids the driver itself killed via its own `timeoutSecs` timer, consumed exactly once by
 	 * the corresponding `startBuild`/`startRun` call to tell a timeout apart from every other way a
@@ -702,11 +702,11 @@ export class DockerDriver implements Driver {
 	private readonly timedOutBuilds = new Set<string>();
 	private readonly timedOutRuns = new Set<string>();
 	private readonly runContainers = new Map<string, Docker.Container>();
-	/** The host's own CPU/memory capacity, snapshotted once at `init()` time - `undefined` when
+	/** The host's own CPU/memory capacity, snapshotted once at `init()` time. `undefined` when
 	 * `docker.info()` threw or omitted either field, meaning "capacity unknown" (see
 	 * `captureHostCapacity`'s doc comment). */
 	private hostCapacity: HostCapacity | undefined;
-	/** Set once `ensureProbeImage` has actually built (or found) the probe image - every later call
+	/** Set once `ensureProbeImage` has actually built (or found) the probe image: every later call
 	 * returns this without touching the daemon again. */
 	private probeImageId: string | undefined;
 	/** In-flight build, shared by every concurrent `ensureProbeImage` caller so the image is never built
@@ -724,13 +724,13 @@ export class DockerDriver implements Driver {
 	/** The `ExtraHosts` entry every Actor container gets so `apify-api` reaches this API, or undefined when
 	 * the network's own DNS resolves the alias (this process registered it when it joined). Set by
 	 * `selfAttachToNetwork`: `apify-api:host-gateway` (the host's published port) when this process is
-	 * off the network; `apify-api:<own address>` when it sits on the network without the alias - a
-	 * container started with `--network apify-local` has no alias unless the user also passed one. */
+	 * off the network; `apify-api:<own address>` when it sits on the network without the alias (a
+	 * container started with `--network apify-local` has no alias unless the user also passed one). */
 	private apiHostEntry: string | undefined;
-	/** The `ExtraHosts` entry that routes `apify-api` to this API through the host's published port -
+	/** The `ExtraHosts` entry that routes `apify-api` to this API through the host's published port,
 	 * for Actor containers off the `apify-local` network. The address is the one the engine itself hands
 	 * every container for the host (`host.containers.internal` on Podman, `host.docker.internal` on Docker
-	 * Desktop - read from this container's own hosts file in `init`), or the engine keyword `host-gateway`
+	 * Desktop, read from this container's own hosts file in `init`), or the engine keyword `host-gateway`
 	 * when the hosts file has no such entry (Docker Engine). Podman before 4.1 does not know the
 	 * keyword, which is why the hosts file comes first. */
 	private hostRouteEntry = `${CONTAINER_API_ALIAS}:host-gateway`;
@@ -758,7 +758,7 @@ export class DockerDriver implements Driver {
 	unavailableReason: string | undefined;
 
 	/** `docker` is injectable (defaults to a real `Docker()` socket client) so tests can pass a stub
-	 * `dockerode`-shaped object - there is no Docker daemon in this sandbox to test against for real. */
+	 * `dockerode`-shaped object: there is no Docker daemon in this sandbox to test against for real. */
 	constructor(
 		docker: Docker = new Docker(),
 		options: {
@@ -803,7 +803,7 @@ export class DockerDriver implements Driver {
 		this.apiHostEntry = this.hostRouteEntry;
 
 		// Podman 3.x (the CNI generation, e.g. Ubuntu 22.04's 3.4): its user-defined networks are not worth
-		// touching - the stock config is unusable on the most common install, rootless cannot attach a
+		// touching. The stock config is unusable on the most common install, rootless cannot attach a
 		// running container at all, and a failed attach can wreck this container's own networking. Actors
 		// run on the engine's default network instead.
 		if ((await podmanMajorVersion(this.docker)) === 3) {
@@ -835,7 +835,7 @@ export class DockerDriver implements Driver {
 
 	/**
 	 * Best-effort snapshot of the host's CPU count and total memory. A missing field or a failed call
-	 * leaves `hostCapacity` unset - "unknown", which warns about nothing rather than warning on every run.
+	 * leaves `hostCapacity` unset: "unknown", which warns about nothing rather than warning on every run.
 	 */
 	private async captureHostCapacity(): Promise<void> {
 		try {
@@ -846,7 +846,7 @@ export class DockerDriver implements Driver {
 				this.hostCapacity = { ncpu, memTotalBytes };
 			}
 		} catch {
-			// Capacity stays unknown - see the doc comment above.
+			// Capacity stays unknown. See the doc comment above.
 		}
 	}
 
@@ -886,7 +886,7 @@ export class DockerDriver implements Driver {
 	private async selfAttachToNetwork(): Promise<void> {
 		// Docker sets the container hostname to its own short id by default; this is a best-effort
 		// self-identification that only matters when this process itself runs inside a container
-		// (the shipped runtime image) - a bare `node dist/index.js` on the host has nothing to attach.
+		// (the shipped runtime image): a bare `node dist/index.js` on the host has nothing to attach.
 		const selfId = process.env.HOSTNAME;
 		if (!selfId) {
 			this.onActorNetwork = false;
@@ -902,7 +902,7 @@ export class DockerDriver implements Driver {
 		const network = this.docker.getNetwork(NETWORK_NAME);
 		const info = await network.inspect().catch(() => undefined);
 		// `Containers` is keyed by full container id on both Docker and Podman, while `HOSTNAME` is the
-		// short (12-char) one - a prefix match is what "already attached" actually means here. Without it
+		// short (12-char) one: a prefix match is what "already attached" actually means here. Without it
 		// every restart of the runtime container re-attempted the connect and logged the daemon's
 		// "already connected" rejection as a warning.
 		if (Object.keys(info?.Containers ?? {}).some((id) => id.startsWith(selfId))) {
@@ -933,7 +933,7 @@ export class DockerDriver implements Driver {
 
 	/** For a runtime container that was put on the network by whoever started it (`--network apify-local`)
 	 * rather than by `selfAttachToNetwork`: the alias is registered only if they also passed
-	 * `--network-alias apify-api`. Otherwise the container's own address on the network stands in for it -
+	 * `--network-alias apify-api`. Otherwise the container's own address on the network stands in for it:
 	 * a hosts-file entry needs no DNS at all, so this route also works on engines whose network has no
 	 * name resolution. The host's published port is the last resort if even the address is unknown. */
 	private async apiHostEntryWhenAlreadyAttached(selfId: string): Promise<string | undefined> {
@@ -953,7 +953,7 @@ export class DockerDriver implements Driver {
 	}
 
 	/** The `HostConfig` network fields for an Actor container: on the `apify-local` network with the alias
-	 * route, or - Podman 3.x - on the engine's default network with `chooseDefaultNetworkRoute`'s. */
+	 * route, or (Podman 3.x) on the engine's default network with `chooseDefaultNetworkRoute`'s. */
 	private async actorNetworkHostConfig(): Promise<Pick<Docker.HostConfig, 'NetworkMode' | 'ExtraHosts'>> {
 		if (!this.actorsOnDefaultNetwork) {
 			return {
@@ -997,7 +997,7 @@ export class DockerDriver implements Driver {
 		try {
 			return await this.buildImageOnce(ctx, imageTag, controller.signal, onLog);
 		} catch (error) {
-			// Never after an abort or a timeout, and never twice - the second attempt names its platform, so
+			// Never after an abort or a timeout, and never twice: the second attempt names its platform, so
 			// the same failure again is genuine.
 			const failure = this.asTimedOutOrOriginal(ctx, error as Error);
 			if (controller.signal.aborted || !isMissingManifestForBuildPlatform(failure.message)) throw failure;
@@ -1040,7 +1040,7 @@ export class DockerDriver implements Driver {
 				stream,
 				// Async is fine here: TypeScript allows a `Promise<void>`-returning function where `void` is
 				// expected, and `followProgress` (`docker-modem`) only ever invokes this callback once and
-				// never awaits its result - `resolve`/`reject` below settle the outer Promise whenever this
+				// never awaits its result. `resolve`/`reject` below settle the outer Promise whenever this
 				// async function actually gets there.
 				async (err: Error | null, res: Array<{ stream?: string; error?: string; aux?: { ID?: string } }>) => {
 					if (this.timedOutBuilds.delete(ctx.buildId)) {
@@ -1068,8 +1068,8 @@ export class DockerDriver implements Driver {
 		});
 	}
 
-	/** The timeout flag is consumed exactly once, however a build attempt ends - whichever site notices it
-	 * first reports TIMED-OUT instead of whatever error the cancelled build produced. */
+	/** The timeout flag is consumed exactly once, however a build attempt ends: whichever site notices it
+	 * first reports TIMED-OUT instead of whatever error the canceled build produced. */
 	private asTimedOutOrOriginal(ctx: BuildContext, error: Error): Error {
 		return this.timedOutBuilds.delete(ctx.buildId)
 			? new DriverTimedOutError(`Build exceeded its ${ctx.timeoutSecs}s timeout`)
@@ -1077,8 +1077,8 @@ export class DockerDriver implements Driver {
 	}
 
 	/** `.Config.WorkingDir` of the image just built, via `dockerode`, never a shelled-out
-	 * `docker inspect`. An inspect failure is logged and tolerated - must never fail an otherwise-
-	 * successful build - and an empty or `/` working directory is treated as unknown too: mounting a dev
+	 * `docker inspect`. An inspect failure is logged and tolerated (must never fail an otherwise-
+	 * successful build), and an empty or `/` working directory is treated as unknown too: mounting a dev
 	 * folder over `/` would destroy the container. */
 	private async inspectWorkingDirectory(imageId: string): Promise<string | undefined> {
 		try {
@@ -1093,7 +1093,7 @@ export class DockerDriver implements Driver {
 
 	/**
 	 * Reads back `Config.Cmd`/`Config.Entrypoint` and env for `resolveDebugPlan`
-	 * (`services/debug-mode.ts`). An inspect failure here is not tolerated - it propagates rather than
+	 * (`services/debug-mode.ts`). An inspect failure here is not tolerated: it propagates rather than
 	 * being treated as "no Cmd, no Entrypoint, no env", which would misreport as unclassifiable.
 	 */
 	async inspectDebugTarget(imageId: string): Promise<InspectedDebugTarget> {
@@ -1123,7 +1123,7 @@ export class DockerDriver implements Driver {
 	/**
 	 * Genuinely interrupts the in-flight build: aborts the `AbortController` passed to `buildImage` as
 	 * `abortSignal`, which destroys the underlying HTTP request to the Docker daemon (see the class
-	 * doc comment). A no-op if the build already finished (its controller was already cleaned up) - the
+	 * doc comment). A no-op if the build already finished (its controller was already cleaned up): the
 	 * caller's own terminal-status guard is what makes that safe, not this check.
 	 */
 	async abortBuild(buildId: string): Promise<void> {
@@ -1157,14 +1157,14 @@ export class DockerDriver implements Driver {
 			([key, value]) => `${key}=${value}`,
 		);
 
-		// Informational only - the requested limits are applied verbatim either way.
+		// Informational only: the requested limits are applied verbatim either way.
 		const overCapacityWarning = this.buildOverCapacityWarning(ctx);
 		if (overCapacityWarning) onLog(formatRuntimeLog(overCapacityWarning));
 
 		// Re-verified on every dev-mount run, before any container exists: Docker would reject a `Mounts`
 		// bind whose source vanished since registration, but Podman's Docker-compatible API auto-creates the
-		// missing source instead - which would silently start the run against an empty directory, exactly
-		// what `actor-driver.md` forbids ("fail visibly - never silently mount an empty directory").
+		// missing source instead, which would silently start the run against an empty directory, exactly
+		// what `actor-driver.md` forbids ("fail visibly, never silently mount an empty directory").
 		let preservedEntrypoint: PreservedEntrypoint | undefined;
 		if (ctx.devMount) {
 			await this.assertDevFolderStillPresent(ctx.devMount.localDevFolder);
@@ -1219,7 +1219,7 @@ export class DockerDriver implements Driver {
 			...(serverPublish ? { [serverPublish.port]: {} } : {}),
 		};
 		const portBindings: Record<string, Array<{ HostIp: string; HostPort: string }>> = {
-			// Fixed 127.0.0.1-bound publish - lands on the developer's own host, not wherever the
+			// Fixed 127.0.0.1-bound publish: lands on the developer's own host, not wherever the
 			// runtime process itself runs.
 			...(ctx.debug
 				? { [`${ctx.debug.port}/tcp`]: [{ HostIp: '127.0.0.1', HostPort: String(ctx.debug.port) }] }
@@ -1258,7 +1258,7 @@ export class DockerDriver implements Driver {
 		this.runContainers.set(ctx.runId, container);
 
 		// Both declared outside the `try` below (so the `finally` can always see them) but only ever
-		// assigned inside it - `sampler` stays `undefined` if `container.start()` itself throws, and
+		// assigned inside it: `sampler` stays `undefined` if `container.start()` itself throws, and
 		// `timeout` stays `undefined` if anything before its own `setTimeout` call throws; `finally` guards
 		// each accordingly.
 		let sampler: { stop(): Promise<void> } | undefined;
@@ -1280,7 +1280,7 @@ export class DockerDriver implements Driver {
 				throw error;
 			}
 
-			// Only started when someone is actually listening - an unconditional sampler would issue
+			// Only started when someone is actually listening: an unconditional sampler would issue
 			// `container.stats()` calls no caller asked for (and against a stub `dockerode` in tests that
 			// never mocks `.stats()` at all, a hard failure). Created (and the log stream opened, below)
 			// Inside the `try` so a throw here still reaches the `finally` that stops the sampler and
@@ -1311,7 +1311,7 @@ export class DockerDriver implements Driver {
 			stderr.on('data', (chunk: Buffer) => onLog(chunk.toString('utf8')));
 			this.docker.modem.demuxStream(logStream, stdout, stderr);
 
-			// `container.logs({follow:true})` is a separate Docker API connection from `container.wait()` -
+			// `container.logs({follow:true})` is a separate Docker API connection from `container.wait()`:
 			// the two settle independently, with no ordering guarantee between "the container process exited"
 			// and "every byte of its stdout/stderr has actually arrived over the logs connection". Without
 			// this, `startRun` could resolve (and its caller could write a terminal run status) before the
@@ -1320,11 +1320,11 @@ export class DockerDriver implements Driver {
 			// final chunk landed.
 			//
 			// "Logs drained" MUST be derived from `logStream` (the SOURCE multiplexed stream) ending, not from
-			// `stdout`/`stderr` (the demuxed destinations) ending - `docker-modem`'s `demuxStream` only ever
+			// `stdout`/`stderr` (the demuxed destinations) ending. `docker-modem`'s `demuxStream` only ever
 			// copies frames: it registers exactly `streama.on('data', processData)` on the source
 			// (`node_modules/docker-modem/lib/modem.js`, `Modem.prototype.demuxStream`) and never calls
 			// `.end()`/`.destroy()` on `stdout`/`stderr` itself. Awaiting the destinations' own `'end'` (the
-			// previous fix) therefore never resolves against a real daemon, which never ends them on its own -
+			// previous fix) therefore never resolves against a real daemon, which never ends them on its own:
 			// the run stayed RUNNING until its `timeoutSecs` finalized it as TIMED-OUT, exactly the CI
 			// regression this closes. So this driver ends them itself, once the source stream ends.
 			let sourceEnded = false;
@@ -1349,20 +1349,20 @@ export class DockerDriver implements Driver {
 
 			const result = (await container.wait()) as { StatusCode: number };
 			// `container.wait()` resolves the same way whether the process exited on its own or was
-			// stopped by our own timeout timer - the timer having fired is the only signal that
+			// stopped by our own timeout timer: the timer having fired is the only signal that
 			// distinguishes the two, hence tracking it out-of-band instead of trusting the exit code.
 			const timedOut = this.timedOutRuns.delete(ctx.runId);
 
 			// Bounded grace, counted from the container's actual exit: the logs connection *should* close
-			// very soon after, but a source stream that never ends (a daemon quirk, a hung proxy - the
+			// very soon after, but a source stream that never ends (a daemon quirk, a hung proxy: the
 			// pathological case this grace guards against) must never again hold the run open past the
 			// container's real exit the way awaiting `stdout`/`stderr` directly used to. Race the
-			// source-end wait against a few seconds; if it expires, log a warning and finalize anyway -
+			// source-end wait against a few seconds; if it expires, log a warning and finalize anyway.
 			// `stdout`/`stderr` are left open so any bytes that do eventually arrive still reach `onLog`,
 			// they just no longer block this method from resolving.
 			const LOG_DRAIN_GRACE_MS = 5000;
 			// The grace timer's own handle is captured and cleared once the race settles either way (the
-			// common case: `sourceEndedPromise` wins well inside the grace window) - see
+			// common case: `sourceEndedPromise` wins well inside the grace window). See
 			// `SAMPLER_STOP_GRACE_MS`'s own `stop()` above, which clears its identically-shaped timer for
 			// exactly this reason.
 			let logDrainGraceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1399,7 +1399,7 @@ export class DockerDriver implements Driver {
 
 	/**
 	 * How this process reaches a run container's server (`ContainerServerRoute`): directly when the two
-	 * share a network - `apify-local`, or the engine's default bridge on rootful Podman 3.x; otherwise
+	 * share a network (`apify-local`, or the engine's default bridge on rootful Podman 3.x); otherwise
 	 * through a published port. Under rootless Podman 3.x both sides sit under slirp4netns, whose gateway
 	 * reaches the host's published ports only for a container started with `allow_host_loopback`: when
 	 * this process's own container was (`gatewayReachesHost`), that is the route; when it was not, a
@@ -1453,7 +1453,7 @@ export class DockerDriver implements Driver {
 		return host ? { host, port: hostPort } : undefined;
 	}
 
-	/** `startRun`'s pre-container check that a registered dev folder is still a directory on the host -
+	/** `startRun`'s pre-container check that a registered dev folder is still a directory on the host:
 	 * the same probe registration used (`probeDevFolder`), so the two can never disagree on what counts as
 	 * present. Throws (failing the run, with this as its status message) on every non-ok outcome, including
 	 * "could not verify": a run that cannot prove its folder exists must not start against whatever the
@@ -1512,7 +1512,7 @@ export class DockerDriver implements Driver {
 		};
 	}
 
-	/** Whether `relativePath` exists inside the registered dev folder on the host - through the same probe
+	/** Whether `relativePath` exists inside the registered dev folder on the host, through the same probe
 	 * container `probeDevFolder` uses, so the answer is the engine's own. Public for tests. */
 	async devFolderHasEntry(localDevFolder: string, relativePath: string): Promise<boolean> {
 		const container = await this.docker.createContainer({
@@ -1546,8 +1546,8 @@ export class DockerDriver implements Driver {
 	}
 
 	/** The two `HostConfig.Mounts` entries for a `devMount` run: a read-write bind for the dev folder
-	 * itself (`Mounts`, not `Binds` - a `Mounts`-type bind errors on a missing source instead of silently
-	 * auto-creating one), plus a fresh per-run volume over `node_modules` - the engine creates it at
+	 * itself (`Mounts`, not `Binds`: a `Mounts`-type bind errors on a missing source instead of silently
+	 * auto-creating one), plus a fresh per-run volume over `node_modules`. The engine creates it at
 	 * container creation and copies the image's existing contents into it before mounting, preserving the
 	 * image's installed dependencies underneath the bind (a plain bind would erase them). */
 	private buildDevMounts(devMount: DevFolderMount, runId: string): Docker.MountSettings[] {
@@ -1562,7 +1562,7 @@ export class DockerDriver implements Driver {
 	}
 
 	/** Reads the Python debug payload tar and debugpy version off disk, caching a successful read.
-	 * Outside the runtime's own built image (e.g. `pnpm dev`) these files don't exist; the rejection
+	 * Outside the runtime's own built image (e.g. `pnpm dev`) these files do not exist; the rejection
 	 * propagates so the run fails before `createContainer`, never as a silent non-debug start. */
 	private async loadDebugPayload(): Promise<{ tar: Buffer; debugpyVersion: string }> {
 		if (this.debugPayload) return this.debugPayload;
@@ -1613,13 +1613,13 @@ export class DockerDriver implements Driver {
 
 	/**
 	 * Builds (on first call) and returns the id of this driver's own minimal probe image, reusing it on
-	 * every later call - idempotent, verified empirically against a real daemon: re-building when the
+	 * every later call. Idempotent, verified empirically against a real daemon: re-building when the
 	 * image already exists succeeds and needs no network access either time. Concurrent callers share
 	 * one in-flight build rather than racing separate `buildImage` calls; a failed build is not cached, so
 	 * the next call gets to retry against a daemon that may have recovered.
 	 *
 	 * `FROM scratch` alone builds fine but leaves the image with no `Cmd`/`Entrypoint`, and moby refuses
-	 * to create a container from one at all (`no command specified`) - which `probeDevFolder` below would
+	 * to create a container from one at all (`no command specified`), which `probeDevFolder` below would
 	 * otherwise misreport as a bad candidate path. The `CMD` fixes that; it is never executed, since the
 	 * probe container this image backs is created but never started.
 	 */
@@ -1659,10 +1659,10 @@ export class DockerDriver implements Driver {
 	/**
 	 * Host-side existence-and-directory check for a candidate dev-folder path: a probe container that
 	 * binds the host's `/` read-only at `PROBE_MOUNT_TARGET`, is never started, and is stat'ed through
-	 * `HEAD /containers/{id}/archive?path=/probe<candidate>` (`container.infoArchive`) - the same
+	 * `HEAD /containers/{id}/archive?path=/probe<candidate>` (`container.infoArchive`), the same
 	 * resolution `docker cp` uses, which both Docker and Podman perform on a stopped container's bind
 	 * mounts too. `fs.existsSync` would test this process's own filesystem, not the host's. `imageId` is
-	 * always `ensureProbeImage`'s own image above - never an Actor's build (registration must work for an
+	 * always `ensureProbeImage`'s own image above, never an Actor's build (registration must work for an
 	 * Actor with no build at all), a self-inspected runtime image (`HOSTNAME` is unset in bare local dev,
 	 * per `selfAttachToNetwork` above), or a pulled one (would break offline-after-first-build).
 	 *
@@ -1702,7 +1702,7 @@ export class DockerDriver implements Driver {
 		try {
 			return await this.resolveDirectoryInProbe(container, candidatePath);
 		} finally {
-			// This container genuinely exists on the daemon now - a failed removal here would leak a real
+			// This container genuinely exists on the daemon now: a failed removal here would leak a real
 			// container. Logged rather than swallowed so the leak is discoverable; `PROBE_LABEL` also lets
 			// `reconcileOrphans` sweep it on next startup.
 			await container.remove().catch((error: Error) => {
@@ -1847,7 +1847,7 @@ export class DockerDriver implements Driver {
 
 		// How the console reaches the sidecar's VNC server. Normally the sidecar joins `apify-local` and is
 		// reached by its address there. When this process runs in a container that is not on that network
-		// (`onActorNetwork`'s doc comment - rootless Podman; or Podman 3.x, where Actors never use it), the
+		// (`onActorNetwork`'s doc comment: rootless Podman; or Podman 3.x, where Actors never use it), the
 		// sidecar shares this container's own network namespace instead, so the console reaches it on
 		// localhost; every sidecar then needs a port of its own in that shared namespace, allocated here.
 		const selfContainerId = process.env.HOSTNAME;
@@ -1927,16 +1927,16 @@ export class DockerDriver implements Driver {
 
 	/**
 	 * Cleans up two kinds of leftover containers from a previous process: orphaned *run* containers
-	 * (builds never create one of their own - orphaned build *records* are still marked `ABORTED` by
+	 * (builds never create one of their own: orphaned build *records* are still marked `ABORTED` by
 	 * `reconcileOrphanedJobs` in `services/runs.ts`, independent of this method), and any dev-folder
-	 * probe container that outlived its own removal call (`probeDevFolder`'s `PROBE_LABEL`) - the latter
+	 * probe container that outlived its own removal call (`probeDevFolder`'s `PROBE_LABEL`), the latter
 	 * swept unconditionally, since a leftover probe is never a container anything still needs.
 	 *
 	 * Queries once per label *key*, each query carrying exactly one value under `label`, then matches
-	 * `runIds` against each container's own label client-side - deliberately not one query with
+	 * `runIds` against each container's own label client-side, deliberately not one query with
 	 * `{ label: [RUN_LABEL, PROBE_LABEL] } }`. Docker's daemon-side label filter ANDs multiple values
 	 * given for the same key (moby's `api/types/filters`: `MatchKVList`), so a single query carrying both
-	 * label keys would require one container to match both simultaneously - never true, silently matching
+	 * label keys would require one container to match both simultaneously: never true, silently matching
 	 * nothing. Issuing one single-value query per key and unioning the results client-side (de-duplicated
 	 * by container `Id`, in case a container is ever matched by both queries) avoids depending on that
 	 * cross-key semantics at all.

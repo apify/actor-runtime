@@ -11,7 +11,7 @@ import {
 } from '../../src/storage/bootstrap.js';
 import { openKeyValueStore, openDataset } from '../../src/storage/open.js';
 
-describe('storage bootstrap - anti-purge guarantee', () => {
+describe('storage bootstrap: anti-purge guarantee', () => {
 	let dataDir: string;
 
 	beforeEach(async () => {

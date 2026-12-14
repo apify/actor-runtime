@@ -67,13 +67,13 @@ describe('lastRunTargetUrl', () => {
 		);
 	});
 
-	it('forwards the sub-path byte for byte - percent-encoding is neither decoded nor re-encoded', () => {
+	it('forwards the sub-path byte for byte: percent-encoding is neither decoded nor re-encoded', () => {
 		expect(lastRunTargetUrl('GET', '/actors/A/runs/last/key-value-store/records/my%20key%2Fslash', run)).toBe(
 			'/v2/key-value-stores/KV1/records/my%20key%2Fslash',
 		);
 	});
 
-	it('maps abort, reboot and metamorph onto the run, method left to the target', () => {
+	it('maps abort, reboot, and metamorph onto the run, method left to the target', () => {
 		expect(lastRunTargetUrl('POST', '/actors/A/runs/last/abort?gracefully=true', run)).toBe(
 			'/v2/actor-runs/RUN1/abort?gracefully=true',
 		);

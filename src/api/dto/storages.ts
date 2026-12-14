@@ -27,7 +27,7 @@ export function datasetDto(
 		itemCount: info.itemCount,
 		cleanItemCount: info.itemCount,
 		// Required by the real Apify API contract (`apify-client`'s `Dataset` pydantic model has no
-		// default for `consoleUrl`) - points at this runtime's own console, not `console.apify.com`.
+		// default for `consoleUrl`). Points at this runtime's own console, not `console.apify.com`.
 		// Uses the real platform's `/storage/datasets/:id` shape (not this console's own flat
 		// `/datasets/:id` page) for parity with what `apify-client`/the real Console emit; the console
 		// server redirects that shape to its own page (`console.md`).
@@ -79,7 +79,7 @@ export function requestQueueDto(
 		pendingRequestCount: info.pendingRequestCount,
 		hadMultipleClients: false,
 		// Required by the real Apify API contract (`apify-client`'s `RequestQueue` pydantic model has no
-		// default for `consoleUrl`) - points at this runtime's own console, not `console.apify.com`.
+		// default for `consoleUrl`). Points at this runtime's own console, not `console.apify.com`.
 		// Uses the real platform's `/storage/request-queues/:id` shape, same reasoning as `datasetDto`
 		// above.
 		consoleUrl: `${CONSOLE_BASE_URL}/storage/request-queues/${record.id}`,

@@ -3,7 +3,7 @@
  * (`actor-driver.md`'s "Debug mode"). Run against a real `python3` with a stub `debugpy` that imitates
  * the one behavior that matters: `listen()` spawns debugpy's adapter as a child Python, started from
  * inside the payload directory and inheriting PYTHONPATH, so it imports `sitecustomize.py` again.
- * Unguarded, that child starts debugpy too - endlessly, with the port never bound and the Actor never
+ * Unguarded, that child starts debugpy too, endlessly, with the port never bound and the Actor never
  * running. The marker file alone did not cover it: a non-root Actor user cannot create the marker in the
  * root-owned payload directory, and the "try anyway" fallback then let every adapter start its own.
  *
@@ -21,7 +21,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..');
 const SITECUSTOMIZE = join(REPO_ROOT, 'docker', 'sitecustomize.py');
 const PORT = '5678';
-/** `nobody` - only used when the suite itself runs as root, where file modes cannot block a write. */
+/** `nobody`: only used when the suite itself runs as root, where file modes cannot block a write. */
 const UNPRIVILEGED_UID = 65534;
 
 /** A `debugpy` that records what it was asked to do and re-enacts the adapter spawn. */
@@ -75,7 +75,7 @@ function makePayload(): { payloadDir: string; actorScript: string; callsFile: st
 	writeFileSync(actorScript, "print('ACTOR CODE RAN')\n");
 	const callsFile = join(workDir, 'calls.txt');
 	writeFileSync(callsFile, '');
-	// Readable by whoever the Python below runs as - `nobody` when this suite runs as root.
+	// Readable by whoever the Python below runs as: `nobody` when this suite runs as root.
 	execFileSync('chmod', ['-R', 'a+rX', workDir]);
 	chmodSync(workDir, 0o755);
 	chmodSync(callsFile, 0o666);

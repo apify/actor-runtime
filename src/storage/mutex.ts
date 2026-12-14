@@ -1,7 +1,7 @@
 /**
  * A tiny per-key async mutex. Express serves requests concurrently, and the `KeyValueStore` frontend
- * offers no read-modify-write atomicity, so every registry mutation is serialised behind this per
- * record - the only place two handlers can collide on one record.
+ * offers no read-modify-write atomicity, so every registry mutation is serialized behind this per
+ * record: the only place two handlers can collide on one record.
  */
 export class KeyedMutex {
 	private readonly tails = new Map<string, Promise<unknown>>();

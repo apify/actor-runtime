@@ -1,6 +1,6 @@
 /**
  * An Actor's `actorStandby` settings (`actor-driver.md`'s "Actor Standby"): the platform's field set,
- * defaults and validation rules (apify-core's `ActorStandbySchema`), single-tenant only.
+ * defaults, and validation rules (apify-core's `ActorStandbySchema`), single-tenant only.
  */
 import type {
 	ActorRecord,

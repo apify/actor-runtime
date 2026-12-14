@@ -7,7 +7,7 @@
  *   POST /echo             the request's JSON (or text) body, echoed back
  *   GET  /stats            requests served by this run, and by every run so far (a named key-value store)
  *   GET  /stream?count=5   a Server-Sent Events stream, one event every half second
- *   WS   /ws               a websocket that echoes every message
+ *   WS   /ws               a WebSocket that echoes every message
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { URL } from 'node:url';

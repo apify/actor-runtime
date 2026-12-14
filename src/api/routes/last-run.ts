@@ -1,5 +1,5 @@
 /**
- * `v2/actors/:actorId/runs/last`, `v2/actor-tasks/:actorTaskId/runs/last` and their sub-paths (`api.md`'s
+ * `v2/actors/:actorId/runs/last`, `v2/actor-tasks/:actorTaskId/runs/last`, and their sub-paths (`api.md`'s
  * "Last-run shortcuts"). The platform serves these by re-dispatching internally onto the run's own routes
  * (apify-core's `routeToLastRunRoutes`), so this does the same rather than reimplementing each target.
  *
@@ -137,7 +137,7 @@ export function mountLastRun(router: Router): void {
 				const origin = filterParam(req, 'origin', META_ORIGINS);
 
 				const scope = await resolveScope(req);
-				// The one miss on this route the fallback may act on - see the module doc comment.
+				// The one miss on this route the fallback may act on. See the module doc comment.
 				if (!scope) throw recordNotFound();
 				pinRequestToLocal(req);
 

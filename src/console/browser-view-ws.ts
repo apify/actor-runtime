@@ -39,7 +39,7 @@ function dialOnce(host: string, port: number): Promise<Socket> {
 	});
 }
 
-/** Resolves `undefined` when cancelled or out of budget; never rejects. */
+/** Resolves `undefined` when canceled or out of budget; never rejects. */
 async function dialWithRetry(host: string, port: number, isCancelled: () => boolean): Promise<Socket | undefined> {
 	const deadline = Date.now() + VNC_CONNECT_TIMEOUT_MS;
 	for (;;) {

@@ -6,7 +6,7 @@ import { isCallerOwner, parseResourceReference } from '../../src/services/resour
 import type { UserRecord } from '../../src/storage/entities.js';
 
 describe('parseResourceReference', () => {
-	it('a segment without a separator is an id - never a bare name, unlike :actorId', () => {
+	it('a segment without a separator is an id, never a bare name, unlike :actorId', () => {
 		expect(parseResourceReference('WkzbQMuFYuamGv3YF')).toEqual({ kind: 'id', id: 'WkzbQMuFYuamGv3YF' });
 		expect(parseResourceReference('my-dataset')).toEqual({ kind: 'id', id: 'my-dataset' });
 		expect(parseResourceReference('')).toEqual({ kind: 'id', id: '' });
@@ -26,7 +26,7 @@ describe('parseResourceReference', () => {
 			owner: { by: 'username', username: 'apify' },
 			name: 'web-scraper-results',
 		});
-		// Casing is preserved here - `resolveOwnedStorage` is what compares case-insensitively.
+		// Casing is preserved here: `resolveOwnedStorage` is what compares case-insensitively.
 		expect(parseResourceReference('Local-User-1~My-Store')).toEqual({
 			kind: 'named',
 			owner: { by: 'username', username: 'Local-User-1' },
@@ -34,7 +34,7 @@ describe('parseResourceReference', () => {
 		});
 	});
 
-	it('a 17-character alphanumeric prefix is a user id, not a username - the platform forbids usernames of that shape', () => {
+	it('a 17-character alphanumeric prefix is a user id, not a username: the platform forbids usernames of that shape', () => {
 		expect(parseResourceReference('WkzbQMuFYuamGv3YF~my-dataset')).toEqual({
 			kind: 'named',
 			owner: { by: 'userId', userId: 'WkzbQMuFYuamGv3YF' },

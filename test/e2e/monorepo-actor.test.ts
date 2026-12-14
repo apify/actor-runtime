@@ -1,6 +1,6 @@
 /**
  * Monorepo Actors (`actor-driver.md`'s "Monorepo Actors") through `apify-cli` only: both Actors of
- * `samples/actor_monorepo` share one Dockerfile, one input schema and one package outside their own folders,
+ * `samples/actor_monorepo` share one Dockerfile, one input schema, and one package outside their own folders,
  * so each builds only from the whole Docker context `apify push` sends. Needs an `apify-cli` with monorepo
  * support: CI drives the suite with the CLI built from its `actor-runtime` branch, which has it; locally,
  * until it is published, point `ACTOR_RUNTIME_E2E_APIFY_CLI` at a built one (`helpers/apify-cli.ts`).
@@ -46,7 +46,7 @@ interface GreetingItem {
 	actorPath: string;
 }
 
-// Until a published apify-cli supports monorepo Actors, this file runs only against a locally built one -
+// Until a published apify-cli supports monorepo Actors, this file runs only against a locally built one,
 // which CI always provides, so there it never skips.
 describe.skipIf(!process.env.ACTOR_RUNTIME_E2E_APIFY_CLI)('monorepo Actors via apify-cli (requires Docker)', () => {
 	let isolatedApifyHome: string;
@@ -176,7 +176,7 @@ describe.skipIf(!process.env.ACTOR_RUNTIME_E2E_APIFY_CLI)('monorepo Actors via a
 				const env = apifyEnv(isolatedApifyHome);
 				const actorDir = join(repo, 'actors', 'greeter');
 
-				// The platform's clone has no `dist/`, so its build fails at that COPY - and so does this one.
+				// The platform's clone has no `dist/`, so its build fails at that COPY, and so does this one.
 				// `--force`: the Actor may exist from an earlier test, with a newer modification time than these files.
 				const failed = apifyExpectingFailure(['push', '--json', '--force'], { cwd: actorDir, env });
 				expect(failed).toMatch(/"status":\s*"FAILED"/);

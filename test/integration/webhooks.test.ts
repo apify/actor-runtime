@@ -110,7 +110,7 @@ describe('webhooks', () => {
 		});
 	}
 
-	it('creates, reads, lists, updates and deletes a webhook with the platform defaults', async () => {
+	it('creates, reads, lists, updates, and deletes a webhook with the platform defaults', async () => {
 		const created = await server.client.webhooks().create({
 			eventTypes: ['ACTOR.RUN.SUCCEEDED'],
 			condition: { actorId },

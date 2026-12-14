@@ -23,7 +23,7 @@ export interface ActorInput {
 }
 
 /** `kind` is the API error type the route answers with; `message` is the real Apify API's own wording
- * for the same defect (`@apify-packages/errors`'s `actor.inputNotJson` and its neighbours). */
+ * for the same defect (`@apify-packages/errors`'s `actor.inputNotJson` and its neighbors). */
 export type InputProcessingResult =
 	| { kind: 'ok'; input: ActorInput }
 	| { kind: 'invalid-input'; message: string }
@@ -118,7 +118,7 @@ export function assignDefaults(values: Record<string, unknown>, schema: InputSch
 	}
 
 	// `extractDefaults` returns references into the stored schema, so the values assigned into the
-	// input must be copies - otherwise a later mutation of either would reach the other.
+	// input must be copies: otherwise a later mutation of either would reach the other.
 	assignRecursively(values, structuredClone(defaults), schema);
 	return values;
 }
@@ -198,7 +198,7 @@ function assignRecursively(
 	}
 }
 
-/** The one `lodash.merge` behaviour `extractDefaults` needs, without the dependency. */
+/** The one `lodash.merge` behavior `extractDefaults` needs, without the dependency. */
 function deepMerge(base: Record<string, unknown>, overrides: Record<string, unknown>): Record<string, unknown> {
 	const merged: Record<string, unknown> = { ...base };
 	for (const [key, value] of Object.entries(overrides)) {

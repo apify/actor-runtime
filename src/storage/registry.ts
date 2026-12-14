@@ -2,7 +2,7 @@
  * Generic per-record registry over an internal `KeyValueStore` (one of `__STORAGES__` / `__USERS__` /
  * `__ACTORS__` / `__RUNS__` / `__BUILDS__` / `__TASKS__` / `__WEBHOOKS__` / `__WEBHOOK_DISPATCHES__` /
  * `__SCHEDULES__` / `__LOGS__` / `__FILES__`). Never routable from the public
- * API - the API only resolves ids found in the matching registry, so these stores are unreachable by
+ * API: the API only resolves ids found in the matching registry, so these stores are unreachable by
  * construction (they are never opened by an id an external caller could guess into a public route).
  */
 import type { KeyValueStore } from '@crawlee/core';
@@ -47,7 +47,7 @@ export class Registry<T> {
 		return this.store.setValue(id, value === null ? null : this.codec.encode(value));
 	}
 
-	/** Serialised with writes to the same id: a read racing a delete can otherwise fail in the store. */
+	/** Serialized with writes to the same id: a read racing a delete can otherwise fail in the store. */
 	async get(id: string): Promise<T | null> {
 		return this.read(id);
 	}
@@ -64,7 +64,7 @@ export class Registry<T> {
 		});
 	}
 
-	/** Read-modify-write, serialised per id. Returning `null` from `mutator` deletes the record. */
+	/** Read-modify-write, serialized per id. Returning `null` from `mutator` deletes the record. */
 	async update(id: string, mutator: (current: T | null) => T | null): Promise<T | null> {
 		return this.mutex.run(id, async () => {
 			const current = await this.load(id);

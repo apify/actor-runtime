@@ -1,17 +1,17 @@
 /**
  * A vendored, committed snapshot of the paths/methods this runtime knows about from
  * `https://docs.apify.com/api/openapi.json`, so 501-vs-404 decisions never depend on a network
- * fetch at runtime (the live spec is not fetched at implementation time or at runtime/build time -
+ * fetch at runtime (the live spec is not fetched at implementation time or at runtime/build time:
  * this table's "not implemented" section is a best-effort snapshot of the well-documented, stable
  * Apify v2 API surface, not a byte-for-byte copy of the live spec; it is deliberately wide enough to
  * exercise the 501/404 split required by `api.md`'s "501 vs 404" section).
  *
  * `implemented: true` entries all have a real Express route registered for them (including the small
- * number that are *wired but intentionally answer 501* - request deletion - which is a documented,
+ * number that are *wired but intentionally answer 501*: request deletion, which is a documented,
  * deliberate simplification rather than "missing route"). `implemented: false` entries are real,
  * well-known Apify API paths this runtime does not serve; hitting them falls through every real
  * route and lands on the catch-all, which looks them up here and answers `501`. Anything that
- * matches no entry at all - right down to typos and made-up paths - is off-spec and answers `404`.
+ * matches no entry at all, right down to typos and made-up paths, is off-spec and answers `404`.
  */
 
 export interface SpecTableEntry {
@@ -165,7 +165,7 @@ export const SPEC_TABLE: SpecTableEntry[] = [
 	pathTemplate('DELETE', 'v2/key-value-stores/:storeId', true),
 	pathTemplate('GET', 'v2/key-value-stores/:storeId/keys', true),
 	// Real platform path, not implemented here: `GET .../records` (no `:recordKey`) downloads every
-	// record as a zip archive - unrelated to `GET .../records/:recordKey` (single-record read) just
+	// record as a zip archive, unrelated to `GET .../records/:recordKey` (single-record read) just
 	// below, which this runtime does implement.
 	pathTemplate('GET', 'v2/key-value-stores/:storeId/records', false),
 	pathTemplate('GET', 'v2/key-value-stores/:storeId/records/:recordKey', true),

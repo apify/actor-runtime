@@ -53,12 +53,12 @@ describe('getRequestQueueBuffer concurrency', () => {
 		expect(b).toBe(c);
 	});
 
-	it('no request is stranded: everything staged through a concurrent first touch is reachable afterwards and reclaimable on shutdown', async () => {
+	it('no request is stranded: everything staged through a concurrent first touch is reachable afterward and reclaimable on shutdown', async () => {
 		const queueId = generateId();
 
 		const [a, b] = await Promise.all([getRequestQueueBuffer(queueId), getRequestQueueBuffer(queueId)]);
 
-		// Add through `a` and stage (peek) through `b` - with the fix these are the same object, so this
+		// Add through `a` and stage (peek) through `b`: with the fix these are the same object, so this
 		// also proves nothing was staged into a buffer that a later `getRequestQueueBuffer(queueId)` call
 		// could no longer reach.
 		await a.queue.addRequests([
@@ -73,7 +73,7 @@ describe('getRequestQueueBuffer concurrency', () => {
 
 		await releaseAllBuffersForShutdown();
 
-		// After the shutdown-reclaim, both requests are back on the queue proper, fetchable again -
+		// After the shutdown-reclaim, both requests are back on the queue proper, fetchable again:
 		// nothing was left stranded as "in progress" forever in an orphaned buffer.
 		closeRequestQueueBuffer(queueId);
 		const reopened = await getRequestQueueBuffer(queueId);
@@ -86,8 +86,8 @@ describe('getRequestQueueBuffer concurrency', () => {
 		const queueId = generateId();
 		const boom = new Error('simulated openRequestQueue failure');
 		// Rejects asynchronously (not a synchronous throw) so `openRequestQueue(id).then(...)` in
-		// `registry.ts` actually produces a rejected *promise* that gets memoised into `buffers` before
-		// settling - exercising the `pending.catch(() => buffers.delete(id))` cleanup arm this test
+		// `registry.ts` actually produces a rejected *promise* that gets memoized into `buffers` before
+		// settling, exercising the `pending.catch(() => buffers.delete(id))` cleanup arm this test
 		// targets, rather than a throw that never reaches the map at all.
 		const openSpy = vi.spyOn(openModule, 'openRequestQueue').mockImplementationOnce(async () => {
 			throw boom;
@@ -96,7 +96,7 @@ describe('getRequestQueueBuffer concurrency', () => {
 		await expect(getRequestQueueBuffer(queueId)).rejects.toThrow(boom);
 
 		// The rejected promise must have been dropped from the memo (`registry.ts`'s
-		// `pending.catch(() => buffers.delete(id))`) - otherwise every future call for this id would
+		// `pending.catch(() => buffers.delete(id))`): otherwise every future call for this id would
 		// keep resolving to the same eternally-rejecting promise instead of trying again.
 		const buffer = await getRequestQueueBuffer(queueId);
 		expect(buffer).toBeDefined();

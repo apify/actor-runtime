@@ -1,5 +1,5 @@
 /**
- * `POST /actor-runtime/migrate/:runId` - triggers an emulated migration of one run
+ * `POST /actor-runtime/migrate/:runId`: triggers an emulated migration of one run
  * (`requirements/api.md`, "Migration emulation"). In the local-runtime-only namespace because the real
  * platform has no migrate API.
  */

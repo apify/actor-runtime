@@ -5,22 +5,22 @@ import { isApifyProxyEnabled } from './apify-proxy.js';
 import { fetchRealIdentity, type RealIdentity, upstreamApiBaseUrl } from './identity-resolution.js';
 import { hashToken } from './token-vault.js';
 
-/** Serialises "resolve token -> create-if-missing" per token, so two concurrent first-requests for the
- * same brand-new token can never both pass the not-found check and mint two users - the same
+/** Serializes "resolve token -> create-if-missing" per token, so two concurrent first-requests for the
+ * same brand-new token can never both pass the not-found check and mint two users: the same
  * lookup-then-create race `services/storages.ts`'s `createByNameMutex` guards against for
- * `createStorage`. Different tokens never block each other (`KeyedMutex` serialises per key only). */
+ * `createStorage`. Different tokens never block each other (`KeyedMutex` serializes per key only). */
 const tokenMutex = new KeyedMutex();
 
 /** In-memory, per-process memo of token -> already-resolved user. Warms the hot path (every request
  * after a token's first is a plain map read, no registry access at all) and, within one process, is
- * also what makes a brand-new token's upstream probe run at most once. Empty again after a restart -
+ * also what makes a brand-new token's upstream probe run at most once. Empty again after a restart:
  * `getOrCreateUserForToken` re-derives a stored token's user straight from `__USERS__` on that first
  * post-restart request rather than re-probing the upstream (see its doc comment). */
 const userByToken = new Map<string, UserRecord>();
 
 /** Count of fabricated users created so far *this process*. Seeded lazily from the existing contents of
  * `__USERS__` (via `seedFabricatedCount`) so a restart's numbering resumes where the previous process
- * left off - `local-user-{n}` must never repeat a number, even across restarts. */
+ * left off: `local-user-{n}` must never repeat a number, even across restarts. */
 let fabricatedCount: number | undefined;
 
 async function seedFabricatedCount(): Promise<number> {
@@ -35,7 +35,7 @@ async function seedFabricatedCount(): Promise<number> {
 	return fabricatedCount;
 }
 
-/** `local-user-{number}` / `0000000000000000{number}` - verbatim from `cli.md`'s User bootstrap section.
+/** `local-user-{number}` / `0000000000000000{number}`, verbatim from `cli.md`'s User bootstrap section.
  * `{number}` is a strictly increasing count of fabricated users, never reused (see `seedFabricatedCount`). */
 async function fabricateUser(token: string): Promise<UserRecord> {
 	const n = (await seedFabricatedCount()) + 1;
@@ -74,21 +74,21 @@ function withToken(existing: UserRecord, token: string, identity: RealIdentity |
 
 /**
  * Resolves the user owning `token`, creating one ad-hoc on the very first request that ever carries it
- * (`cli.md`'s User bootstrap) - there is no startup-created default user any more. Safe and cheap to
+ * (`cli.md`'s User bootstrap): there is no startup-created default user any more. Safe and cheap to
  * call on every authenticated request: `auth()` does exactly that.
  *
  * Three cases, in order:
- *  1. Already resolved this process (`userByToken` hit) - a plain map read, no I/O.
+ *  1. Already resolved this process (`userByToken` hit): a plain map read, no I/O.
  *  2. Not resolved this process, but already persisted in `__USERS__` from an earlier process against
- *     the same data directory (i.e. this is a restart) - looked up straight from the registry by token,
+ *     the same data directory (i.e. this is a restart). Looked up straight from the registry by token,
  *     with **no re-probe of the upstream**: a token that already adopted a real identity (or was already
  *     fabricated) keeps that identity forever, it is not re-checked on every restart.
  *  3. Genuinely unseen (this token is in neither map): the real-platform probe runs exactly once
- *     (`fetchRealIdentity`) - success adopts that account's real `id`/`username`/proxy password as the
+ *     (`fetchRealIdentity`). Success adopts that account's real `id`/`username`/proxy password as the
  *     new user's actual identity; failure fabricates `local-user-{n}` / `0000000000000000{n}` and logs
  *     one concise line. Either way the new record is written to `__USERS__` before being cached.
  *
- * Case 3's lookup-then-create is serialised per token (`tokenMutex`) so two concurrent first-requests
+ * Case 3's lookup-then-create is serialized per token (`tokenMutex`) so two concurrent first-requests
  * for the same new token can only ever produce one user; different tokens never block each other.
  */
 export async function getOrCreateUserForToken(token: string): Promise<UserRecord> {
@@ -147,7 +147,7 @@ export async function getOrCreateUserForToken(token: string): Promise<UserRecord
 /**
  * Rewrites the stored records that still hold credentials in plain text, users' tokens and proxy passwords
  * and Actors' secret passphrases, so none are left after the first start. Returns how many users have
- * credentials that no longer open (their key file was deleted) - their next request with a token recovers them.
+ * credentials that no longer open (their key file was deleted). Their next request with a token recovers them.
  */
 export async function sealStoredCredentials(): Promise<{ unreadableUsers: number }> {
 	const { users, actors } = getRegistries();
@@ -171,11 +171,11 @@ export async function getUserById(userId: string): Promise<UserRecord | null> {
 }
 
 /**
- * The proxy password the runtime should hand out - to `/users/me`'s DTO (`api/routes/users.ts`) and to
- * every Actor run container's `APIFY_PROXY_PASSWORD` (`services/runs.ts: buildEnv()`) alike - so both
+ * The proxy password the runtime should hand out, to `/users/me`'s DTO (`api/routes/users.ts`) and to
+ * every Actor run container's `APIFY_PROXY_PASSWORD` (`services/runs.ts: buildEnv()`) alike, so both
  * call sites share one precedence: the runtime's own `APIFY_PROXY_PASSWORD` (explicit operator config)
  * always wins when set; otherwise the password harvested for `user` at creation time, if any; otherwise
- * `undefined`. Never a placeholder - callers must omit the field/env var entirely rather than invent a
+ * `undefined`. Never a placeholder: callers must omit the field/env var entirely rather than invent a
  * value, exactly like `APIFY_PROXY_PASSWORD` already does for run containers (`actor-driver.md`).
  * An empty string while the console's "Use Apify Proxy" setting is off (`services/apify-proxy.ts`):
  * run containers then get it explicitly empty, and `/users/me` omits `proxy` as for no password at all.

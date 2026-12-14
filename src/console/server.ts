@@ -4,16 +4,16 @@
  * through the same service layer as the API handlers, so ownership filtering (over on the API side) is
  * shared rather than reimplemented.
  *
- * The console itself has no login of its own - it is unauthenticated, and every route is a read except
- * six mutations (`console.md`): the pricing, dev-folder, debug-mode and browser-view forms on the Actor
+ * The console itself has no login of its own. It is unauthenticated, and every route is a read except
+ * six mutations (`console.md`): the pricing, dev-folder, debug-mode, and browser-view forms on the Actor
  * detail view, the Migrate button on the run detail view, and the `/settings` form below. With multiple users
  * it does not scope reads to any one of them: every list/detail route below reads through the
- * `listAll*`/`get*ById` cross-user service functions (see e.g. `services/actors.ts: listAllActors`),
+ * `listAll*`/`get*ById` cross-user service functions (see, e.g. `services/actors.ts: listAllActors`),
  * never the API's own per-user `listOwned*`/`getOwned*`, and every list row and detail view shows the
  * object's owner by username, or its Actor as `username~actorname` (`console.md`). The
- * dev-folder form, the debug-mode form, and the Migrate button all write cross-user the same way - a
+ * dev-folder form, the debug-mode form, and the Migrate button all write cross-user the same way: a
  * deliberate deviation from the API's own strictly-owner-scoped writes, not an accident; the `/settings`
- * form is runtime-global by nature (`api.md`'s "Upstream fallback" section), so ownership doesn't apply
+ * form is runtime-global by nature (`api.md`'s "Upstream fallback" section), so ownership does not apply
  * to it at all.
  */
 import { createRequire } from 'node:module';
@@ -97,20 +97,20 @@ function dockerContextCell(context: LocalSourceContext): string {
 }
 
 /** Whether `req` carries positive evidence of being a cross-site form submission, for any of the
- * console's four mutating `POST` routes. The console is deliberately unauthenticated - anyone who can
- * reach it can already flip a toggle, register a dev folder, or migrate a run (`console.md`) - but all
+ * console's four mutating `POST` routes. The console is deliberately unauthenticated: anyone who can
+ * reach it can already flip a toggle, register a dev folder, or migrate a run (`console.md`). But all
  * four routes are unauthenticated, state-changing form `POST`s reachable from any origin, and a
- * cross-site page silently driving any one of them is a wider threat model than "reachable": that's true
+ * cross-site page silently driving any one of them is a wider threat model than "reachable": that is true
  * of each route on its own, and one of them (`/settings`) also enables credential egress once fallback is
  * switched on, which raises the stakes further. Every modern browser sends `Sec-Fetch-Site` on a form
- * submission (a same-origin one - the only way a human actually uses any of these forms - is always
+ * submission (a same-origin one, the only way a human actually uses any of these forms, is always
  * `same-origin` or `none`); a request without the header at all (an older browser, or a non-browser
  * caller like `curl`, which `console.md`'s unauthenticated-by-design model already has to tolerate)
- * reports `false` here - only a header that positively says otherwise blocks the request. This closes off
+ * reports `false` here: only a header that positively says otherwise blocks the request. This closes off
  * the specific cross-site-form vector without adding authentication or changing any route's documented
- * behaviour for a legitimate same-origin submission. Written as a plain predicate (checked at the top of
+ * behavior for a legitimate same-origin submission. Written as a plain predicate (checked at the top of
  * each handler) rather than an Express middleware, so it needs no generic parameter shared across the
- * handler chain - `req.params` keeps the type each route's own path literal already gives it. */
+ * handler chain: `req.params` keeps the type each route's own path literal already gives it. */
 function isCrossSiteWrite(req: Request): boolean {
 	const site = req.header('sec-fetch-site');
 	return site !== undefined && site !== 'same-origin' && site !== 'none';
@@ -124,7 +124,7 @@ export interface ConsoleServerDeps {
 const NOVNC_ROOT = dirname(dirname(createRequire(import.meta.url).resolve('@novnc/novnc')));
 
 /** The dev-folder registration form, rendered on the Actor detail view (`console.md`'s "Local dev-folder
- * registration form" section). Deliberately shows only the registered folder, never a build's working directory or a "mount will apply" claim - whether a mount actually
+ * registration form" section). Deliberately shows only the registered folder, never a build's working directory or a "mount will apply" claim: whether a mount actually
  * applies depends on which build a given run resolves, which this Actor-level view has no way to know in
  * advance (`services/dev-folder.ts: devFolderStatus`'s doc comment). `errorMessage` is threaded through
  * from the POST handler's redirect query param below, since a redirect itself carries no state of its
@@ -196,7 +196,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		res.type('text/css').send(CONSOLE_CSS);
 	});
 	// The Actor detail view's four forms (pricing, dev folder, debug mode, browser view), the run detail
-	// view's Migrate button, and the `/settings` form below are the console's only six writes - every other
+	// view's Migrate button, and the `/settings` form below are the console's only six writes: every other
 	// route is a plain `GET` (`console.md`'s "Every route is a read except..." list).
 	app.use(express.urlencoded({ extended: false }));
 
@@ -406,7 +406,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		);
 	}
 
-	/** The Actor, task or run a webhook fires for, linked to its page. */
+	/** The Actor, task, or run a webhook fires for, linked to its page. */
 	async function conditionCell(names: ReturnType<typeof createNameResolver>, condition: WebhookCondition) {
 		if ('actorId' in condition) return names.actorLink(condition.actorId);
 		if ('actorTaskId' in condition) return names.taskLink(condition.actorTaskId);
@@ -729,10 +729,10 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		res.redirect(`/actors/${encodeURIComponent(actor.id)}`);
 	});
 
-	/** One of the console's six mutations - funnels through the same `setDevFolder` the API endpoint uses,
+	/** One of the console's six mutations: funnels through the same `setDevFolder` the API endpoint uses,
 	 * resolving the Actor cross-user by the id already in the page URL (no token) rather than through
 	 * `resolveOwnedActor`. A failure redirects back with `describeDevFolderFailure`'s message in a query
-	 * param, so it's surfaced inline rather than swallowed by the redirect. */
+	 * param, so it is surfaced inline rather than swallowed by the redirect. */
 	app.post('/actors/:id/dev-folder', async (req, res) => {
 		if (isCrossSiteWrite(req)) {
 			res.status(403).send('Cross-site form submissions are not allowed.');
@@ -744,7 +744,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 			return;
 		}
 		const body = req.body as Record<string, unknown> | undefined;
-		// Not trimmed here - `setDevFolder` itself distinguishes an explicit clear (the literal empty
+		// Not trimmed here: `setDevFolder` itself distinguishes an explicit clear (the literal empty
 		// string) from a whitespace-only submission (rejected, not treated as a clear); trimming here
 		// first would collapse that distinction before it ever reaches the service.
 		const submitted = typeof body?.localDevFolder === 'string' ? body.localDevFolder : '';
@@ -758,7 +758,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		res.redirect(`/actors/${encodeURIComponent(actor.id)}`);
 	});
 
-	/** One of the console's six mutations - funnels through the same `setDebugMode` the API endpoint
+	/** One of the console's six mutations: funnels through the same `setDebugMode` the API endpoint
 	 * uses, resolving the Actor cross-user by the id already in the page URL, like the dev-folder form
 	 * above. A failure redirects back with the classified message in a query param. */
 	app.post('/actors/:id/debug', async (req, res) => {
@@ -797,7 +797,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 	// equivalent pages at flat paths, so redirect each printed shape there instead of 404ing. (The
 	// `/actors/:actorId#/builds/:buildNumber` shape some CLI commands print needs no redirect: the `#`
 	// fragment never reaches the server, so that request already lands on `/actors/:actorId` above.)
-	// These patterns never shadow `/actors/:id` above - Express/path-to-regexp segments don't span `/`,
+	// These patterns never shadow `/actors/:id` above: Express/path-to-regexp segments do not span `/`,
 	// so a two-segment pattern like `:actorId/runs/:runId` only ever matches a three-segment path.
 
 	app.get('/actors/:actorId/runs/:runId', (req, res) => {
@@ -805,10 +805,10 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 	});
 
 	app.get('/actors/:actorId/builds/:buildNumber', async (req, res) => {
-		// Unlike the run/dataset/KV-store redirects above and below, this one can't be a plain path
+		// Unlike the run/dataset/KV-store redirects above and below, this one cannot be a plain path
 		// rewrite: the real Console's build URL carries the human-readable `buildNumber` (e.g. `0.0.1`),
 		// but this console's own `/builds/:id` route keys off the build's internal id. Resolve it
-		// cross-user (`listAllBuilds`, scoped to the actor in the URL) before redirecting.
+		// cross-user (`listAllBuilds`, scoped to the Actor in the URL) before redirecting.
 		const builds = await listAllBuilds(req.params.actorId);
 		const build = builds.find((b) => b.buildNumber === req.params.buildNumber);
 		if (!build) {
@@ -893,7 +893,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		}
 		const log = await getFullLog(run.id);
 		const migrateError = typeof req.query.migrateError === 'string' ? req.query.migrateError : undefined;
-		// migrateError renders regardless of status - a raced press usually means the run just ended.
+		// migrateError renders regardless of status: a raced press usually means the run just ended.
 		const migrateErrorHtml = migrateError
 			? `<p class="error"><strong>Error:</strong> ${escapeHtml(migrateError)}</p>`
 			: '';
@@ -1005,7 +1005,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		);
 	});
 
-	/** One of the console's six writes (`console.md`) - the same `migrateRun` as the API endpoint, cross-user
+	/** One of the console's six writes (`console.md`): the same `migrateRun` as the API endpoint, cross-user
 	 * like the dev-folder form. */
 	app.post('/runs/:id/migrate', async (req, res) => {
 		if (isCrossSiteWrite(req)) {
@@ -1028,8 +1028,8 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 
 	app.get('/logs', async (_req, res) => {
 		const [builds, runs] = await Promise.all([listAllBuilds(), listAllRuns()]);
-		// Builds and runs share this one list, so they're merged before sorting rather than each sorted on
-		// its own and concatenated - otherwise every build would still render before every run (or vice
+		// Builds and runs share this one list, so they are merged before sorting rather than each sorted on
+		// its own and concatenated: otherwise every build would still render before every run (or vice
 		// versa) regardless of which is actually newer.
 		const entries = newestFirst([
 			...builds.map((b) => ({
@@ -1055,9 +1055,9 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 	});
 
 	app.get('/logs/:id', async (req, res) => {
-		// A log id is always either a build id or a run id - resolve existence through whichever one
+		// A log id is always either a build id or a run id: resolve existence through whichever one
 		// owns it (same 404-before-render pattern as the `/builds/:id` and `/runs/:id` routes above, just
-		// cross-user rather than ownership-scoped), so this route doesn't skip the existence check its
+		// cross-user rather than ownership-scoped), so this route does not skip the existence check its
 		// siblings both enforce.
 		const owned = (await getBuildById(req.params.id)) ?? (await getRunById(req.params.id));
 		if (!owned) {
@@ -1160,7 +1160,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 		const info = await queue.getInfo();
 		// Deliberately `listRequests`, not `getHead`/`peekHead`: the console is documented as view-only
 		// (`console.md`), and `peekHead` calls `fetchNextRequest()` under the hood, which marks requests
-		// in-progress in Crawlee - simply *viewing* this page would otherwise mutate the queue's state.
+		// in-progress in Crawlee: simply *viewing* this page would otherwise mutate the queue's state.
 		// `listRequests` only reads the id index this process has already seen plus a `getRequest` lookup
 		// per id, neither of which touches in-progress state (same best-effort contract as `GET /requests`).
 		const seen = await listRequests(record.id, { limit: 20 });
@@ -1182,10 +1182,10 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 	});
 
 	// --- Settings: the shared upstream-fallback toggle state (`services/api-fallback.ts`), read/written
-	// through the same module the API's `GET`/`POST /actor-runtime/api-fallback` route uses - never
+	// through the same module the API's `GET`/`POST /actor-runtime/api-fallback` route uses, never
 	// through the API port itself (the dev-folder form's precedent). This is one of the console's four
 	// mutations, alongside the dev-folder form, the debug-mode form, and the run detail view's Migrate
-	// button - `console.md`'s "every route is a read except..." names all four.
+	// button. `console.md`'s "every route is a read except..." names all four.
 
 	app.get('/settings', async (_req, res) => {
 		const state = getApiFallbackState();
@@ -1205,7 +1205,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 	});
 
 	/** Always submits both checkboxes' current state, per the form's own contract
-	 * (`templates.ts: settingsForm`'s doc comment) - an unchecked box is simply absent from the
+	 * (`templates.ts: settingsForm`'s doc comment): an unchecked box is absent from the
 	 * urlencoded body, read as `false` here, never as "leave this field unchanged". Funnels into the
 	 * same `setApiFallbackState` the API route calls, so the two surfaces can never observe or produce
 	 * different toggle states for the same request. */

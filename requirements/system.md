@@ -1,37 +1,37 @@
 # Environment
 
 - Supported operating systems:
-    - Linux - officially supported and verified for the POC (tested)
-    - MacOS - best-effort (adhoc manual tests)
-    - Windows - best-effort (not tested in POC)
-- The system is encapsulated in a dedicated docker image.
+    - Linux: officially supported and verified for the POC (tested)
+    - macOS: best-effort (ad hoc manual tests)
+    - Windows: best-effort (not tested in POC)
+- The system is encapsulated in a dedicated Docker image.
 
 # Components
 
-- The system exposes API that is compliant with the requirements in `api.md`
-- The system has very simple frontend that is compliant with the requirements in `console.md`
-- The system is using permanent and ephemeral storage based on requirements in `storage.md`
-- The system can build and run actors according to the requirements in `actor-driver.md`
-- The system is controlled through Apify cli based on the requirements in `cli.md`
+- The system exposes an API that is compliant with the requirements in `api.md`.
+- The system has a very simple frontend that is compliant with the requirements in `console.md`.
+- The system is using permanent and ephemeral storage based on requirements in `storage.md`.
+- The system can build and run Actors according to the requirements in `actor-driver.md`.
+- The system is controlled through the Apify CLI based on the requirements in `cli.md`.
 
 # User interface
 
-- The system is isolated environment that is started by running the docker container.
-- The system user interface is accessible on localhost with specific ports for console frontend and API.
-- The user interacts with the system through the Apify cli.
+- The system is an isolated environment that is started by running the Docker container.
+- The system user interface is accessible on localhost with specific ports for the console frontend and the API.
+- The user interacts with the system through the Apify CLI.
 - On startup the container prints a banner naming the API port and the console port,
-  plus a warning if the host's Docker socket could not be reached - builds and runs then fail fast
-  with a clear status message, while every other endpoint (storages, actor/build/run records,
+  plus a warning if the host's Docker socket could not be reached: builds and runs then fail fast
+  with a clear status message, while every other endpoint (storages, Actor/build/run records,
   console) still works.
 - The API port (default 3333) and console port (default 3000) are set by `ACTOR_RUNTIME_API_PORT` and
   `ACTOR_RUNTIME_CONSOLE_PORT`, published under the same numbers on the host. Every URL the runtime shows
   uses them.
-- The API port also serves the per-run events websocket, standby Actors and run web servers (`api.md`); no
+- The API port also serves the per-run events WebSocket, standby Actors, and run web servers (`api.md`); no
   additional port is published for any of them.
 - **Debug mode is the one exception to "no other Actor container port is ever published"**
   (`actor-driver.md`'s "Debug mode" section): when debug mode is on for an Actor, that Actor's runs get a
-  port published on the host, bound to `127.0.0.1` (`5678` Python / `9229` Node by default, per-Actor
-  overridable) - the runtime's own two ports above are unaffected, and no port is published for an Actor
+  port published on the host, bound to `127.0.0.1` (`5678` Python / `9229` Node.js by default, per-Actor
+  overridable). The runtime's own two ports above are unaffected, and no port is published for an Actor
   that never turned debug mode on.
 - Browser view (`actor-driver.md`) publishes no port on the host; the view is served on the console's port.
 - Required `docker run` flags: mount the host's Docker-Engine-API socket read-write
@@ -50,7 +50,7 @@
       actor-runtime
     ```
 
-- **Credentials are never stored in plain text.** Tokens, proxy passwords and the keys to Actors'
+- **Credentials are never stored in plain text.** Tokens, proxy passwords, and the keys to Actors'
   secret env vars and secret input in the data directory can be read only with a key file the runtime
   creates there, readable by the runtime's own user and root alone. A data directory written before this
   is rewritten on start.
@@ -73,26 +73,26 @@
 
 # Scope
 
-- The system is a development tool for developing actors.
-- The system is not a production system for hosting actors.
+- The system is a development tool for developing Actors.
+- The system is not a production system for hosting Actors.
 - The user-facing platform behavior the system does not support or emulate is listed in `unsupported.md`.
 
 # Scale
 
 The intended scale of the system is:
 
-- less than 10 built actors
-- less than 5 running actors at the same time
-- less than 100 actor runs
-- less than 100 datasets
-- less than 100 key value stores
-- less than 100 request queues
-- less than 5 users
+- Less than 10 built Actors
+- Less than 5 running Actors at the same time
+- Less than 100 Actor runs
+- Less than 100 datasets
+- Less than 100 key-value stores
+- Less than 100 request queues
+- Less than 5 users
 
 The intended scale is not enforced, but the system operating above the intended scale can experience performance or functional issues.
 
-The "less than 5 running actors at the same time" budget also bounds the per-run resource measurement and the open events websocket connections - each running Actor adds at most one of each.
+The "less than 5 running Actors at the same time" budget also bounds the per-run resource measurement and the open events WebSocket connections: each running Actor adds at most one of each.
 
 # Tests
 
-The system is tested according to the requirements in `test.md`
+The system is tested according to the requirements in `test.md`.

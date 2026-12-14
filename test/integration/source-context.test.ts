@@ -1,7 +1,7 @@
 /**
  * Monorepo Actors (`actor-driver.md`'s "Monorepo Actors"): `PUT /actor-runtime/source-context/...` and the
- * build it feeds. The driver is stubbed, so what is checked is the build context handed to Docker - the
- * Dockerfile path, the files, the build argument - not a real image.
+ * build it feeds. The driver is stubbed, so what is checked is the build context handed to Docker (the
+ * Dockerfile path, the files, the build argument), not a real image.
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import axios from 'axios';
@@ -283,7 +283,7 @@ describe('monorepo source context', () => {
 
 	it('builds from a context narrower than the pushed files: schema from anywhere in them, Dockerfile only from the context', async () => {
 		const actorId = await createActor();
-		// The context is `actors/`, but the input schema stays in `shared/` - inside the clone, which is enough.
+		// The context is `actors/`, but the input schema stays in `shared/`, inside the clone, which is enough.
 		const narrow = (dockerfile: string) =>
 			MONOREPO_FILES.map((file) =>
 				file.name === `${ACTOR_PATH}/.actor/actor.json`

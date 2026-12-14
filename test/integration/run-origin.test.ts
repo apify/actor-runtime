@@ -60,7 +60,7 @@ describe('run origin (X-Apify-Request-Origin)', () => {
 		return run;
 	}
 
-	it('takes the origin from the header, for Actor, run-sync and task runs alike', async () => {
+	it('takes the origin from the header, for Actor, run-sync, and task runs alike', async () => {
 		const cli = await startRun(`actors/${actorId}/runs`, 'CLI');
 		expect(cli.meta).toEqual({ origin: 'CLI' });
 		expect(capturedEnv()!.APIFY_META_ORIGIN).toBe('CLI');

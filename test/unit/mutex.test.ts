@@ -9,7 +9,7 @@ function tick(ms = 0): Promise<void> {
 }
 
 describe('KeyedMutex', () => {
-	it('serialises interleaved async writers to the same key: no overlap, FIFO order', async () => {
+	it('serializes interleaved async writers to the same key: no overlap, FIFO order', async () => {
 		const mutex = new KeyedMutex();
 		const log: string[] = [];
 		let inFlight = 0;
@@ -35,7 +35,7 @@ describe('KeyedMutex', () => {
 		expect(log).toEqual(['A-start', 'A-end', 'B-start', 'B-end', 'C-start', 'C-end']);
 	});
 
-	it('keeps serialising later callers even after an earlier one throws', async () => {
+	it('keeps serializing later callers even after an earlier one throws', async () => {
 		const mutex = new KeyedMutex();
 		const order: string[] = [];
 
@@ -56,7 +56,7 @@ describe('KeyedMutex', () => {
 		expect(order).toEqual(['first', 'second']);
 	});
 
-	it('does not serialise writers on different keys', async () => {
+	it('does not serialize writers on different keys', async () => {
 		const mutex = new KeyedMutex();
 		let inFlightTotal = 0;
 		let maxConcurrent = 0;

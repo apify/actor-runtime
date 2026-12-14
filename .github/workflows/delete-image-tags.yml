@@ -40,7 +40,7 @@ jobs:
             # Same credentials, same failure mode as `build-image.yml`: fail up front with the fix named,
             # rather than after a successful login-less API call returns an unhelpful 401. They are the
             # Apify service account's, synced into this repository's Actions secrets by the org's secret
-            # manager - a missing value is fixed there, not by adding a secret here by hand. The token
+            # manager. A missing value is fixed there, not by adding a secret here by hand. The token
             # needs delete permission on the repository; a read/write-only PAT gets 403 per tag.
             - name: Check Docker Hub credentials are configured
               env:
@@ -54,7 +54,7 @@ jobs:
                     exit 1
                   fi
 
-            # One step: the JWT, the repository's current tag list, the patterns and the protected list
+            # One step: the JWT, the repository's current tag list, the patterns, and the protected list
             # are all inputs to the same decision, and splitting them would mean passing the token
             # between steps.
             - name: Resolve and delete tags
@@ -68,11 +68,11 @@ jobs:
 
                   api=https://hub.docker.com/v2
 
-                  # The one repository this workflow may touch. Hardcoded on purpose - see the note at
+                  # The one repository this workflow may touch. Hardcoded on purpose. See the note at
                   # the top of the file.
                   IMAGE=apify/actor-runtime
 
-                  # Tags this workflow refuses to delete, matched exactly - a glob that happens to cover
+                  # Tags this workflow refuses to delete, matched exactly: a glob that happens to cover
                   # one of them (`*`, `m*`) skips it rather than failing the run.
                   protected=(latest master main)
 

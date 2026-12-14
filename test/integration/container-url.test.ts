@@ -27,7 +27,7 @@ interface FakeContainer {
 
 interface ServerDriver extends Driver {
 	containers: FakeContainer[];
-	/** `false`: the started "container" never listens - an Actor with no web server. */
+	/** `false`: the started "container" never listens, an Actor with no web server. */
 	listens: boolean;
 }
 
@@ -236,7 +236,7 @@ describe('run web server (containerUrl)', () => {
 		expect((listed.items[0] as unknown as RunWithContainerUrl).containerUrl).toBe(run.containerUrl);
 	});
 
-	it("forwards method, path, query, headers, body and websockets to the run's server, unauthenticated", async () => {
+	it("forwards method, path, query, headers, body, and websockets to the run's server, unauthenticated", async () => {
 		driver = serverDriver();
 		server = await startTestServer(driver);
 		const { run } = await startedRun();

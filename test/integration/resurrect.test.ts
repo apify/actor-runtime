@@ -87,7 +87,7 @@ describe('run resurrection', () => {
 		await server.close();
 	});
 
-	it('resurrects a SUCCEEDED run as the same run: same id, storages and env, cleared finish, resurrectCount 1, full timeout again, log continued - and it finishes again normally', async () => {
+	it('resurrects a SUCCEEDED run as the same run: same id, storages, and env, cleared finish, resurrectCount 1, full timeout again, log continued, and it finishes again normally', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { runId } = await startFinishedRun(server, driver, 'resurrect-flow-actor');
@@ -170,7 +170,7 @@ describe('run resurrection', () => {
 		await waitForRunStatus(runId, 'SUCCEEDED');
 	});
 
-	it('an unfinished run is 400 invalid-input naming its status; unknown, foreign and unauthenticated calls are 404/401', async () => {
+	it('an unfinished run is 400 invalid-input naming its status; unknown, foreign, and unauthenticated calls are 404/401', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const actor = await seedActor(server, 'resurrect-running-actor');
@@ -197,7 +197,7 @@ describe('run resurrection', () => {
 		await waitForRunStatus(started.id, 'SUCCEEDED');
 	});
 
-	it('build, memory and timeout can be changed for the new incarnation; an unknown build tag and invalid figures are rejected before anything starts', async () => {
+	it('build, memory, and timeout can be changed for the new incarnation; an unknown build tag and invalid figures are rejected before anything starts', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const { actor, runId } = await startFinishedRun(server, driver, 'resurrect-options-actor');

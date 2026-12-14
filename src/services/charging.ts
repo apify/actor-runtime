@@ -1,6 +1,6 @@
 /**
  * Pay-per-event charging for a run (`actor-driver.md`'s "Pay-per-event pricing"). The cap is enforced
- * inline after each charge, where the platform uses an accounting daemon - there is no daemon here, and
+ * inline after each charge, where the platform uses an accounting daemon: there is no daemon here, and
  * a local run is short enough that a delayed abort would come after it had already finished.
  *
  * Only the counts are persisted. The idempotency keys and the default-dataset index are in-memory: both
@@ -107,7 +107,7 @@ export function unregisterDefaultDatasetForCharging(run: Pick<RunRecord, 'defaul
 }
 
 /**
- * Called by the dataset routes after every push, since the Actor never charges this event itself - both
+ * Called by the dataset routes after every push, since the Actor never charges this event itself: both
  * SDKs leave `apify-` events to the platform and only count them locally.
  */
 export async function recordDefaultDatasetItems(driver: Driver, datasetId: string, itemCount: number): Promise<void> {
@@ -155,7 +155,7 @@ export async function enforceCostLimit(driver: Driver, run: RunRecord): Promise<
 
 /**
  * What the run was pre-charged for starting, or `undefined` when nothing was. The platform charges this
- * silently, and its count follows the run's memory rather than anything the Actor does - so a developer
+ * silently, and its count follows the run's memory rather than anything the Actor does, so a developer
  * who raises the memory sees the bill rise with no line in the log to explain it.
  */
 export function actorStartChargeMessage(run: RunRecord): string | undefined {

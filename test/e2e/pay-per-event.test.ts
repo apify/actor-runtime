@@ -39,7 +39,7 @@ const IMAGE_TAG = 'actor-runtime:e2e-pay-per-event';
 const SAMPLE_BASE_IMAGE = 'apify/actor-node:24';
 const PYTHON_SAMPLE_BASE_IMAGE = 'apify/actor-python:3.13';
 
-/** The events both samples charge - one per page, one when the crawl is over. */
+/** The events both samples charge: one per page, one when the crawl is over. */
 const PAGE_EVENT = 'page-scraped';
 const FINISHED_EVENT = 'crawl-finished';
 const PAGE_PRICE_USD = 0.01;

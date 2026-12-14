@@ -112,7 +112,7 @@ describe('restart on error', () => {
 		);
 	});
 
-	it('restarts older than a minute do not count towards the limit', async () => {
+	it('restarts older than a minute do not count toward the limit', async () => {
 		const driver = restartTrackingDriver();
 		server = await startTestServer(driver);
 		const actor = await seedActorWithBuild(server, 'restart-window-actor');

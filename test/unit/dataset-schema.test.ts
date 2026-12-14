@@ -74,7 +74,7 @@ describe('resolveDatasetSchemas', () => {
 		).toContain('"storages.datasets.products"');
 	});
 
-	it('fails on a missing, escaping, unparseable or invalid schema file', () => {
+	it('fails on a missing, escaping, unparseable, or invalid schema file', () => {
 		expect(expectFailure(resolveDatasetSchemas([actorJson({ dataset: './missing.json' })])).message).toBe(
 			'Schema property "storages.dataset": File ".actor/missing.json" does not exist!',
 		);

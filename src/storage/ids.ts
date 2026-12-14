@@ -3,7 +3,7 @@
  *
  * Real Apify ids are 17 characters drawn from an alphanumeric alphabet. We only need ids that are
  * unique within this single-process runtime, so `crypto.randomBytes` mapped onto the same alphabet
- * is enough - it also keeps every id URL-safe and free of characters that would need escaping.
+ * is enough. It also keeps every id URL-safe and free of characters that would need escaping.
  */
 import { randomBytes } from 'node:crypto';
 

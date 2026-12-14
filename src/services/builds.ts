@@ -62,7 +62,7 @@ export async function getBuildById(id: string): Promise<BuildRecord | null> {
 export type TaggedBuildLookup =
 	{ found: false; reason: 'no-such-tag' | 'build-deleted' } | { found: true; build: BuildRecord };
 
-/** Resolves `tag` on `actor` to its `BuildRecord` - the exact lookup `POST /actors/:actorId/runs`
+/** Resolves `tag` on `actor` to its `BuildRecord`: the exact lookup `POST /actors/:actorId/runs`
  * performs, and the one `services/dev-folder.ts`'s registration probe reuses to find an image to check
  * against. No fallback to any other tag. */
 export async function resolveTaggedBuild(actor: ActorRecord, tag: string): Promise<TaggedBuildLookup> {
@@ -73,7 +73,7 @@ export async function resolveTaggedBuild(actor: ActorRecord, tag: string): Promi
 	return { found: true, build };
 }
 
-/** Mirrors `deleteActor` (`services/actors.ts`) - the route layer resolves+authorizes the record (via
+/** Mirrors `deleteActor` (`services/actors.ts`): the route layer resolves+authorizes the record (via
  * `getOwnedBuild`) and passes only its id down, same split as every other service-layer mutation. */
 export async function deleteBuild(id: string): Promise<void> {
 	await getRegistries().builds.delete(id);
@@ -81,7 +81,7 @@ export async function deleteBuild(id: string): Promise<void> {
 
 /** Build numbers count from 1, never 0: the real platform's build-number pattern
  * (`^([0-9]|[1-9][0-9])\.([0-9]|[1-9][0-9])(\.[1-9][0-9]{0,4})$`, matched exactly by `apify-client`'s
- * `Build`/`Run` pydantic models) requires the third component to be 1-99999 with no leading zero - a
+ * `Build`/`Run` pydantic models) requires the third component to be 1-99999 with no leading zero. A
  * `.0` build number is not just unconventional, it fails validation for any client that enforces this
  * pattern (confirmed against the real `apify-client` Python package: `RunResponse.model_validate` rejects
  * `buildNumber: '0.0.0'`). */
@@ -94,7 +94,7 @@ async function nextBuildNumber(actorId: string, versionNumber: string): Promise<
 /**
  * The build's Dockerfile with every short `FROM` image name qualified to Docker Hub
  * (`services/dockerfile-image-refs.ts`), each rewrite stated in the build log. Only this build's copy
- * of the file changes - the pushed source is never modified. The other files pass through untouched.
+ * of the file changes: the pushed source is never modified. The other files pass through untouched.
  */
 function qualifyDockerfileImages(
 	sourceFiles: SourceFile[],
@@ -140,9 +140,9 @@ export async function startBuild(
 
 	void runBuildInBackground(driver, actor, version, record, options).catch(async (error: unknown) => {
 		// Every *expected* failure mode inside `runBuildInBackground` is already caught internally and
-		// mapped to a terminal status - this is only reached by a genuinely unexpected exception (e.g. a
+		// mapped to a terminal status. This is only reached by a genuinely unexpected exception (e.g. a
 		// registry/storage failure from the pre-start re-check or `updateActor`). Without a best-effort
-		// terminal write here the record would stay stuck non-terminal forever - `waitForBuildFinish`
+		// terminal write here the record would stay stuck non-terminal forever: `waitForBuildFinish`
 		// would block until its timeout and every future abort/status check would just see a permanently
 		// "running" build.
 		console.error(`build ${record.id}: unexpected error escaped runBuildInBackground`, error);
@@ -174,7 +174,7 @@ async function failBuild(buildId: string, logMessage: string, statusMessage = lo
 
 /**
  * Exported only for direct testing of the guarded transitions/pre-start abort window (see
- * `test/integration/job-lifecycle.test.ts`) - not part of the service's public surface for callers
+ * `test/integration/job-lifecycle.test.ts`), not part of the service's public surface for callers
  * outside this module, which should only ever go through `startBuild`.
  */
 export async function runBuildInBackground(
@@ -188,16 +188,16 @@ export async function runBuildInBackground(
 
 	const afterStart = await transitionJobStatus(builds, record.id, 'RUNNING');
 	if (!afterStart || afterStart.status !== 'RUNNING') {
-		// An abort issued during the READY window already moved (or is moving) the record past RUNNING -
-		// finalise it as ABORTED without ever starting the build. `driver.abortBuild` is called
+		// An abort issued during the READY window already moved (or is moving) the record past RUNNING.
+		// Finalize it as ABORTED without ever starting the build. `driver.abortBuild` is called
 		// defensively even though no build can be in flight yet on this path (harmless no-op if so; a
 		// real cancellation if some future change ever lets a build start before this check runs).
 		// `afterStart.status` can legitimately be `ABORTED` here too, not just `ABORTING`: `job-status.ts`
 		// allows `READY -> ABORTED` directly (used by `reconcileOrphanedJobs`), and `abortBuild` can also
 		// complete its whole `ABORTING -> ABORTED` two-write sequence before this function's own `RUNNING`
-		// transition attempt above ever runs - there is no ordering guarantee between the two. In that
-		// case the record is already terminal and there is genuinely nothing left to finalise, so the bare
-		// `return` below is correct. If the record simply vanished, same thing.
+		// transition attempt above ever runs. There is no ordering guarantee between the two. In that
+		// case the record is already terminal and there is genuinely nothing left to finalize, so the bare
+		// `return` below is correct. If the record vanished, same thing.
 		if (afterStart?.status === 'ABORTING') {
 			await driver.abortBuild(record.id).catch(() => undefined);
 			await transitionJobStatus(builds, record.id, 'ABORTED', { finishedAt: new Date().toISOString() });
@@ -332,7 +332,7 @@ export async function runBuildInBackground(
 			(chunk) => appendLog(record.id, chunk),
 		);
 		// Re-read: `apify push` registers the folder right before starting the build, and the console can
-		// change it mid-build. No working directory means no mount - the run log explains that instead.
+		// change it mid-build. No working directory means no mount. The run log explains that instead.
 		const { localDevFolder, localDevFolderEnabled } = (await getRegistries().actors.get(actor.id)) ?? actor;
 		if (localDevFolderEnabled && localDevFolder && outcome.imageWorkingDirectory) {
 			appendRuntimeLog(record.id, registeredDevFolderBuildLine(localDevFolder, outcome.imageWorkingDirectory));
@@ -344,20 +344,20 @@ export async function runBuildInBackground(
 		await flushLog(record.id);
 		// Guarded: if an abort raced ahead and already moved the record to ABORTING/ABORTED, this write
 		// is refused (`RUNNING` is the only status `SUCCEEDED` is a legal next-state from) rather than
-		// clobbering the abort - see `job-status.ts`. `imageWorkingDirectory` lands on the *build* record
-		// itself here, not the Actor - build-specific, not Actor-specific (`actor-driver.md`; the human
+		// clobbering the abort. See `job-status.ts`. `imageWorkingDirectory` lands on the *build* record
+		// itself here, not the Actor: build-specific, not Actor-specific (`actor-driver.md`; the human
 		// directed this after a multi-tag Actor's most-recently-built, differently-tagged image could
 		// otherwise silently overwrite the value a same-run, different-tag mount was built from). Omitted
 		// entirely from the patch when the inspect produced nothing (`outcome.imageWorkingDirectory` is
 		// `undefined` on an inspect failure or an empty/`/` working directory) rather than written as
-		// `undefined` - `entities.ts`'s doc comment on the field: "never present on a non-SUCCEEDED build"
-		// stays true for the value too, there is simply nothing to record for this build.
+		// `undefined`. `entities.ts`'s doc comment on the field: "never present on a non-SUCCEEDED build"
+		// stays true for the value too, there is nothing to record for this build.
 		// The tag is recorded BEFORE the SUCCEEDED write lands: a client that polls the build to SUCCEEDED
 		// and immediately starts a run against the tag (apify-client's `build(..., { waitForFinish })`
-		// followed by `start()`) must never find the tag still missing - with the writes the other way
+		// followed by `start()`) must never find the tag still missing. With the writes the other way
 		// round that was a real, if narrow, window. The tag is still never left pointing at an aborted
 		// build: if the SUCCEEDED write below is refused because an abort won the race (`RUNNING` is the
-		// only status `SUCCEEDED` is a legal next-state from - see `job-status.ts`), the tag is put back to
+		// only status `SUCCEEDED` is a legal next-state from: see `job-status.ts`), the tag is put back to
 		// whatever it pointed at before, so `apify call`/`POST .../runs` against it keep working exactly as
 		// they did.
 		let previousTag: ActorRecord['taggedBuilds'][string] | undefined;
@@ -391,8 +391,8 @@ export async function runBuildInBackground(
 		await flushLog(record.id);
 		// Same guard: an aborted build's driver call also rejects (the destroyed HTTP request surfaces
 		// as an error here too), but by the time that rejection is caught, `abortBuild` below has almost
-		// certainly already moved the record to ABORTED - and even in the pathological ordering where it
-		// hasn't yet, the record is at worst ABORTING, from which only `ABORTED` is a legal next status,
+		// certainly already moved the record to ABORTED, and even in the pathological ordering where it
+		// has not yet, the record is at worst ABORTING, from which only `ABORTED` is a legal next status,
 		// so this write is refused either way and the abort always wins.
 		await transitionJobStatus(builds, record.id, status, {
 			finishedAt: new Date().toISOString(),
@@ -404,11 +404,11 @@ export async function runBuildInBackground(
 }
 
 /**
- * Interrupts the in-flight build for real (destroys its HTTP request to the Docker daemon - see
+ * Interrupts the in-flight build for real (destroys its HTTP request to the Docker daemon: see
  * `DockerDriver`'s class doc comment), then reports `ABORTED` back to the caller. The record is moved
  * to `ABORTING` *before* `driver.abortBuild` is even called, which is what makes the result race-proof:
- * from that point on, `runBuildInBackground`'s own eventual completion write - whatever status it
- * computes, whenever it lands - can never overwrite this call's outcome. It is either blocked outright
+ * from that point on, `runBuildInBackground`'s own eventual completion write (whatever status it
+ * computes, whenever it lands) can never overwrite this call's outcome. It is either blocked outright
  * (the record already terminal by the time it runs) or refused (an `ABORTING` record only accepts
  * `ABORTED` as its next status, per `job-status.ts`), regardless of which write actually reaches the
  * record first.

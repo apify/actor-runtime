@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 # Puts a container engine on the self-hosted macOS arm64 runner in `ci.yml` for the e2e suite, and takes
-# it away again - a VM per job, started from nothing and deleted at the end, so every job meets a fresh
+# it away again: a VM per job, started from nothing and deleted at the end, so every job meets a fresh
 # engine and leaves none behind.
 #
 # Docker: the runner has no Docker of its own (Docker Desktop is the commercial product; everything here
 # is the Apache-licensed engine and CLI), so each job brings the whole stack, user space, no sudo, no
-# Homebrew, nothing under /usr/local or /Applications - the pieces all pinned, downloaded straight from
-# their projects' releases and verified against the checksums those releases publish:
-#   - Lima - runs a Linux VM on Apple's Virtualization.framework (`vz`, macOS 13+), the way Docker
-#     Desktop, OrbStack and Podman's own machine do
+# Homebrew, nothing under /usr/local or /Applications. The pieces all pinned, downloaded straight from
+# their projects' releases, and verified against the checksums those releases publish:
+#   - Lima: runs a Linux VM on Apple's Virtualization.framework (`vz`, macOS 13+), the way Docker
+#     Desktop, OrbStack, and Podman's own machine do
 #   - the static Docker CLI (download.docker.com), the buildx CLI plugin (the runtime's Dockerfile
 #     needs BuildKit: `FROM --platform=$BUILDPLATFORM`, and Docker CLI >= 23 only builds with BuildKit
 #     through this plugin), and Colima, which provisions the Docker daemon in the Lima VM
 #
-# Podman: installed on the runner permanently, by hand, from podman.io's installer package - the same
+# Podman: installed on the runner permanently, by hand, from podman.io's installer package, the same
 # install a developer has (Podman Desktop bundles that package; Homebrew builds the same pieces). It is
 # only the client and the VM tooling; no VM runs until a job makes one. Each job creates its own
 # `podman machine` (named `actor-runtime-e2e`, so nothing else of the runner user's is ever touched),
 # rootless (`podman-rootless`, the default a developer gets) or rootful (`podman-rootful`), on the
 # `applehv` provider (see `PODMAN_MACHINE_PROVIDER`), and removes it in `teardown`. That is the same
-# Fedora CoreOS image, Virtualization.framework VM, virtiofs home share and Rosetta a developer's
+# Fedora CoreOS image, Virtualization.framework VM, virtiofs home share, and Rosetta a developer's
 # machine is once they pick that provider, so what passes here passes on their Mac. The machine's
 # state lives where Podman keeps it (`~/.local/share/containers/podman/machine`, the connections in
 # `~/.config/containers`); `podman machine rm` takes all of it but the downloaded machine image, kept as
@@ -28,16 +28,16 @@
 # The Docker stack lives under one directory, `$E2E_ENGINE_DIR` (default `$HOME/.actor-runtime-e2e`):
 # the binaries, Colima's state (`COLIMA_HOME`, which also places Lima's `LIMA_HOME` under it), an
 # isolated `DOCKER_CONFIG` for the docker context and the plugin, and a `tmp` dir the job's `TMPDIR` is
-# pointed at (below) - used by both engines, as is the isolated `REGISTRY_AUTH_FILE` for Podman's
+# pointed at (below), used by both engines, as is the isolated `REGISTRY_AUTH_FILE` for Podman's
 # Docker Hub login. `teardown` deletes the VM and that directory, plus Lima's image download cache in
-# `~/Library/Caches`. The runner user's own `~/.docker`, `~/.colima` and `~/.lima` are never touched.
+# `~/Library/Caches`. The runner user's own `~/.docker`, `~/.colima`, and `~/.lima` are never touched.
 #
 # The directory is deliberately short and directly under `$HOME`, not under `$RUNNER_TEMP`: Lima puts
 # unix sockets in the instance dir (`<LIMA_HOME>/<instance>/ssh.sock.<16 digits>`), and macOS caps a
-# socket path at 104 characters - the runner's `_work/_temp/...` path pushed that to 112 and Lima
+# socket path at 104 characters. The runner's `_work/_temp/...` path pushed that to 112 and Lima
 # refused to start.
 #
-# Host directories inside the VM: `$HOME` is mounted, writable, at the same path (virtiofs) - Colima
+# Host directories inside the VM: `$HOME` is mounted, writable, at the same path (virtiofs). Colima
 # is told so (`--mount`), Podman's machine does it by default (`/Users`), the way Docker Desktop shares
 # `/Users`. The dev-folder e2e files need it: the runtime probes the registered folder through the
 # daemon's view of `/` and bind-mounts it into the Actor container, so the path must exist inside the
@@ -54,19 +54,19 @@
 # Rosetta, not the image's QEMU handler, is what serves amd64 binaries (`ROSETTA_IN_VM_SCRIPT`).
 #
 # Docker Hub: each job starts from an empty engine and pulls every base image again, and Docker Hub's
-# anonymous pull limit is per IP - a day of runs on one Mac exhausts it ("toomanyrequests"). With
+# anonymous pull limit is per IP. A day of runs on one Mac exhausts it ("toomanyrequests"). With
 # `DOCKERHUB_USERNAME` / `DOCKERHUB_TOKEN` in the environment (the workflow passes the same
 # secrets `release.yml` publishes with), both CLIs log in so pulls count against the account instead;
 # the credentials land in the isolated `DOCKER_CONFIG` / `REGISTRY_AUTH_FILE` under the engine dir,
 # never in the runner user's own config, and go with the teardown. Missing credentials only warn.
 #
-# The socket the runtime container gets: the suite mounts `hostEngineSocketPath()` into it - a path the
+# The socket the runtime container gets: the suite mounts `hostEngineSocketPath()` into it, a path the
 # engine resolves, so it must be the daemon's socket as seen inside the VM, where the container runs;
 # the host-side forwarded sockets would not work there, a bind mount of a macOS unix socket does not
 # cross into the VM. Docker: no `DOCKER_HOST`, and the suite falls back to `/var/run/docker.sock`,
 # which inside the VM IS the daemon's socket; the docker CLI reaches the daemon through the context
 # Colima activates (`--activate`, the default). Podman: `DOCKER_HOST` is set to what
-# `podman info --format '{{.Host.RemoteSocket.Path}}'` reports - the in-VM socket, rootful
+# `podman info --format '{{.Host.RemoteSocket.Path}}'` reports: the in-VM socket, rootful
 # (`/run/podman/podman.sock`) or rootless (`/run/user/<uid>/podman/podman.sock`), the very query
 # `apify runtime start` makes; the podman client reaches the VM through the machine's own connection
 # (`CONTAINER_CONNECTION`), which the suite never reads.
@@ -82,7 +82,7 @@ set -euo pipefail
 
 # The two entry points are `engine_install` / `engine_teardown`, not `install` / `teardown`: a bash
 # function named `install` shadows /usr/bin/install, so the `install -m 0755` copies below would call
-# the function itself - endless recursion, re-downloading on every round, until bash segfaults. The
+# the function itself. Endless recursion, re-downloading on every round, until bash segfaults. The
 # copies also say `command install` so that can never come back with a rename.
 DOCKER_VERSION=29.8.1
 BUILDX_VERSION=v0.37.1
@@ -102,7 +102,7 @@ PODMAN_MACHINE=actor-runtime-e2e
 # Its VM provider. Podman 6 made `libkrun` the default on Macs, and only `applehv` (Apple's
 # Virtualization.framework, Podman 5's default) can run amd64 binaries under Rosetta: a libkrun
 # machine runs them under the image's QEMU user-mode emulation, under which Chrome crashes, so the
-# Playwright sample Actors - and the browser view - cannot work there. `applehv` is therefore what
+# Playwright sample Actors, and the browser view, cannot work there. `applehv` is therefore what
 # this leg tests, and what a developer on Podman 6 has to pick (`podman machine init --provider
 # applehv`) to run such Actors at all. The README says so.
 PODMAN_MACHINE_PROVIDER=${PODMAN_MACHINE_PROVIDER:-applehv}
@@ -141,8 +141,8 @@ sha_for() {
 }
 
 # Most of the machine, with floors: all but 2 cores and all but 8 GiB. The runtime image build (tsc,
-# pip), Actor builds, emulated browsers and the Actor runs - which the workflow gives 8 GB each, so two
-# cores' worth of CPU share - all run in here; the host keeps what macOS and the runner need. The
+# pip), Actor builds, emulated browsers, and the Actor runs (which the workflow gives 8 GB each, so two
+# cores' worth of CPU share) all run in here; the host keeps what macOS and the runner need. The
 # engines' own defaults (2 CPUs, 2-4 GiB) are far too tight for that.
 vm_cpus=2
 vm_memory=4
@@ -157,7 +157,7 @@ vm_size() {
 	echo "VM: $vm_cpus CPUs, ${vm_memory} GiB memory (host: $ncpu CPUs, $((memsize / 1024 / 1024 / 1024)) GiB)"
 }
 
-# `arch -x86_64` can only run a binary when Rosetta is installed - the most direct test there is.
+# `arch -x86_64` can only run a binary when Rosetta is installed, the most direct test there is.
 rosetta_available() {
 	/usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null
 }
@@ -220,7 +220,7 @@ smoke_tests() {
 	# shellcheck disable=SC2086
 	"$cli" run --rm $secopt -v "$sock:/var/run/docker.sock" docker.io/library/busybox test -S /var/run/docker.sock ||
 		die "$sock is not a socket inside a container on this engine; the runtime container needs it to be."
-	# A host directory under $HOME, bind-mounted by its host path - what the dev-folder files do.
+	# A host directory under $HOME, bind-mounted by its host path: what the dev-folder files do.
 	mkdir -p "$tmp_dir"
 	local marker="$tmp_dir/.mount-probe"
 	echo ok > "$marker"
@@ -376,8 +376,8 @@ find_podman() {
 }
 
 # vm_root_sh <script>: runs a shell script as root inside the podman machine. `podman machine ssh`
-# joins its arguments with spaces into one command line for the VM's shell - quoting does not
-# survive - so the script travels base64-encoded in a pipeline that needs no quoting at all.
+# joins its arguments with spaces into one command line for the VM's shell (quoting does not
+# survive), so the script travels base64-encoded in a pipeline that needs no quoting at all.
 vm_root_sh() {
 	local encoded
 	encoded=$(printf '%s' "$1" | base64 | tr -d '\n')
@@ -431,7 +431,7 @@ install_podman() {
 	ensure_rosetta || true
 	# Rosetta is a `containers.conf` setting (`[machine] rosetta`; Podman 6 has no `init` flag for it),
 	# applehv only, and off by default since Podman 5.6 (kernel issues, since fixed). Set explicitly,
-	# through an override file, to what the host has - for `init` AND `start`: Podman reads the setting
+	# through an override file, to what the host has, for `init` AND `start`: Podman reads the setting
 	# again when it starts the machine and overwrites what `init` recorded, so an override that ends
 	# with `init` yields a VM with no Rosetta share (seen here: the activation service's mount failing).
 	printf '[machine]\nrosetta = %s\n' "$([ -n "$rosetta" ] && echo true || echo false)" > "$tmp_dir/containers-machine.conf"
@@ -511,7 +511,7 @@ engine_teardown() {
 		colima delete --force 2>/dev/null || true
 	fi
 	# Lima's host agents and the ssh sessions they keep to the VMs, matched by their own names plus the
-	# engine dir on their command line - Lima normally ends them; this is for a half-started VM. Not a
+	# engine dir on their command line. Lima normally ends them; this is for a half-started VM. Not a
 	# bare `pkill -f "$engine_dir"`: that also matches any shell whose command line mentions the dir.
 	pkill -f "limactl.*$engine_dir" 2>/dev/null || true
 	pkill -f "ssh.*$engine_dir" 2>/dev/null || true
