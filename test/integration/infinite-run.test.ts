@@ -68,7 +68,7 @@ describe('runs with no timeout (?timeout=0)', () => {
 		await server.client.run(run.id).abort();
 		await waitForRunStatus(run.id, 'ABORTED');
 		expect(driver.abortRunCalls).toEqual([run.id]);
-		// The stopped container's exit lands after the abort already finalised the run: a no-op write.
+		// The stopped container's exit lands after the abort already finalized the run: a no-op write.
 		driver.startCalls[0]!.resolve({ exitCode: 137, timedOut: false });
 		await realDelay(20);
 		expect((await getRegistries().runs.get(run.id))!.status).toBe('ABORTED');

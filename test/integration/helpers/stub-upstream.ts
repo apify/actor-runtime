@@ -1,7 +1,7 @@
 /**
  * A stand-in for `https://api.apify.com`, for every integration test that has to prove what the runtime
  * did or did not send upstream (`test/integration/api-fallback.test.ts`, `last-run.test.ts`). Point
- * `APIFY_UPSTREAM_API_BASE_URL` at `baseUrl` and every relayed request lands here instead - never real
+ * `APIFY_UPSTREAM_API_BASE_URL` at `baseUrl` and every relayed request lands here instead, never real
  * egress. Same pattern `identity-resolution.test.ts` established for the identity probe.
  */
 import { createServer } from 'node:http';
@@ -27,8 +27,8 @@ export interface StubUpstream {
  * every request; passing `'hang'` never calls back at all (simulating a stalled upstream past any
  * timeout). Every hit is recorded (method/url/headers/body), so a test can assert what the runtime
  * actually sent upstream, not just what it got back. A header value may be a `string[]` (not just a
- * `string`) so a test can make the stub send the same header name as two separate raw wire lines - e.g.
- * two `Set-Cookie` lines - rather than one value; `http.ServerResponse.writeHead` sends an array value as
+ * `string`) so a test can make the stub send the same header name as two separate raw wire lines (e.g.
+ * two `Set-Cookie` lines) rather than one value; `http.ServerResponse.writeHead` sends an array value as
  * repeated lines for any header name, not only `set-cookie`. */
 export function startStubUpstream(
 	respond: (
@@ -49,7 +49,7 @@ export function startStubUpstream(
 				};
 				requests.push(captured);
 				const outcome = respond(captured);
-				if (outcome === 'hang') return; // never respond - the client's own timeout must fire
+				if (outcome === 'hang') return; // never respond: the client's own timeout must fire
 				res.writeHead(outcome.status, { 'content-type': 'application/json', ...outcome.headers });
 				res.end(outcome.body === undefined ? '' : JSON.stringify(outcome.body));
 			});
@@ -68,7 +68,7 @@ export function startStubUpstream(
 
 /** Makes one authenticated request so `services/users.ts: getOrCreateUserForToken()`'s one-time
  * identity probe for `token` runs and gets cached *now*, against whatever upstream is currently
- * configured - before a test points `APIFY_UPSTREAM_API_BASE_URL` at its own fallback stub. Without
+ * configured, before a test points `APIFY_UPSTREAM_API_BASE_URL` at its own fallback stub. Without
  * this, the identity probe for a never-before-seen token would itself be the first request to reach
  * that stub. */
 export async function warmUpIdentity(baseUrl: string, token: string): Promise<void> {

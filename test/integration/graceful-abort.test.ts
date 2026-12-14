@@ -7,8 +7,8 @@
  * rather than restarting it; a second hard call escalates past it). The second `describe` below exercises
  * the same contract over a real HTTP round trip (`apify-client`), not just direct `abortRun` calls.
  *
- * Split out of `job-lifecycle.test.ts` (which had grown past 1000 lines once these two `describe` blocks
- * were added, making both suites harder to navigate) - every test below is unchanged from that file,
+ * Split out of `job-lifecycle.test.ts` (which had grown past 1,000 lines once these two `describe` blocks
+ * were added, making both suites harder to navigate). Every test below is unchanged from that file,
  * byte-for-byte; only the imports and the small set of shared setup helpers the split needs were copied over.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +35,7 @@ async function seedActor(server: TestServerHandle, name: string): Promise<ActorR
 	return (await getRegistries().actors.get(created.id))!;
 }
 
-/** A SUCCEEDED build with a fake image, seeded directly (bypassing the driver) - mirrors the pattern
+/** A SUCCEEDED build with a fake image, seeded directly (bypassing the driver). Mirrors the pattern
  * already used by `actors-builds-runs.test.ts`. */
 async function seedSucceededBuild(actor: ActorRecord): Promise<BuildRecord> {
 	const build: BuildRecord = {
@@ -71,8 +71,8 @@ function bareRunRecord(actor: ActorRecord, build: BuildRecord): RunRecord {
 	};
 }
 
-/** Fails the test immediately (rather than hanging) if the driver is ever asked to start a run/build -
- * used to assert the pre-start abort window really does prevent a container/build from ever starting. */
+/** Fails the test immediately (rather than hanging) if the driver is ever asked to start a run/build.
+ * Used to assert the pre-start abort window really does prevent a container/build from ever starting. */
 function neverStartDriver(): Driver & { abortRunCalls: string[]; abortBuildCalls: string[] } {
 	const abortRunCalls: string[] = [];
 	const abortBuildCalls: string[] = [];
@@ -222,11 +222,11 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
 			await driver.started;
 
-			// Faked only from here on, and only `setTimeout`/`clearTimeout` - `abortRun`'s 30s wait is the
+			// Faked only from here on, and only `setTimeout`/`clearTimeout`: `abortRun`'s 30s wait is the
 			// only thing this test needs virtual control over. Deliberately NOT `Date` and NOT
 			// `setImmediate`: the registry writes below go through `@crawlee/fs-storage`'s real
 			// (native-addon-backed) storage layer, which this sandbox found does not tolerate a frozen
-			// `Date.now()` - a write can silently read back stale under a fully-fake clock. Leaving `Date`
+			// `Date.now()`. A write can silently read back stale under a fully-fake clock. Leaving `Date`
 			// and `setImmediate` real costs nothing here: nothing in this test asserts on wall-clock time
 			// itself, only on `setTimeout`'s own virtual schedule.
 			vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -275,27 +275,27 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const armed = await abortRun(driver, record, true);
 			expect(armed?.status).toBe('ABORTING');
 
-			// The Actor honours the `aborting` frame and exits one second in.
+			// The Actor honors the `aborting` frame and exits one second in.
 			await vi.advanceTimersByTimeAsync(1_000);
 			driver.resolveRun({ exitCode: 137, timedOut: false });
 			await bg;
 
 			expect((await getRegistries().runs.get(record.id))?.status).toBe('ABORTED');
 
-			// And the cancelled window never fires afterwards.
+			// And the canceled window never fires afterward.
 			await vi.advanceTimersByTimeAsync(30_000);
 			expect(driver.abortRunCalls).toEqual([]);
 			expect((await getRegistries().runs.get(record.id))?.status).toBe('ABORTED');
 		});
 
-		it('gracefully: true with nobody connected to the events socket is still best-effort - the abort request itself still succeeds and the container is still stopped after the window elapses', async () => {
+		it('gracefully: true with nobody connected to the events socket is still best-effort: the abort request itself still succeeds and the container is still stopped after the window elapses', async () => {
 			const driver = deferredRunDriver();
 			server = await startTestServer(driver);
 			const actor = await seedActor(server, 'graceful-no-subscriber-actor');
 			const build = await seedSucceededBuild(actor);
 			const record = bareRunRecord(actor, build);
 			await getRegistries().runs.set(record.id, record);
-			// Deliberately no `subscribeEvents(record.id, ...)` call at all - nobody is connected.
+			// Deliberately no `subscribeEvents(record.id, ...)` call at all: nobody is connected.
 
 			const bg = runInBackground(driver, actor, record, { apiBaseUrl: server.baseUrl, token: server.token });
 			await driver.started;
@@ -312,7 +312,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			await bg;
 		});
 
-		it('gracefully: true against a READY-state abort (no container yet) keeps the immediate ABORTING -> ABORTED path - no 30s wait, no aborting frame', async () => {
+		it('gracefully: true against a READY-state abort (no container yet) keeps the immediate ABORTING -> ABORTED path: no 30s wait, no aborting frame', async () => {
 			const driver = neverStartDriver();
 			server = await startTestServer(driver);
 			const actor = await seedActor(server, 'graceful-ready-state-actor');
@@ -327,7 +327,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 
 			expect(aborted?.status).toBe('ABORTED');
 			expect(driver.abortRunCalls).toEqual([record.id]);
-			expect(frames).toEqual([]); // no container running - no aborting frame, no wait
+			expect(frames).toEqual([]); // no container running: no aborting frame, no wait
 
 			unsubscribe();
 		});
@@ -371,16 +371,16 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const secondResult = await abortRun(driver, midWindow!, true);
 
 			// The no-op join: the second call must not itself have started a window or called
-			// driver.abortRun - it returns the record exactly as it stood (still ABORTING), immediately,
+			// driver.abortRun. It returns the record exactly as it stood (still ABORTING), immediately,
 			// without waiting.
 			expect(secondResult?.status).toBe('ABORTING');
 			expect(driver.abortRunCalls).toEqual([]);
 
-			// Just under the first call's own window: still not called - the second call did not shorten it.
+			// Just under the first call's own window: still not called. The second call did not shorten it.
 			await vi.advanceTimersByTimeAsync(29_999);
 			expect(driver.abortRunCalls).toEqual([]);
 
-			// At the window: exactly one driver.abortRun call - the first caller's own, and only one.
+			// At the window: exactly one driver.abortRun call, the first caller's own, and only one.
 			await vi.advanceTimersByTimeAsync(1);
 			expect(driver.abortRunCalls).toEqual([record.id]);
 
@@ -410,7 +410,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			expect(driver.abortRunCalls).toEqual([]);
 
 			// The escalation: a plain (hard) abort call, re-fetching the record first like the real HTTP
-			// route does, stops the container right away - it does not wait out someone else's window.
+			// route does, stops the container right away. It does not wait out someone else's window.
 			const secondResult = await abortRun(driver, midWindow!, false);
 			expect(secondResult?.status).toBe('ABORTED');
 			expect(driver.abortRunCalls).toEqual([record.id]);
@@ -418,7 +418,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const afterEscalation = await getRegistries().runs.get(record.id);
 			expect(afterEscalation?.status).toBe('ABORTED');
 
-			// The cancelled window never fires against a container this call already killed.
+			// The canceled window never fires against a container this call already killed.
 			await vi.advanceTimersByTimeAsync(30_000);
 			expect(driver.abortRunCalls).toEqual([record.id]);
 
@@ -442,7 +442,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 			const build = await seedSucceededBuild(actor);
 			await updateActor(actor.id, (current) => recordTaggedBuild(current, 'latest', build.id, build.buildNumber));
 
-			// A genuine run started through the real client - not a hand-seeded record - so the run id below
+			// A genuine run started through the real client, not a hand-seeded record, so the run id below
 			// is one the HTTP abort route's own ownership check (`getOwnedRun`) actually resolves, exactly as
 			// a real caller's request would.
 			const started = await server.client.actor(actor.id).start({});
@@ -456,7 +456,7 @@ describe('graceful abort (?gracefully=) contract', () => {
 
 			// The real HTTP round trip: `apify-client`'s `RunClient.abort({gracefully:true})` issues
 			// `POST /v2/actor-runs/:runId/abort?gracefully=true`, exercising `api/routes/runs.ts`'s own
-			// `queryBoolean` parsing and its call into `abortRun` - never `abortRun` called directly, unlike
+			// `queryBoolean` parsing and its call into `abortRun`, never `abortRun` called directly, unlike
 			// every other graceful-abort test in the "graceful abort" section above.
 			// The response itself carries the run in ABORTING and arrives without waiting out the window.
 			const armed = await server.client.run(started.id).abort({ gracefully: true });

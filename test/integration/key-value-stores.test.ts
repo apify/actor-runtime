@@ -152,7 +152,7 @@ describe('key-value-stores API (via real apify-client)', () => {
 		expect(body.error.type).toBe('record-not-found');
 	});
 
-	it('getOrCreate is idempotent by name - two calls with the same name yield the same store', async () => {
+	it('getOrCreate is idempotent by name: two calls with the same name yield the same store', async () => {
 		const first = await server.client.keyValueStores().getOrCreate('same-name');
 		const second = await server.client.keyValueStores().getOrCreate('same-name');
 		expect(second.id).toBe(first.id);
