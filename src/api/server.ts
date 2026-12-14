@@ -26,6 +26,7 @@ import { mountApiFallback } from './routes/api-fallback.js';
 import { mountLiveDevFolder } from './routes/live-dev-folder.js';
 import { mountSkill } from './routes/skill.js';
 import { mountSourceContext } from './routes/source-context.js';
+import { mountStorageUsageEstimate, storageUsageEstimator } from './storage-usage-estimator.js';
 import { standbyProxy } from './standby-proxy.js';
 import { containerProxy } from './container-proxy.js';
 import { attemptFallback, type LocalError } from '../services/api-fallback.js';
@@ -78,6 +79,7 @@ export function createApiServer(deps: ApiServerDeps): Express {
 	mountApiFallback(actorRuntime);
 	mountLiveDevFolder(actorRuntime);
 	mountSourceContext(actorRuntime);
+	mountStorageUsageEstimate(actorRuntime);
 	app.use('/actor-runtime', actorRuntime);
 	// Also served at `/v2/actor-runtime/*` - the *same* router instance, no duplicated route logic - solely
 	// because `apify api`'s own URL-building hardcodes a `/v2`-suffixed base (`${baseUrl}/${endpoint}`,
@@ -102,6 +104,8 @@ export function createApiServer(deps: ApiServerDeps): Express {
 
 	const v2 = express.Router();
 	v2.use(auth());
+	// Only watches (`storage-usage-estimator.ts`); off unless switched on.
+	v2.use(storageUsageEstimator());
 
 	mountUsers(v2);
 	mountActors(v2, deps);
