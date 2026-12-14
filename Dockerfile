@@ -8,7 +8,7 @@
 # than once per target under QEMU. Requires BuildKit, which is the default builder in Docker >= 23.
 FROM --platform=$BUILDPLATFORM docker.io/library/python:3.11-slim AS debugpy-payload
 ARG DEBUGPY_VERSION=1.8.21
-# Must match `services/debug-mode.ts`'s `PYTHON_DEBUG_PAYLOAD_DIR` - the in-Actor-container path the
+# Must match `services/debug-mode.ts`'s `PYTHON_DEBUG_PAYLOAD_DIR`: the in-Actor-container path the
 # tar is extracted to.
 ARG PAYLOAD_DIR=opt/apify-debug
 WORKDIR /payload
@@ -91,7 +91,7 @@ COPY --from=browser-viewer-payload /payload/rootfs.tar /opt/apify-browser-viewer
 COPY --from=browser-viewer-payload /payload/version.txt /opt/apify-browser-viewer/version.txt
 
 # The runtime talks to the host's Docker-Engine-API socket via dockerode (no docker CLI needed in-image;
-# Podman's Docker-compatible socket works the same way) and persists all storages under /data - mount
+# Podman's Docker-compatible socket works the same way) and persists all storages under /data. Mount
 # both when running the container.
 VOLUME ["/data"]
 ENV ACTOR_RUNTIME_DATA_DIR=/data
