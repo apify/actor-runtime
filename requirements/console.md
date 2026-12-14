@@ -68,8 +68,11 @@
 
 ## Usage and cost (run detail view)
 
-- The run detail view shows the run's usage estimate (`actor-driver.md`), its charged events and its
-  maximum total charge; the runs list shows each run's total cost.
+- The run detail view shows the run's usage estimate (`actor-driver.md`), its storage operations with the
+  count and cost of each, its charged events and its maximum total charge; the runs list shows each run's
+  total cost.
+- The storage operations are stated to be only an estimate, at the prices of the lowest paid subscription
+  tier.
 
 ## Local dev-folder registration form (Actor detail view)
 

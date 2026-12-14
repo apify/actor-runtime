@@ -1,38 +1,40 @@
-/** The storage usage estimator's counting rules and prices, without a server. */
+/** The storage usage estimate's counting rules and prices, without a server. */
 import { describe, expect, it } from 'vitest';
 
 import {
-	formatStorageUsageEstimate,
 	matchStorageCall,
-	priceStorageOperations,
+	storageOperationsOf,
+	storageOperationUsd,
+	STORAGE_OPERATIONS,
 	type StorageCallExchange,
-} from '../../src/api/storage-usage-estimator.js';
+} from '../../src/services/storage-usage.js';
 
-function exchange(overrides: Partial<StorageCallExchange> & { headers?: Record<string, string> } = {}) {
-	const { headers = {}, ...rest } = overrides;
-	return {
-		query: {},
-		requestBody: Buffer.alloc(0),
-		responseBody: undefined,
-		responseHeader: (name: string) => headers[name],
-		...rest,
-	};
-}
+type ExchangeOverrides = Partial<Omit<StorageCallExchange, 'requestJson' | 'responseHeader'>> & {
+	headers?: Record<string, string>;
+	request?: unknown;
+};
 
-function counted(method: string, path: string, overrides?: Parameters<typeof exchange>[0]) {
+function counted(method: string, path: string, overrides: ExchangeOverrides = {}) {
+	const { headers = {}, request, ...rest } = overrides;
 	const call = matchStorageCall(method, path);
-	return call ? { operation: call.operation, count: call.count(exchange(overrides)) } : undefined;
+	if (!call) return undefined;
+	const count = call.count({
+		query: {},
+		requestJson: () => request,
+		responseBody: undefined,
+		responseHeader: (name) => headers[name],
+		...rest,
+	});
+	return { operation: call.operation, count };
 }
 
-const json = (value: unknown) => Buffer.from(JSON.stringify(value));
-
-describe('storage usage estimator: counting rules', () => {
+describe('storage usage: counting rules', () => {
 	it('counts a dataset write per pushed item', () => {
-		expect(counted('POST', '/datasets/ds1/items', { requestBody: json([{ a: 1 }, { a: 2 }, { a: 3 }]) })).toEqual({
+		expect(counted('POST', '/datasets/ds1/items', { request: [{ a: 1 }, { a: 2 }, { a: 3 }] })).toEqual({
 			operation: 'DATASET_WRITES',
 			count: 3,
 		});
-		expect(counted('POST', '/datasets/ds1/items', { requestBody: json({ a: 1 }) })?.count).toBe(1);
+		expect(counted('POST', '/datasets/ds1/items', { request: { a: 1 } })?.count).toBe(1);
 	});
 
 	it('counts a dataset read per stored item the page covers', () => {
@@ -124,18 +126,9 @@ describe('storage usage estimator: counting rules', () => {
 	});
 });
 
-describe('storage usage estimator: prices', () => {
-	it('prices every operation at the Starter plan', () => {
-		const thousandOfEach = priceStorageOperations({
-			DATASET_READS: 1000,
-			DATASET_WRITES: 1000,
-			KEY_VALUE_STORE_READS: 1000,
-			KEY_VALUE_STORE_WRITES: 1000,
-			KEY_VALUE_STORE_LISTS: 1000,
-			REQUEST_QUEUE_READS: 1000,
-			REQUEST_QUEUE_WRITES: 1000,
-		});
-		expect(thousandOfEach.usageUsd).toEqual({
+describe('storage usage: prices', () => {
+	it('prices a thousand of each operation at the Starter plan', () => {
+		expect(Object.fromEntries(STORAGE_OPERATIONS.map((op) => [op, storageOperationUsd(op, 1000)]))).toEqual({
 			DATASET_READS: 0.0004,
 			DATASET_WRITES: 0.005,
 			KEY_VALUE_STORE_READS: 0.005,
@@ -144,52 +137,33 @@ describe('storage usage estimator: prices', () => {
 			REQUEST_QUEUE_READS: 0.004,
 			REQUEST_QUEUE_WRITES: 0.01,
 		});
-		expect(thousandOfEach.usageTotalUsd).toBe(0.1244);
 	});
 
-	it('keeps a single operation exact, zeroes what was not counted, and always says it is an estimate', () => {
-		const estimate = priceStorageOperations({
-			KEY_VALUE_STORE_READS: 2,
-			KEY_VALUE_STORE_WRITES: 2,
-			DATASET_READS: 1,
+	it('keeps the price of a single operation exact', () => {
+		expect(storageOperationUsd('DATASET_READS', 1)).toBe(0.0000004);
+		expect(storageOperationUsd('DATASET_READS', 3)).toBe(0.0000012);
+		expect(storageOperationUsd('KEY_VALUE_STORE_WRITES', 2)).toBe(0.0001);
+	});
+});
+
+describe('storage usage: a run that made no call', () => {
+	const zeros = Object.fromEntries(STORAGE_OPERATIONS.map((op) => [op, 0]));
+
+	it('has counted nothing while it is live, plus the write that stored its input', () => {
+		expect(storageOperationsOf({ id: 'live-run', status: 'RUNNING' })).toEqual(zeros);
+		expect(storageOperationsOf({ id: 'live-run', status: 'RUNNING', stats: { inputBodyLen: 2 } })).toEqual({
+			...zeros,
+			KEY_VALUE_STORE_WRITES: 1,
 		});
-		expect(estimate.usage).toEqual({
-			DATASET_READS: 1,
-			DATASET_WRITES: 0,
-			KEY_VALUE_STORE_READS: 2,
-			KEY_VALUE_STORE_WRITES: 2,
-			KEY_VALUE_STORE_LISTS: 0,
-			REQUEST_QUEUE_READS: 0,
-			REQUEST_QUEUE_WRITES: 0,
-		});
-		expect(estimate.usageUsd.DATASET_READS).toBe(0.0000004);
-		expect(estimate.usageUsd.KEY_VALUE_STORE_WRITES).toBe(0.0001);
-		expect(estimate.usageTotalUsd).toBe(0.0001104);
-		expect(estimate.estimate).toBe(true);
-		expect(estimate.notice).toMatch(/only an estimate/);
-		expect(estimate.notice).toMatch(/lowest paid subscription tier/);
 	});
 
-	it('renders the platform usage table, labelled as an estimate', () => {
-		const text = formatStorageUsageEstimate(
-			priceStorageOperations({ KEY_VALUE_STORE_READS: 2, KEY_VALUE_STORE_WRITES: 2 }),
-		);
-		expect(text.split('\n')).toEqual([
-			'Storage operations - ESTIMATE at the lowest paid subscription tier (Starter)',
-			'',
-			'Dataset reads           0  $0.000',
-			'Dataset writes          0  $0.000',
-			'Key-value store reads   2  $0.000',
-			'Key-value store writes  2  $0.000',
-			'Key-value store lists   0  $0.000',
-			'Request queue reads     0  $0.000',
-			'Request queue writes    0  $0.000',
-			'Total                      $0.000',
-			'',
-			'This is only an estimate: storage operations are counted from the API calls the run made and priced ' +
-				'for the lowest paid subscription tier (Starter). Nothing is billed.',
-			'',
-		]);
-		expect(formatStorageUsageEstimate(priceStorageOperations({}, false))).toMatch(/counts are a lower bound/);
+	it('reads what was written to its record once it has ended', () => {
+		expect(
+			storageOperationsOf({ id: 'ended-run', status: 'SUCCEEDED', storageOperations: { DATASET_WRITES: 7 } }),
+		).toEqual({ ...zeros, DATASET_WRITES: 7 });
+	});
+
+	it('is unknown, not zero, when it ended with nothing written to its record', () => {
+		expect(storageOperationsOf({ id: 'old-run', status: 'SUCCEEDED', stats: { inputBodyLen: 2 } })).toBeUndefined();
 	});
 });

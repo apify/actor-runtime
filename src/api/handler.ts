@@ -16,11 +16,18 @@ export function rawBody(req: Request): Buffer {
 	return Buffer.alloc(0);
 }
 
+/** A body is parsed once however many times it is asked for: the storage usage interceptor reads what
+ * the handler already parsed (`storage-usage-interceptor.ts`). */
+const parsedBodies = new WeakMap<Request, unknown>();
+
 export function jsonBody<T = unknown>(req: Request): T {
+	if (parsedBodies.has(req)) return parsedBodies.get(req) as T;
 	const buffer = rawBody(req);
 	if (buffer.length === 0) throw invalidRequest('Request body must be valid JSON');
 	try {
-		return JSON.parse(buffer.toString('utf8')) as T;
+		const parsed: unknown = JSON.parse(buffer.toString('utf8'));
+		parsedBodies.set(req, parsed);
+		return parsed as T;
 	} catch {
 		throw invalidRequest('Request body must be valid JSON');
 	}

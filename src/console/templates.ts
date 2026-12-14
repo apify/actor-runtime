@@ -4,6 +4,7 @@ import { getApiFallbackState, type ApiFallbackState } from '../services/api-fall
 import type { ActorLocalBrowserView, ActorLocalDebug, ActorPricingInfoRecord, RunRecord } from '../storage/entities.js';
 import { effectivePricingInfo, RESOLVED_PRICING_TIER } from '../services/pricing.js';
 import { STARTER_PLAN_COMPUTE_UNIT_PRICE_USD, type RunUsage } from '../services/run-usage.js';
+import { STORAGE_OPERATION_PRICING, STORAGE_OPERATIONS, STORAGE_USD_DECIMALS } from '../services/storage-usage.js';
 import { runStorageIds } from '../services/actor-storages.js';
 
 export function escapeHtml(value: unknown): string {
@@ -290,8 +291,8 @@ connect();
 }
 
 /** Six decimals at most, trailing zeros trimmed, never exponent notation. */
-export function formatUsd(value: number): string {
-	return `$${Number(value.toFixed(6)).toString()}`;
+export function formatUsd(value: number, decimals = 6): string {
+	return `$${value.toFixed(decimals).replace(/\.?0+$/, '')}`;
 }
 
 /** The pricing in effect plus a form carrying the whole array, the same value the API takes
@@ -374,9 +375,14 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 			`${stats.computeUnits.toFixed(6)} (${run.options.memoryMbytes} MB for ${stats.runTimeSecs.toFixed(1)} s)`,
 		],
 		[
-			'platform usage',
-			`${formatUsd(usage.platformUsageUsd)} (compute units at ${formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)} each)`,
+			'compute units cost',
+			`${formatUsd(usage.computeUnitsUsd)} (at ${formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)} each)`,
 		],
+		[
+			'storage operations cost',
+			usage.storageOperationsUsd === undefined ? '(not counted)' : formatUsd(usage.storageOperationsUsd),
+		],
+		['platform usage', `${formatUsd(usage.platformUsageUsd)} (compute units plus storage operations)`],
 		[
 			'memory avg / max / current',
 			[stats.memAvgBytes, stats.memMaxBytes, stats.memCurrentBytes].map(megabytes).join(' / '),
@@ -410,11 +416,38 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 	return (
 		'<h2>Usage and cost</h2>' +
 		definitionList(rows) +
+		storageOperationsTable(usage) +
 		events +
-		`<p class="empty">An estimate, not a bill: compute units are the run's memory times its wall-clock time, priced at the ` +
-		`lowest paid subscription tier (${RESOLVED_PRICING_TIER}). Storage operations, data transfer and proxy usage are not counted. ` +
+		`<p class="empty">An estimate, not a bill: compute units are the run's memory times its wall-clock time, priced like ` +
+		`the storage operations at the lowest paid subscription tier (${RESOLVED_PRICING_TIER}). Timed storage, data ` +
+		`transfer and proxy usage are not counted. ` +
 		'<code>usageTotalUsd</code> is the platform usage plus the pay-per-event charges; on the platform a user of a ' +
 		'pay-per-event Actor pays only the events unless the pricing says otherwise.</p>'
+	);
+}
+
+/** The same seven lines a run's usage shows on the platform. A single operation costs less than the six
+ * decimals the other figures are shown to, so the totals here are exact instead. */
+function storageOperationsTable(usage: RunUsage): string {
+	const heading = '<h3>Storage operations (estimate)</h3>';
+	if (usage.storageOperationsUsd === undefined) {
+		return (
+			heading +
+			'<p class="empty">Not counted for this run: it ended before the runtime counted storage operations, ' +
+			'or the runtime was restarted while it ran.</p>'
+		);
+	}
+	const rows = STORAGE_OPERATIONS.map((operation) => [
+		STORAGE_OPERATION_PRICING[operation].label,
+		String(usage.usage[operation] ?? 0),
+		formatUsd(STORAGE_OPERATION_PRICING[operation].usdPer1000),
+		formatUsd(usage.usageUsd[operation] ?? 0, STORAGE_USD_DECIMALS),
+	]);
+	return (
+		heading +
+		table(['operation', 'count', 'price per 1,000', 'total'], rows) +
+		`<p class="empty">Only an estimate, at the prices of the lowest paid subscription tier (${RESOLVED_PRICING_TIER}): ` +
+		"counted from the storage API calls the run's container made to the run's own storages.</p>"
 	);
 }
 

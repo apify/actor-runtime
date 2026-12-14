@@ -68,13 +68,21 @@ interface RunObject {
 	statusMessage?: string;
 	options: { memoryMbytes: number; maxTotalChargeUsd?: number };
 	stats: { computeUnits: number; runTimeSecs: number; memAvgBytes?: number };
-	usage: { ACTOR_COMPUTE_UNITS: number };
-	usageUsd: { ACTOR_COMPUTE_UNITS: number };
+	usage: { ACTOR_COMPUTE_UNITS: number } & Record<string, number>;
+	usageUsd: { ACTOR_COMPUTE_UNITS: number } & Record<string, number>;
 	usageTotalUsd: number;
 	pricingInfo?: { pricingModel: string };
 	chargedEventCounts?: Record<string, number>;
 	eventUsage?: Record<string, { eventTitle: string; eventTotalUsd: number }>;
 	chargingStoppedAt?: string;
+}
+
+/** What `usageTotalUsd` holds besides the events: compute units plus storage operations, in the runtime's
+ * own rounding rather than a tolerance. */
+function platformUsageUsd(run: RunObject): number {
+	const { ACTOR_COMPUTE_UNITS: computeUnitsUsd, ...storageOperationsUsd } = run.usageUsd;
+	const storageTotal = Object.values(storageOperationsUsd).reduce((sum, usd) => sum + usd, 0);
+	return Number((computeUnitsUsd + Number(storageTotal.toFixed(6))).toFixed(6));
 }
 
 function getRun(runId: string, env: NodeJS.ProcessEnv): RunObject {
@@ -140,7 +148,10 @@ describe('pay-per-event pricing and the run cost estimate via apify-cli (require
 			expect(freeRun.usageUsd.ACTOR_COMPUTE_UNITS).toBe(
 				Number((freeRun.usage.ACTOR_COMPUTE_UNITS * 0.2).toFixed(6)),
 			);
-			expect(freeRun.usageTotalUsd).toBe(freeRun.usageUsd.ACTOR_COMPUTE_UNITS);
+			// The storage operations of the run's own container: it reads its input, which the runtime stored.
+			expect(freeRun.usage.KEY_VALUE_STORE_READS).toBeGreaterThanOrEqual(1);
+			expect(freeRun.usage.KEY_VALUE_STORE_WRITES).toBeGreaterThanOrEqual(1);
+			expect(freeRun.usageTotalUsd).toBe(platformUsageUsd(freeRun));
 			// The container was sampled while it ran.
 			expect(freeRun.stats.memAvgBytes).toBeGreaterThan(0);
 			expect(storedLog(freeCall.run.id, env)).not.toContain('Pay-per-event pricing in effect');
@@ -180,7 +191,7 @@ describe('pay-per-event pricing and the run cost estimate via apify-cli (require
 				eventTitle: 'Actor start',
 				eventTotalUsd: 0.005,
 			});
-			expect(run.usageTotalUsd).toBeCloseTo(0.045 + run.usageUsd.ACTOR_COMPUTE_UNITS, 6);
+			expect(run.usageTotalUsd).toBeCloseTo(0.045 + platformUsageUsd(run), 6);
 			expect(run.options.maxTotalChargeUsd).toBeUndefined();
 
 			const log = storedLog(call.run.id, env);
@@ -271,7 +282,7 @@ describe('pay-per-event pricing and the run cost estimate via apify-cli (require
 			});
 			expect(run.statusMessage).toMatch(/maximum total charge of \$0\.02 was reached/);
 			expect(typeof run.chargingStoppedAt).toBe('string');
-			expect(run.usageTotalUsd).toBeCloseTo(0.025 + run.usageUsd.ACTOR_COMPUTE_UNITS, 6);
+			expect(run.usageTotalUsd).toBeCloseTo(0.025 + platformUsageUsd(run), 6);
 
 			const log = storedLog(run.id, env);
 			expect(log).toContain('Pay-per-event pricing in effect, max total charge: $0.02.');

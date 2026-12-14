@@ -515,7 +515,10 @@ describe('run usage estimate', () => {
 		expect(usage.ACTOR_COMPUTE_UNITS).toBe(stats.computeUnits);
 		// The runtime's own rounding rather than a tolerance - see the same assertion in the e2e test.
 		expect(usageUsd.ACTOR_COMPUTE_UNITS).toBe(Number((stats.computeUnits! * 0.2).toFixed(6)));
-		expect(run.usageTotalUsd).toBe(usageUsd.ACTOR_COMPUTE_UNITS);
+		// The run made no storage call; storing its input is the one key-value store write.
+		expect(usage.KEY_VALUE_STORE_WRITES).toBe(1);
+		expect(usageUsd.KEY_VALUE_STORE_WRITES).toBe(0.00005);
+		expect(run.usageTotalUsd).toBe(Number((usageUsd.ACTOR_COMPUTE_UNITS! + 0.00005).toFixed(6)));
 		expect(run).not.toHaveProperty('eventUsage');
 
 		// The same figures on the list endpoint.

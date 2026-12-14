@@ -244,8 +244,13 @@ start`, ...) is refused by name, naming both the `CMD` fix and how to clear debu
 ## Run usage estimate
 
 - Every run reports its usage and what it would cost, as on the platform. It differs in two ways: only
-  compute units are metered, so storage operations, data transfer and proxy usage are neither counted nor
-  priced; and every price is the lowest paid subscription tier's.
+  compute units and storage operations are counted, so timed storage, data transfer and proxy usage are
+  neither counted nor priced; and every price is the lowest paid subscription tier's.
+- A run's storage operations are the dataset, key-value store and request queue reads and writes its own
+  container makes on the run's own storages, each counted as the platform counts it. Operations on any
+  other storage are not counted, and neither is anything done to the run's storages from outside its
+  container.
+- A run that ended before its storage operations could be counted reports none, rather than zero.
 - Nothing is billed anywhere. The figures exist so a developer can see what a run of their Actor would
   cost the user running it.
 

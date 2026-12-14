@@ -1,11 +1,17 @@
 /**
- * The run's cost estimate (`actor-driver.md`'s "Run usage estimate"). Only compute units are metered:
- * storage operations, data transfer and proxy usage are not measurable here, and reporting them as zero
- * would read as "free" rather than "unknown".
+ * The run's cost estimate (`actor-driver.md`'s "Run usage estimate"). Compute units are metered and
+ * storage operations are counted (`storage-usage.ts`); timed storage, data transfer and proxy usage are
+ * not measurable here, and reporting them as zero would read as "free" rather than "unknown".
  */
 import type { RunRecord } from '../storage/entities.js';
 import type { RunTelemetrySnapshot } from './events-channel.js';
 import { isPayPerEvent } from './pricing.js';
+import {
+	STORAGE_OPERATIONS,
+	storageOperationsOf,
+	storageOperationUsd,
+	type StorageOperationCounts,
+} from './storage-usage.js';
 
 /** The platform's definition: 1 GB of memory for one hour. */
 export const COMPUTE_UNIT_MBYTES = 1024;
@@ -45,16 +51,23 @@ export interface RunEventUsage {
 	[eventName: string]: { eventTitle: string; eventTotalUsd: number };
 }
 
+/** Compute units, plus the storage operations of a run they were counted for. */
+type PlatformUsage = { [ACTOR_COMPUTE_UNITS]: number } & StorageOperationCounts;
+
 export interface RunUsage {
 	stats: RunUsageStats;
-	usage: { [ACTOR_COMPUTE_UNITS]: number };
-	usageUsd: { [ACTOR_COMPUTE_UNITS]: number };
+	usage: PlatformUsage;
+	usageUsd: PlatformUsage;
 	/** Per-event totals; present only on a pay-per-event run. */
 	eventUsage?: RunEventUsage;
 	/** Platform usage USD plus event USD - everything the runtime can price for this run. */
 	usageTotalUsd: number;
-	/** The two components of `usageTotalUsd`, for the console's breakdown. */
+	/** The components of `usageTotalUsd`, for the console's breakdown: platform usage is the compute
+	 * units plus the storage operations. */
 	platformUsageUsd: number;
+	computeUnitsUsd: number;
+	/** Absent on a run whose storage operations were never counted. */
+	storageOperationsUsd?: number;
 	eventsUsd: number;
 }
 
@@ -132,17 +145,35 @@ export function computeRunUsage(
 		if (measured[key] !== undefined) stats[key] = measured[key];
 	}
 
-	const platformUsageUsd = roundUsd(computeUnits * STARTER_PLAN_COMPUTE_UNIT_PRICE_USD);
+	const computeUnitsUsd = roundUsd(computeUnits * STARTER_PLAN_COMPUTE_UNIT_PRICE_USD);
+	const usage: PlatformUsage = { [ACTOR_COMPUTE_UNITS]: computeUnits };
+	const usageUsd: PlatformUsage = { [ACTOR_COMPUTE_UNITS]: computeUnitsUsd };
+
+	const storageOperations = storageOperationsOf(run);
+	let storageOperationsUsd: number | undefined;
+	if (storageOperations) {
+		let total = 0;
+		for (const operation of STORAGE_OPERATIONS) {
+			usage[operation] = storageOperations[operation];
+			usageUsd[operation] = storageOperationUsd(operation, storageOperations[operation]);
+			total += usageUsd[operation];
+		}
+		storageOperationsUsd = roundUsd(total);
+	}
+
+	const platformUsageUsd = roundUsd(computeUnitsUsd + (storageOperationsUsd ?? 0));
 	const eventUsage = eventUsageFor(run);
 	const eventsUsd = sumEventUsageUsd(eventUsage);
 
 	return {
 		stats,
-		usage: { [ACTOR_COMPUTE_UNITS]: computeUnits },
-		usageUsd: { [ACTOR_COMPUTE_UNITS]: platformUsageUsd },
+		usage,
+		usageUsd,
 		...(eventUsage ? { eventUsage } : {}),
 		usageTotalUsd: roundUsd(platformUsageUsd + eventsUsd),
 		platformUsageUsd,
+		computeUnitsUsd,
+		...(storageOperationsUsd !== undefined ? { storageOperationsUsd } : {}),
 		eventsUsd,
 	};
 }

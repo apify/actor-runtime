@@ -543,6 +543,9 @@ export interface RunRecord {
 	chargedEventCounts?: Record<string, number>;
 	/** When the run first reached `options.maxTotalChargeUsd`; set once (`services/charging.ts`). */
 	chargingStoppedAt?: string;
+	/** The run's storage operations, keyed as in its `usage` (`services/storage-usage.ts`). Written when
+	 * the run ends, even when empty; absent on a run that ended before the runtime counted them. */
+	storageOperations?: Record<string, number>;
 	/** Required by the real Apify API contract (`Run.generalAccess`) but optional here for the same
 	 * test-fixture-compatibility reason as `options.build`/`options.diskMbytes` above; `startRun` always
 	 * sets it for real runs (`FOLLOW_USER_SETTING`, the platform's run-creation default), and `runDto`
