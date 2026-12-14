@@ -33,10 +33,10 @@ function onOff(enabled: boolean): 'on' | 'off' {
 	return enabled ? 'on' : 'off';
 }
 
-/** The final nav entry, present on every page (`console.md`'s "header state indicator") - "Settings"
+/** The final nav entry, present on every page (`console.md`'s "header state indicator"): "Settings"
  * plus both fallback toggles' current state, so neither toggle can ever be on without being visible from
- * anywhere in the console. Read fresh on every render, straight from `services/api-fallback.ts` - the
- * one module both the API route and the `/settings` form write through - never threaded in as an
+ * anywhere in the console. Read fresh on every render, straight from `services/api-fallback.ts` (the
+ * one module both the API route and the `/settings` form write through), never threaded in as an
  * argument, so this needs no change to `layout()`'s signature or any of its call sites. */
 function fallbackNavEntry(): string {
 	const state = getApiFallbackState();
@@ -45,7 +45,7 @@ function fallbackNavEntry(): string {
 }
 
 /**
- * Saves `form[data-autosave]` in the background - on any field's change, or a submit - through the
+ * Saves `form[data-autosave]` in the background (on any field's change, or a submit) through the
  * same POST route a plain submit would hit, then swaps each `[data-live]` element (matched by id) for the
  * version in the page the route redirects to, so status rows and inline errors stay server-rendered.
  * Submissions of one form are serialized, and only the latest one's page is applied, so rapid clicks
@@ -150,7 +150,7 @@ export function table(
 	return `<table>${head}${body}</table>`;
 }
 
-/** The dev-folder registration form on the Actor detail view - a single text field plus a submit
+/** The dev-folder registration form on the Actor detail view: a single text field plus a submit
  * button, styled via this file's shared `<style>` block (`.error`/`.wide-input`/`.empty`), matching
  * every other console page's convention of no inline `style=` attributes. */
 export function devFolderForm(actorId: string, currentValue: string, errorMessage?: string): string {
@@ -480,14 +480,14 @@ export function migrateRunForm(runId: string): string {
 }
 
 /** The one-line credential-forwarding warning the `/settings` page shows above its form
- * (`console.md`'s "Settings page" section) - both toggles forward the caller's own Apify token the
+ * (`console.md`'s "Settings page" section): both toggles forward the caller's own Apify token the
  * moment either is on, so this is shown unconditionally, not only once a toggle is already on. */
 export function apiFallbackWarning(): string {
 	return '<p class="warning">Enabling either option below forwards the caller\'s own Apify token to the upstream API shown above.</p>';
 }
 
 /** The `/settings` page's one form (`console.md`): three checkboxes, always submitting all
- * checkboxes' current state together - an unchecked box is simply absent from the submitted body, which
+ * checkboxes' current state together. An unchecked box is absent from the submitted body, which
  * the POST route (`console/server.ts`) reads as `false` for that field, never as "leave unchanged" (the
  * console form's own single-submit contract, unlike the API route's genuinely partial `POST`). */
 export function settingsForm(state: ApiFallbackState, apifyProxyEnabled: boolean): string {

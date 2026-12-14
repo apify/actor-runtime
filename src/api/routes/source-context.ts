@@ -1,4 +1,4 @@
-/** `PUT /actor-runtime/source-context/:actorId/:versionNumber` - a monorepo Actor's pushed repository. */
+/** `PUT /actor-runtime/source-context/:actorId/:versionNumber`: a monorepo Actor's pushed repository. */
 import type { Router } from 'express';
 
 import { sendData } from '../envelope.js';

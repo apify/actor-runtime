@@ -25,7 +25,7 @@ interface Input {
 await Actor.init();
 
 // Structure of input is defined in .actor/input_schema.json. Every field has a `default` there, so
-// the runtime fills it in before the run starts - the Actor needs no fallback of its own.
+// the runtime fills it in before the run starts: the Actor needs no fallback of its own.
 const input = await Actor.getInput<Input>();
 if (!input) throw new Error('No input: the input schema should have supplied its defaults.');
 const { startUrls, maxRequestsPerCrawl } = input;

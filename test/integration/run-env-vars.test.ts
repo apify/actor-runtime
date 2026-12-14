@@ -5,7 +5,7 @@ import { CONTAINER_EVENTS_WS_BASE_URL } from '../../src/config.js';
 import { REAL_APIFY_PROXY_WARNING, setApifyProxyEnabled } from '../../src/services/apify-proxy.js';
 import { getRegistries } from '../../src/storage/registries.js';
 
-describe('actor version envVars are applied to the run container env', () => {
+describe('Actor version envVars are applied to the run container env', () => {
 	let server: TestServerHandle;
 	let getCapturedEnv: () => Record<string, string> | undefined;
 
@@ -31,7 +31,7 @@ describe('actor version envVars are applied to the run container env', () => {
 				sourceFiles: [],
 				envVars: [
 					{ name: 'MY_CUSTOM_VAR', value: 'hello' },
-					// Deliberately tries to clobber a platform-owned var - the system value must win.
+					// Deliberately tries to clobber a platform-owned var: the system value must win.
 					{ name: 'APIFY_TOKEN', value: 'should-not-win' },
 				],
 			} as never);
@@ -96,7 +96,7 @@ describe('actor version envVars are applied to the run container env', () => {
 			expect(run.status).toBe('SUCCEEDED');
 
 			// Before this test, only the "absent" arm of `buildEnv`'s `if (options.proxyPassword)` was
-			// ever exercised (grepping the suite for `PROXY_PASSWORD` found zero hits) - this is the
+			// ever exercised (grepping the suite for `PROXY_PASSWORD` found zero hits). This is the
 			// "present" arm, covering `requirements/actor-driver.md`'s `APIFY_PROXY_PASSWORD` contract.
 			expect(getCapturedEnv()?.APIFY_PROXY_PASSWORD).toBe('super-secret-proxy-password');
 			const log = (await server.client.log(run.id).get()) ?? '';
@@ -107,7 +107,7 @@ describe('actor version envVars are applied to the run container env', () => {
 		}
 	});
 
-	it('APIFY_PROXY_PASSWORD is empty, with no warning, when Use Apify Proxy is turned off - even with a password configured', async () => {
+	it('APIFY_PROXY_PASSWORD is empty, with no warning, when Use Apify Proxy is turned off, even with a password configured', async () => {
 		const previous = process.env.APIFY_PROXY_PASSWORD;
 		process.env.APIFY_PROXY_PASSWORD = 'super-secret-proxy-password';
 		setApifyProxyEnabled(false);
@@ -197,11 +197,11 @@ describe('actor version envVars are applied to the run container env', () => {
 		const expectedEventsUrl = `${CONTAINER_EVENTS_WS_BASE_URL}/actor-runtime/events/${run.id}`;
 		expect(env?.ACTOR_EVENTS_WEBSOCKET_URL).toBe(expectedEventsUrl);
 		expect(env?.APIFY_ACTOR_EVENTS_WS_URL).toBe(expectedEventsUrl);
-		// Byte-identical to each other - the two SDKs resolve `ACTOR_*`-vs-`APIFY_*` in opposite
+		// Byte-identical to each other: the two SDKs resolve `ACTOR_*`-vs-`APIFY_*` in opposite
 		// precedence order, so letting them ever diverge would size a run differently per SDK.
 		expect(env?.ACTOR_EVENTS_WEBSOCKET_URL).toBe(env?.APIFY_ACTOR_EVENTS_WS_URL);
 
-		// No token, no query string at all - this endpoint has no authentication (`api/events-ws.ts`).
+		// No token, no query string at all: this endpoint has no authentication (`api/events-ws.ts`).
 		const parsedUrl = new URL(env!.ACTOR_EVENTS_WEBSOCKET_URL!.replace(/^ws:/, 'http:'));
 		expect(parsedUrl.search).toBe('');
 		expect(parsedUrl.pathname).toBe(`/actor-runtime/events/${run.id}`);
@@ -210,9 +210,9 @@ describe('actor version envVars are applied to the run container env', () => {
 		expect(env?.APIFY_MEMORY_MBYTES).toBe('2048');
 		expect(env?.ACTOR_MEMORY_MBYTES).toBe(env?.APIFY_MEMORY_MBYTES);
 
-		// 2048 / 4096 = 0.5 core - the same ratio the CPU limit itself uses (`resources.ts`).
+		// 2048 / 4096 = 0.5 core, the same ratio the CPU limit itself uses (`resources.ts`).
 		expect(env?.APIFY_DEDICATED_CPUS).toBe('0.5');
-		// No `ACTOR_`-prefixed counterpart at all - apify-sdk-js's own `ENV_MAP` has no dedicated-CPU key.
+		// No `ACTOR_`-prefixed counterpart at all: apify-sdk-js's own `ENV_MAP` has no dedicated-CPU key.
 		expect(Object.hasOwn(env!, 'ACTOR_DEDICATED_CPUS')).toBe(false);
 	});
 
@@ -278,7 +278,7 @@ describe('run metadata env vars (input key, build, user, timestamps), as on the 
 		return actor;
 	}
 
-	it('tells the container its input key, build, owner and timestamps, in both spellings', async () => {
+	it('tells the container its input key, build, owner, and timestamps, in both spellings', async () => {
 		const actor = await seedBuiltActor('env-metadata-actor');
 		const me = await server.client.user('me').get();
 

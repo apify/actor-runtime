@@ -1,19 +1,19 @@
 /**
  * E2E coverage for per-Actor debug mode (`actor-driver.md`'s "Debug mode" section), driven entirely by
- * `apify` commands per `requirements/test.md`'s CLI-only rule - except the one narrow exception that
+ * `apify` commands per `requirements/test.md`'s CLI-only rule, except the one narrow exception that
  * same rule now documents: this test opens a raw TCP/HTTP check against the published debug port,
  * because the workflow under test is an IDE attach and no `apify` command can express it.
  *
- * Deliberately does NOT use `apify call` (which blocks until the run finishes) to start the debug run -
+ * Deliberately does NOT use `apify call` (which blocks until the run finishes) to start the debug run:
  * a debug run pauses indefinitely until a debugger attaches, which this test never does, so `apify call`
- * would simply hang for its whole timeout. Instead it starts the run the same way `apify call` itself
+ * would hang for its whole timeout. Instead it starts the run the same way `apify call` itself
  * does under the hood: `POST /v2/actors/:actorId/runs`, reachable as a stock CLI command via
- * `apify api POST actors/<id>/runs` - the run record comes back immediately (`READY`, about to become
+ * `apify api POST actors/<id>/runs`. The run record comes back immediately (`READY`, about to become
  * `RUNNING`), so this test can poll its log and abort it explicitly.
  *
  * Each sample Actor's own image invokes its interpreter directly already (`samples/actor_ts/Dockerfile`:
  * `CMD ["node", "dist/main.js"]`; `samples/actor_py/Dockerfile`: `CMD ["python3", "-m", "src"]`), so
- * `language: "auto"` resolves correctly for both with zero Actor-side changes - exactly the "zero
+ * `language: "auto"` resolves correctly for both with zero Actor-side changes: exactly the "zero
  * cooperation" property this feature promises.
  */
 import { fileURLToPath } from 'node:url';
@@ -71,21 +71,21 @@ function abortRun(runId: string, env: NodeJS.ProcessEnv): RunApi {
 }
 
 /**
- * `GET actor-runs/<id>/log` (no `?stream=true`) rather than the CLI's own `apify runs log <id>` command -
+ * `GET actor-runs/<id>/log` (no `?stream=true`) rather than the CLI's own `apify runs log <id>` command,
  * deliberately: that command's own `outputJobLog` helper streams and blocks until the log ends whenever
  * the job is non-terminal, with no timeout applied by `runs log` itself. A paused debug run stays
  * `RUNNING` until this test explicitly aborts it, so `apify runs log` would hang for the run's own
- * lifetime instead of returning the log as it currently stands - exactly what polling here needs.
+ * lifetime instead of returning the log as it currently stands, exactly what polling here needs.
  * `apify api GET` is a single, non-streaming fetch of the exact same plain-text endpoint either way.
  */
 function currentLog(runId: string, env: NodeJS.ProcessEnv): string {
 	return apify(['api', 'GET', `actor-runs/${runId}/log`], { cwd: REPO_ROOT, env });
 }
 
-/** A bare TCP connect to `127.0.0.1:port` - succeeds the moment something is listening, with no protocol
+/** A bare TCP connect to `127.0.0.1:port`: succeeds the moment something is listening, with no protocol
  * handshake at all. Used for the Python case: debugpy's own listen socket accepts a raw TCP connection
  * before any DAP handshake happens. This only proves the port is reachable and something is listening,
- * not that a real IDE could attach - asserting a full DAP initialize/attach/configurationDone handshake
+ * not that a real IDE could attach: asserting a full DAP initialize/attach/configurationDone handshake
  * is deliberately out of scope for this test. */
 function canConnectTcp(port: number): Promise<boolean> {
 	return new Promise((resolve) => {
@@ -102,7 +102,7 @@ function canConnectTcp(port: number): Promise<boolean> {
 	});
 }
 
-/** Node's inspector protocol answers `GET /json/list` with a JSON array describing the debug target -
+/** Node's inspector protocol answers `GET /json/list` with a JSON array describing the debug target,
  * served the moment `--inspect-brk` starts listening, before any client ever attaches over the
  * websocket. A genuine protocol-level check, not just "something is listening on this port". */
 async function nodeInspectorAnswers(port: number): Promise<boolean> {
@@ -117,9 +117,9 @@ async function nodeInspectorAnswers(port: number): Promise<boolean> {
 }
 
 /**
- * `helpers/wait.ts`'s `waitFor` itself, in isolation - no Docker, no `apify` CLI. Pins that an async
+ * `helpers/wait.ts`'s `waitFor` itself, in isolation: no Docker, no `apify` CLI. Pins that an async
  * `check` is genuinely `await`ed and retried on every poll, not just called once and compared against its
- * own pending Promise (which is never `=== undefined`) - the one property that helper exists to
+ * own pending Promise (which is never `=== undefined`): the one property that helper exists to
  * guarantee, in a file whose real assertions all require Docker to even run. It lives here, with the
  * first test to depend on it, rather than in a file of its own.
  */
@@ -151,11 +151,11 @@ describe('waitFor (self-check, no Docker required)', () => {
 		);
 		expect(result).toBe(4);
 		// `calls` reaching 4 (not 1) is the proof: an un-awaited `check()` call would compare its own
-		// pending Promise against `undefined` - always false-y `!==` - and return on the very first poll.
+		// pending Promise against `undefined` (always false-y `!==`) and return on the very first poll.
 		expect(calls).toBe(4);
 	});
 
-	it('treats a throwing check the same as one returning undefined - retried, not propagated', async () => {
+	it('treats a throwing check the same as one returning undefined: retried, not propagated', async () => {
 		let calls = 0;
 		const result = await waitFor(
 			() => {
@@ -224,7 +224,7 @@ describe('per-Actor debug mode: pause, published port, and abort while paused (r
 			const run = startRun(actorId, env);
 
 			// The attach line lands in the log before the container is even created (`docker-driver.ts`),
-			// so it should appear almost immediately - polled rather than assumed instantaneous.
+			// so it should appear almost immediately, polled rather than assumed instantaneous.
 			const log = await waitFor(
 				() => {
 					const text = currentLog(run.id, env);
@@ -238,7 +238,7 @@ describe('per-Actor debug mode: pause, published port, and abort while paused (r
 			expect(log).toContain('127.0.0.1:9229');
 			expect(log).toMatch(/Node/);
 			expect(log).toContain('NOT extended');
-			// No user code has run at all - not even `Actor.init()`'s own first log line.
+			// No user code has run at all, not even `Actor.init()`'s own first log line.
 			expect(log).not.toContain('Resources granted');
 			expect(log).not.toContain('Crawling up to');
 
@@ -250,7 +250,7 @@ describe('per-Actor debug mode: pause, published port, and abort while paused (r
 			);
 			expect(answered).toBe(true);
 
-			// Still paused - no debugger ever attached in this test, so the run must still be RUNNING, never
+			// Still paused: no debugger ever attached in this test, so the run must still be RUNNING, never
 			// SUCCEEDED/FAILED.
 			const stillRunning = getRun(run.id, env);
 			expect(stillRunning.status).toBe('RUNNING');
@@ -304,7 +304,7 @@ describe('per-Actor debug mode: pause, published port, and abort while paused (r
 			expect(log).toContain('NOT extended');
 
 			// The injected `sitecustomize.py` (`docker/sitecustomize.py`) prints its own "listening" line
-			// from *inside* the container, as real stdout - its presence is the diagnosable proof that
+			// from *inside* the container, as real stdout. Its presence is the diagnosable proof that
 			// injection actually worked, independent of the driver's own attach line above.
 			const sitecustomizeLog = await waitFor(
 				() => {
@@ -319,7 +319,7 @@ describe('per-Actor debug mode: pause, published port, and abort while paused (r
 				// eslint-disable-next-line no-control-regex
 				/\x1b\[34m\[actor-runtime\]\x1b\[0m debugpy is listening on 0\.0\.0\.0:5678/,
 			);
-			// No user code has run yet - not even the Actor's own first log line.
+			// No user code has run yet, not even the Actor's own first log line.
 			expect(sitecustomizeLog).not.toContain('Resources granted');
 			expect(sitecustomizeLog).not.toContain('Crawling up to');
 

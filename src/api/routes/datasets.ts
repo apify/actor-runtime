@@ -26,7 +26,7 @@ import type { ApiServerDeps } from '../server.js';
 
 type ResolveDataset = (req: Request) => Promise<StorageRecord | null>;
 
-/** Answers with a page of the dataset's items, honouring the items endpoint's query parameters. */
+/** Answers with a page of the dataset's items, honoring the items endpoint's query parameters. */
 export async function sendDatasetItems(
 	req: Request,
 	res: Response,
@@ -52,7 +52,7 @@ export async function sendDatasetItems(
 
 	// Unlike every other list endpoint, the real Apify API returns dataset items as a bare JSON
 	// array with pagination metadata in `x-apify-pagination-*` headers, not a `{data:{...}}`
-	// envelope - confirmed against apify-client-js's `_createPaginationList` (`dataset.ts`),
+	// envelope. Confirmed against apify-client-js's `_createPaginationList` (`dataset.ts`),
 	// which reads `response.data` directly as the items array and every count from headers.
 	res.set({
 		'x-apify-pagination-total': String(page.total),
@@ -65,9 +65,9 @@ export async function sendDatasetItems(
 }
 
 /**
- * The dataset operation surface, parameterised over how the dataset's storage record is resolved -
+ * The dataset operation surface, parameterized over how the dataset's storage record is resolved:
  * directly by `:datasetId`, or via a run's `defaultDatasetId` for the `actor-runs/:runId/dataset/*`
- * aliases. Both mount points get byte-identical behaviour.
+ * aliases. Both mount points get byte-identical behavior.
  */
 export function mountDatasetOperations(
 	router: Router,
@@ -109,7 +109,7 @@ export function mountDatasetOperations(
 			}
 			const dataset = await openDataset(record.id);
 			await dataset.pushData(body);
-			// The platform's synthetic per-item pay-per-event charge (`services/charging.ts`) - a no-op for
+			// The platform's synthetic per-item pay-per-event charge (`services/charging.ts`): a no-op for
 			// every dataset that is not a pay-per-event run's default dataset.
 			await recordDefaultDatasetItems(deps.driver, record.id, Array.isArray(body) ? body.length : 1);
 			sendData(res, null, 201);
@@ -185,7 +185,7 @@ export function mountDatasets(router: Router, deps: ApiServerDeps): void {
 			const record = await resolveStorageParam(req, 'datasetId', 'dataset');
 			// Matches the real platform and this API's own documented contract (api.md's response
 			// envelopes section): a missing id 404s with `record-not-found`, the same as every other
-			// resource's DELETE - the public API answers `record-not-found` for a missing storage id on
+			// resource's DELETE. The public API answers `record-not-found` for a missing storage id on
 			// every storage type before ever reaching a delete.
 			if (!record) throw recordNotFound();
 			await dropStorage(record);

@@ -4,7 +4,7 @@
  * an idle run is wound down, and the next request starts a fresh one that sees the previous run's
  * totals. `samples/actor_standby_web` covers the two kinds of callers: an external client at the
  * platform-shaped `*.localhost` standby URL, and another Actor's run calling from its container. The
- * requests themselves are plain HTTP and a websocket - the narrow exception `test.md` allows, since no
+ * requests themselves are plain HTTP and a websocket: the narrow exception `test.md` allows, since no
  * `apify` command sends one; every other assertion reads `apify` output.
  */
 import http from 'node:http';
@@ -70,7 +70,7 @@ async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * A GET to a `http://<label>.localhost:3333` standby URL, sent the way a browser does: to loopback, with the
+ * A GET to an `http://<label>.localhost:3333` standby URL, sent the way a browser does: to loopback, with the
  * URL's host in the `Host` header. This process's resolver, unlike a browser's, does not map `*.localhost`.
  */
 function getByHost(standbyUrl: string, path: string): Promise<{ status: number; body: string }> {

@@ -32,7 +32,7 @@ describe('resolveDockerfileLocation', () => {
 		]);
 	});
 
-	it('B: resolves "../Dockerfile" to the root Dockerfile (samples/actor_ts/py layout) - byte-identical to today\'s implicit default', () => {
+	it('B: resolves "../Dockerfile" to the root Dockerfile (samples/actor_ts/py layout), byte-identical to today\'s implicit default', () => {
 		const result = resolveDockerfileLocation([
 			actorJson({ dockerfile: '../Dockerfile' }),
 			text('Dockerfile', 'FROM node:20\n'),
@@ -131,7 +131,7 @@ describe('resolveDockerfileLocation', () => {
 		});
 	});
 
-	describe('F: nothing resolves - the bundled default is injected', () => {
+	describe('F: nothing resolves: the bundled default is injected', () => {
 		it('injects the bundled default Dockerfile, verbatim, as an extra Dockerfile-named SourceFile', () => {
 			const result = resolveDockerfileLocation([
 				actorJson({ name: 'no-dockerfile-actor' }),
@@ -187,7 +187,7 @@ describe('resolveDockerfileLocation', () => {
 			expect(result.reason).toBe('invalid-dockerfile-field');
 		});
 
-		it('an empty string is treated as "names nothing" - warn and fall through, never the invalid-format failure', () => {
+		it('an empty string is treated as "names nothing": warn and fall through, never the invalid-format failure', () => {
 			const result = resolveDockerfileLocation([
 				actorJson({ dockerfile: '' }),
 				text('.actor/Dockerfile', 'FROM node:20\n'),
@@ -286,7 +286,7 @@ describe('resolveDockerfileLocation', () => {
 	});
 
 	describe('.actor/actor.json parses to a non-object value', () => {
-		it('content is exactly "null" (JSON5-parseable, non-object) - falls through to candidate 2, no crash', () => {
+		it('content is exactly "null" (JSON5-parseable, non-object): falls through to candidate 2, no crash', () => {
 			const result = resolveDockerfileLocation([actorJson('null'), text('.actor/Dockerfile', 'FROM node:20\n')]);
 
 			expect(result.outcome).toBe('resolved');

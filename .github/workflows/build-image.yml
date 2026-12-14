@@ -4,7 +4,7 @@ name: Build Docker image
 # multi-arch manifest per tag, so a single tag serves x86_64 Linux/Windows-WSL2/Intel Mac and arm64
 # (Apple Silicon, Ampere) alike.
 #
-# Dispatched by hand, it always builds the branch it was dispatched from ("Use workflow from") - manual
+# Dispatched by hand, it always builds the branch it was dispatched from ("Use workflow from"): manual
 # dispatch has no ref input, so there is no second branch to keep in sync with the one you picked.
 # `release.yml` calls it with `ref` set to the release commit, which is not the commit it was dispatched from.
 on:
@@ -98,7 +98,7 @@ jobs:
                     exit 1
                   fi
                   sha=$(git rev-parse --short HEAD)
-                  # The `<branch>-<sha>` tag is the immutable one - `<branch>` and `latest` move.
+                  # The `<branch>-<sha>` tag is the immutable one: `<branch>` and `latest` move.
                   tags="${IMAGE}:${slug}-${sha}"
                   tags="${tags}"$'\n'"${IMAGE}:${slug}"
                   if [ -n "$EXTRA_TAG" ]; then
@@ -114,7 +114,7 @@ jobs:
                   } >> "$GITHUB_OUTPUT"
                   echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-            # Emulation for any target platform the runner isn't. Only the final stage is emulated -
+            # Emulation for any target platform the runner is not. Only the final stage is emulated:
             # the Dockerfile's builder stages are pinned to $BUILDPLATFORM and run natively.
             - uses: docker/setup-qemu-action@v3.7.0
             - uses: docker/setup-buildx-action@v3.12.0

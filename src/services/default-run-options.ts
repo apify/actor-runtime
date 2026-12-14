@@ -1,5 +1,5 @@
 /**
- * An Actor's `defaultRunOptions`: the platform's field set, defaults and validation rules (apify-core's
+ * An Actor's `defaultRunOptions`: the platform's field set, defaults, and validation rules (apify-core's
  * `ActorRunOptionsSchema`). They apply to a run whenever its caller leaves the matching option out.
  */
 import type { ActorDefaultRunOptionsRecord, ActorRecord } from '../storage/entities.js';

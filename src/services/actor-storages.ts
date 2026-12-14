@@ -1,6 +1,6 @@
 /**
- * `.actor/actor.json`'s `storages.datasets` - the named datasets every run of the Actor gets besides its
- * default one - read at build time and created at run start, as on the platform.
+ * `.actor/actor.json`'s `storages.datasets` (the named datasets every run of the Actor gets besides its
+ * default one), read at build time and created at run start, as on the platform.
  */
 import type { RunRecord, SourceFile } from '../storage/entities.js';
 import { parseActorJson } from './actor-source-files.js';

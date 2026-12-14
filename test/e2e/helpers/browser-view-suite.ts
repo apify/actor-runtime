@@ -39,7 +39,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..', '..', '..');
 
 /** Server-rendered, unlike the samples' default `crawlee.dev`, whose links appear only after client-side
- * hydration - so the crawl had to wait for `load` and kept blowing the 60s navigation budget. */
+ * hydration, so the crawl had to wait for `load` and kept blowing the 60s navigation budget. */
 export const CRAWL_START_URL = 'https://demo-webstore.apify.org/';
 
 export interface BrowserViewSample {
@@ -205,7 +205,7 @@ export function describeBrowserViewSuite(sample: BrowserViewSample): void {
 				expect(await endedPage.text()).toContain('This run has ended');
 				await expect(readMirrorGreeting(run.id, 10_000)).rejects.toThrow(/1008/);
 			},
-			// One retry: the sample crawls a real external site (deliberately - the route out of an Actor is part
+			// One retry: the sample crawls a real external site (deliberately: the route out of an Actor is part
 			// of what is tested), and CI runners occasionally see its navigations time out; a defect reproduces.
 			{ timeout: 10 * 60 * 1000, retry: 1 },
 		);

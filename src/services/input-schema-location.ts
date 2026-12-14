@@ -1,6 +1,6 @@
 /**
  * Which input schema a build carries, resolved from the version's pushed `sourceFiles`
- * (`actor-driver.md`'s "Input schema, validation and defaults").
+ * (`actor-driver.md`'s "Input schema, validation, and defaults").
  *
  * The candidate order is `apify-cli`'s own `readInputSchema`, so a developer's local
  * `apify validate-schema` and this build agree on which file is the Actor's schema. Case-insensitive

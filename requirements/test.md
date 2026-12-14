@@ -1,29 +1,29 @@
 # Test layers
 
-- Beside the mandatory CLI-only end-to-end test below, the implementation also carries unit tests (pure logic; no Docker, no storage on disk) and integration tests (a real HTTP server backed by real on-disk storage, driven by a real `apify-client`, covering storages CRUD, request-queue conformance, actors/builds/runs/logs, and the console pages). They do not replace the mandatory e2e test; they run without Docker so the suite works in environments where the Docker-dependent e2e test cannot.
+- Beside the mandatory CLI-only end-to-end test below, the implementation also carries unit tests (pure logic; no Docker, no storage on disk) and integration tests (a real HTTP server backed by real on-disk storage, driven by a real `apify-client`, covering storages CRUD, request-queue conformance, Actors/builds/runs/logs, and the console pages). They do not replace the mandatory e2e test; they run without Docker so the suite works in environments where the Docker-dependent e2e test cannot.
 
 # Continuous integration
 
-- CI (GitHub Actions) runs on every pull request and on pushes to the main branches: build, lint, format check, and all test layers, with the mandatory CLI-only e2e suite below executing against a real Docker daemon. A missing daemon fails the CI job - the e2e suite never silently skips.
+- CI (GitHub Actions) runs on every pull request and on pushes to the main branches: build, lint, format check, and all test layers, with the mandatory CLI-only e2e suite below executing against a real Docker daemon. A missing daemon fails the CI job: the e2e suite never silently skips.
 - CI runs each e2e file as its own job, in parallel; locally the files run one after another (each starts a runtime container on the fixed ports).
 - The e2e suite gives the sample Actors' runs more memory than the samples' own defaults, so the runs are not CPU-starved; only the tests that check a run's memory keep the sample's default.
-- CI runs the e2e suite against the `apify-cli` the runtime is developed together with - the CLI's unreleased `master` branch - not the published one, so the two stay compatible. Locally the suite uses the published CLI unless pointed at another build (`ACTOR_RUNTIME_E2E_APIFY_CLI`).
-- Beside the hosted Linux runners (Docker and Podman, x86_64 and arm64), CI runs the e2e tests of the features that behave differently on a developer's Mac - where the engine lives in a VM, host folders are shared into it, and amd64-only images run under emulation - on a self-hosted Apple Silicon runner: the advanced run modes (debug, live dev folder, browser view), the live view of a run's web server, and Standby; against Docker, and against Podman both rootless and rootful. Each job starts from a fresh engine and leaves the machine as it found it. It never runs for pull requests from forks.
+- CI runs the e2e suite against the `apify-cli` the runtime is developed together with (the CLI's unreleased `master` branch), not the published one, so the two stay compatible. Locally the suite uses the published CLI unless pointed at another build (`ACTOR_RUNTIME_E2E_APIFY_CLI`).
+- Beside the hosted Linux runners (Docker and Podman, x86_64 and arm64), CI runs the e2e tests of the features that behave differently on a developer's Mac (where the engine lives in a VM, host folders are shared into it, and amd64-only images run under emulation) on a self-hosted Apple Silicon runner: the advanced run modes (debug, live dev folder, browser view), the live view of a run's web server, and Standby; against Docker, and against Podman both rootless and rootful. Each job starts from a fresh engine and leaves the machine as it found it. It never runs for pull requests from forks.
 
 # Mandatory end-to-end tests
 
-- All end-to-end tests can use only Apify cli commands to emulate user workflow.
+- All end-to-end tests can use only Apify CLI commands to emulate user workflow.
 - **One narrow, explicit exception**: the debug-mode e2e test (`actor-driver.md`'s "Debug mode" section)
   may connect directly to the published debug port to emulate an IDE attaching a debugger, since no
   `apify` command can express that. Every other assertion in that test (the pause, the attach log line,
   the abort) still goes through `apify` commands only, same as every other e2e case.
 - **A second narrow exception of the same kind**: the browser-view e2e test may open the console's viewer
-  page and its websocket directly, to emulate a developer's browser opening the view. Everything else in it
+  page and its WebSocket directly, to emulate a developer's browser opening the view. Everything else in it
   goes through `apify` commands.
-- **A third narrow exception**: the Standby e2e test calls standby URLs directly (HTTP, websocket).
-- For asserting the test results, the tests must inspect the return values of the Apify cli commands.
+- **A third narrow exception**: the Standby e2e test calls standby URLs directly (HTTP, WebSocket).
+- For asserting the test results, the tests must inspect the return values of the Apify CLI commands.
 - The e2e suite requires a reachable Docker daemon (it builds and runs real Actor containers) and
-  detects its absence, failing in such case.
+  detects its absence, failing in such a case.
 - The same suite must pass unchanged against Podman, rootful or rootless, selected through
   `CONTAINER_CLI` and `DOCKER_HOST`. The suite starts the runtime container with the command
   `apify runtime start` uses on that engine, so CI covers the CLI's own start commands. CI runs every e2e file, browser view included, against Docker and
@@ -35,12 +35,12 @@
 
 ## Actor full dev loop
 
-Test case must verify full Actor development flow:
+The test case must verify the full Actor development flow:
 
-- Use sample actors (one for TypeScript actor and one Python actor)
-- Push and build Actor in local actor runtime `apify push`
-- Run each sample Actor in the local actor runtime with `apify call --input '{"maxPages":N}'` for at least two different values of `N`, waiting for each run to finish
-- Assert via `apify datasets info <default dataset id>` that the default dataset's `itemCount` tracks `N` - the assertion is input-dependent, not just "some items exist"
+- Use sample Actors (one TypeScript Actor and one Python Actor)
+- Push and build the Actor in the local Actor runtime with `apify push`
+- Run each sample Actor in the local Actor runtime with `apify call --input '{"maxPages":N}'` for at least two different values of `N`, waiting for each run to finish
+- Assert via `apify datasets info <default dataset id>` that the default dataset's `itemCount` tracks `N`: the assertion is input-dependent, not just "some items exist"
 - Cover the input schema through the CLI too (`actor-driver.md`): `apify call` with no `--input` must run on the schema's defaults, asserted from the run's own `INPUT`, and `apify call` with an input the schema rejects must fail, naming the offending field
 
 ## Browser view
@@ -62,7 +62,7 @@ Test case must verify full Actor development flow:
 
 ## Monorepo Actors
 
-- Both Actors of `samples/actor_monorepo` push, build and run with the shared Dockerfile, input schema and
+- Both Actors of `samples/actor_monorepo` push, build, and run with the shared Dockerfile, input schema, and
   package.
 - A build fails or succeeds as the platform's Git build of the same repository would.
 - Runs only with an `apify-cli` that supports monorepo Actors (`ACTOR_RUNTIME_E2E_APIFY_CLI` points the

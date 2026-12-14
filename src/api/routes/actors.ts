@@ -148,7 +148,7 @@ async function resolveVersionParam(req: Parameters<typeof resolveActorParam>[0])
 	return { actor, version };
 }
 
-/** The version as stored, so a response shows its secrets exactly as a later read will - encrypted, as
+/** The version as stored, so a response shows its secrets exactly as a later read will: encrypted, as
  * the platform answers from the stored version too. */
 function storedVersion(actor: ActorRecord | null, versionNumber: string): ActorVersionRecord {
 	const version = actor && findVersion(actor, versionNumber);
@@ -189,7 +189,7 @@ export function runOptionsFromQuery(req: Request): Omit<ActorRunRequest, 'input'
 	return Object.fromEntries(Object.entries(options).filter(([, value]) => value !== undefined));
 }
 
-/** Starts a run the way `POST /actors/:actorId/runs` does - shared with the `run-sync` endpoints. */
+/** Starts a run the way `POST /actors/:actorId/runs` does. Shared with the `run-sync` endpoints. */
 export async function startRunFromRequest(req: Request, deps: ApiServerDeps): Promise<RunRecord> {
 	const actor = await resolveActorParam(req);
 	if (!actor) throw recordNotFound();
@@ -201,7 +201,7 @@ export async function startRunFromRequest(req: Request, deps: ApiServerDeps): Pr
 	});
 }
 
-/** Starts a run of the caller's own `actor` - shared by Actor and task runs. */
+/** Starts a run of the caller's own `actor`. Shared by Actor and task runs. */
 export async function startActorRun(
 	req: Request,
 	deps: ApiServerDeps,
@@ -214,7 +214,7 @@ export async function startActorRun(
 		// `no-such-tag` names the tag, matching base behavior exactly. `build-deleted` (the tag
 		// exists, but its BuildRecord was removed via `DELETE /actor-builds/:buildId`, which does
 		// not clear the tag pointing at it) throws the same bare `recordNotFound()` base did for
-		// this case too - not a custom message - so run-start stays byte-for-byte base-identical
+		// this case too, not a custom message, so run-start stays byte-for-byte base-identical
 		// for every input class; `resolveTaggedBuild` (services/builds.ts) only exists so this
 		// route and the dev-folder probe can each still branch on *which* reason it was, without
 		// duplicating the tag/build lookup itself.
@@ -232,8 +232,8 @@ export async function startActorRun(
 
 	// `resolveProxyPassword(requireUser(req))` is the *run owner's* proxy password, not just "the
 	// caller's": `actor` was resolved via `resolveActorParam(req)` above, so
-	// `actor.userId === requireUser(req).id` always holds - the caller can only ever start a run on
-	// their own Actor - which makes the two the same user record (`actor-driver.md`'s "one
+	// `actor.userId === requireUser(req).id` always holds (the caller can only ever start a run on
+	// their own Actor), which makes the two the same user record (`actor-driver.md`'s "one
 	// harvested-per-account password used specifically for each user").
 	return startRun(deps.driver, actor, build, {
 		input: processed.input,

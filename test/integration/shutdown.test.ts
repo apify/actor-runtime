@@ -20,9 +20,9 @@ import { unavailableDriver } from './helpers/test-server.js';
 /**
  * Regression coverage for the graceful-shutdown deadlock: before the fix, closing the API server would
  * never resolve while a `?stream=true` log response stayed open (`apify push`/`apify call`'s common
- * case), so `shutdownStorage()` - and its `teardown()` flush of every open request queue - never ran.
+ * case), so `shutdownStorage()` (and its `teardown()` flush of every open request queue) never ran.
  * The second `it` below covers the exact same bug class recurring for the events websocket
- * (`api/events-ws.ts`) - see its own doc comment for the full evidence that `closeAllConnections()` does
+ * (`api/events-ws.ts`). See its own doc comment for the full evidence that `closeAllConnections()` does
  * not reach an already-upgraded socket the way it reaches an ordinary open HTTP response.
  */
 describe('gracefulShutdown', () => {
@@ -89,7 +89,7 @@ describe('gracefulShutdown', () => {
 		expect(res.status).toBe(200);
 		const reader = res.body!.getReader();
 		// Start consuming, so the connection is genuinely established and held open. `closeServer`'s
-		// `closeAllConnections()` forcibly destroys this socket, which rejects this read - caught here
+		// `closeAllConnections()` forcibly destroys this socket, which rejects this read, caught here
 		// rather than left as an unhandled rejection surfacing later, asynchronously, in whatever test
 		// happens to be running at the time.
 		void reader.read().catch(() => undefined);
@@ -109,7 +109,7 @@ describe('gracefulShutdown', () => {
 		await reader.cancel().catch(() => undefined);
 	});
 
-	it('resolves promptly even while a live events-websocket client is connected to a RUNNING run - graceful shutdown must not hang on an upgraded socket', async () => {
+	it('resolves promptly even while a live events-websocket client is connected to a RUNNING run: graceful shutdown must not hang on an upgraded socket', async () => {
 		dataDir = await mkdtemp(join(tmpdir(), 'actor-runtime-shutdown-ws-'));
 		bootstrapStorage(dataDir);
 		await openRegistries();
@@ -122,7 +122,7 @@ describe('gracefulShutdown', () => {
 		consoleServer = await new Promise<Server>((resolve) => {
 			const s = consoleApp.listen(0, () => resolve(s));
 		});
-		// Attached the same way `index.ts` attaches it in production - on the same `http.Server`
+		// Attached the same way `index.ts` attaches it in production: on the same `http.Server`
 		// `apiApp.listen()` returned, never a second port.
 		eventsWebSocketServer = attachEventsWebSocket(apiServer);
 		const { port } = apiServer.address() as AddressInfo;
@@ -152,7 +152,7 @@ describe('gracefulShutdown', () => {
 			ws.once('open', () => resolve());
 			ws.once('error', reject);
 		});
-		// Deliberately never closed by this test before `gracefulShutdown` runs - simulating the ordinary
+		// Deliberately never closed by this test before `gracefulShutdown` runs, simulating the ordinary
 		// case, not an edge case: `ACTOR_EVENTS_WEBSOCKET_URL` is now set on every run and neither SDK ever
 		// disconnects on its own mid-run, so a live run with a still-connected SDK socket at the moment
 		// `SIGTERM`/`SIGINT` arrives is the common shutdown scenario, not a rare one.

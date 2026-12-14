@@ -3,15 +3,15 @@
 A sample Actor that only logs, showing the environment variables in `.actor/actor.json` and a secret
 input field:
 
-- `BUILD_GREETING` - read by the Dockerfile during the build. The build fails without it.
-- `RUN_GREETING` - a plain variable read by the run.
-- `API_KEY` - a secret read by the run. The run prints it, and the run log masks it as `*********`.
-- `password` input field - a secret input (`isSecret` in `.actor/input_schema.json`), stored encrypted
+- `BUILD_GREETING`: read by the Dockerfile during the build. The build fails without it.
+- `RUN_GREETING`: a plain variable read by the run.
+- `API_KEY`: a secret read by the run. The run prints it, and the run log masks it as `*********`.
+- `password` input field: a secret input (`isSecret` in `.actor/input_schema.json`), stored encrypted
   and decrypted by `Actor.getInput()` in the run. The run prints it too, and the log does **not** mask
   it: only secret env vars (and `APIFY_TOKEN`) are masked, as on the platform.
 
-Environment variables reach the build only with the version's "Apply environment variables also to the
-build process" setting (`applyEnvVarsToBuild`) on. It is off by default, and `apify push` cannot turn
+Environment variables reach the build only with the version's **Apply environment variables also to the
+build process** setting (`applyEnvVarsToBuild`) on. It is off by default, and `apify push` cannot turn
 it on, so the first push fails the build:
 
 ```sh

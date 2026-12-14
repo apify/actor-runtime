@@ -10,14 +10,14 @@
  */
 
 /**
- * Apify's design-system color tokens - a hand-picked subset of `@apify/ui-library`'s
+ * Apify's design-system color tokens: a hand-picked subset of `@apify/ui-library`'s
  * `style/colors/tokens.light.css` and `tokens.dark.css` (Apache-2.0, public on npm), copied verbatim,
  * light values here and the dark overrides below.
  *
  * Copied rather than depended on, deliberately: `@apify/ui-library` is a React + styled-components
  * library whose runtime this server-rendered HTML has no use for, and pulling it in for two files of
- * custom properties would put React, Radix and ~25 other packages into the runtime image. The token
- * *names* are upstream's, unchanged, so adopting the real files later is a delete plus an import - and
+ * custom properties would put React, Radix, and ~25 other packages into the runtime image. The token
+ * *names* are upstream's, unchanged, so adopting the real files later is a delete plus an import, and
  * the palette can be re-synced by diffing against the package.
  *
  * Only tokens this stylesheet actually uses are here; upstream ships ~150 per theme.
@@ -98,7 +98,7 @@ const COLOR_TOKENS = `:root {
  *   dependency on every page. Both are used only if the reader already has them, falling back to the
  *   platform's own UI and monospace faces.
  *
- * Styling is by element selector wherever possible. `templates.ts` emits bare `<a>`, `<table>` and
+ * Styling is by element selector wherever possible. `templates.ts` emits bare `<a>`, `<table>`, and
  * `<h2>` markup that several integration tests assert on as exact strings (e.g.
  * `settings-console.test.ts`'s check for the header's `/settings` anchor), so adding class attributes
  * to that markup would break them for no visual gain.

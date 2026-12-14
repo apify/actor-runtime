@@ -60,7 +60,7 @@ export interface RunUsage {
 	usageUsd: PlatformUsage;
 	/** Per-event totals; present only on a pay-per-event run. */
 	eventUsage?: RunEventUsage;
-	/** Platform usage USD plus event USD - everything the runtime can price for this run. */
+	/** Platform usage USD plus event USD: everything the runtime can price for this run. */
 	usageTotalUsd: number;
 	/** The components of `usageTotalUsd`, for the console's breakdown: platform usage is the compute
 	 * units plus the storage operations. */
@@ -72,7 +72,7 @@ export interface RunUsage {
 }
 
 /** A `READY` run has no container yet, so it has consumed nothing. A resurrected run's current
- * incarnation counts from `resurrectedAt`, on top of what the run consumed before - the time it spent
+ * incarnation counts from `resurrectedAt`, on top of what the run consumed before: the time it spent
  * finished in between is not run time. */
 export function runDurationMillis(
 	run: Pick<RunRecord, 'status' | 'startedAt' | 'finishedAt' | 'resurrectedAt' | 'stats'>,

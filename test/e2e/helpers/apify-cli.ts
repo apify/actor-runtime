@@ -6,7 +6,7 @@ import { join } from 'node:path';
 /**
  * Set to a built `apify-cli` entry script (`<apify-cli checkout>/dist/apify.js`, or the installed
  * package's `node_modules/apify-cli/dist/apify.js`) to drive the suite with that CLI instead of the
- * published one - for runtime features whose CLI side is not released yet. CI always sets it, to the
+ * published one, for runtime features whose CLI side is not released yet. CI always sets it, to the
  * CLI built from its `actor-runtime` branch (`ci.yml`'s `apify-cli` job): the runtime and the CLI are
  * developed together, and the suite is what keeps them compatible.
  */
@@ -15,7 +15,7 @@ const LOCAL_APIFY_CLI_ENV_VAR = 'ACTOR_RUNTIME_E2E_APIFY_CLI';
 /**
  * Memory the suite asks for on every run it starts, where the run's memory is not itself under test:
  * the samples' own defaults (`defaultMemoryMbytes`, 128 MB per page for `actor_ts` / `actor_py`) buy
- * the platform's matching CPU share - a thirty-second of a core at 128 MB (`resources.ts`) - and a
+ * the platform's matching CPU share, a thirty-second of a core at 128 MB (`resources.ts`), and a
  * run that small spends over a minute starting Node and fetching one page. The CI jobs set this per
  * machine (`ci.yml`: more on the macOS runner, whose VM has the memory and cores to spare); 1 GB, a
  * quarter core, is the floor.
@@ -33,7 +33,7 @@ export const RUN_MEMORY_PARAMS = { memory: RUN_MEMORY_MBYTES };
 
 /**
  * By default the stock, unmodified `apify-cli` from npm (v1.8.0 or newer, per `cli.md`) via `npx`, so the
- * e2e suite does not require a global install. No fork/patch of the CLI - exactly `cli.md`'s contract.
+ * e2e suite does not require a global install. No fork/patch of the CLI: exactly `cli.md`'s contract.
  */
 function apifyCommand(args: string[]): [string, string[]] {
 	const localCli = process.env[LOCAL_APIFY_CLI_ENV_VAR];
@@ -65,8 +65,8 @@ function spawnApify(args: string[], options: ApifyOptions): ReturnType<typeof sp
 }
 
 /**
- * Like `apify()`, but returns stdout AND stderr combined. The CLI writes human-readable output —
- * including the log content of `apify runs log` (see `outputJobLog`'s `process.stderr.write`) — to
+ * Like `apify()`, but returns stdout AND stderr combined. The CLI writes human-readable output,
+ * including the log content of `apify runs log` (see `outputJobLog`'s `process.stderr.write`), to
  * stderr, keeping stdout for machine-readable payloads, so log-content assertions must read stderr.
  */
 export function apifyAllOutput(args: string[], options: ApifyOptions): string {
@@ -86,7 +86,7 @@ export function apifyExpectingFailure(args: string[], options: ApifyOptions): st
 	return `${result.stdout}\n${result.stderr}`;
 }
 
-/** Any non-empty value works - the runtime creates a user for this token ad-hoc on its first API
+/** Any non-empty value works: the runtime creates a user for this token ad-hoc on its first API
  * request (`cli.md`'s User bootstrap), the same token throughout this e2e run mapping back to that one
  * user on every subsequent request. */
 const APIFY_TOKEN = 'anything';
@@ -96,7 +96,7 @@ const APIFY_TOKEN = 'anything';
  * every `apify` invocation in the e2e run. `apify-cli`'s credential store path derives from
  * `os.homedir()` (`lib/consts.ts`: `GLOBAL_CONFIGS_FOLDER = () => join(homedir(), '.apify')` ->
  * `AUTH_FILE_PATH = () => join(GLOBAL_CONFIGS_FOLDER(), 'auth.json')`), and Node's `os.homedir()`
- * itself honors `$HOME` on POSIX ("uses the $HOME environment variable if defined" - Node docs) -
+ * itself honors `$HOME` on POSIX ("uses the $HOME environment variable if defined", Node docs),
  * verified against the installed `apify-cli` source. Pointing `HOME` here means `apify login` below
  * writes and reads `<this dir>/.apify/auth.json`, never the real developer's/runner's `~/.apify`.
  * Call once in `beforeAll`; pass the returned path to `apifyEnv()` and `loginApifyCli()`.
@@ -125,13 +125,13 @@ export function apifyEnv(isolatedApifyHome: string): NodeJS.ProcessEnv {
 
 /**
  * Performs one genuine `apify login --token <token>` inside the isolated `$HOME` from
- * `createIsolatedApifyHome()` - the CLI's own supported bootstrap for the "already logged in" state
+ * `createIsolatedApifyHome()`: the CLI's own supported bootstrap for the "already logged in" state
  * (`commands/auth/login.ts#tryToLogin` -> `lib/utils.ts#getLoggedClient`), not a hand-written
  * `auth.json`. `login`'s own base-URL resolution (`getConsoleUrl().includes('localhost') ?
  * 'http://localhost:3333' : undefined`) targets this runtime because `apifyEnv()` sets
- * `APIFY_CONSOLE_URL` to `http://localhost:3000` - independent of `APIFY_CLIENT_BASE_URL` - verified
+ * `APIFY_CONSOLE_URL` to `http://localhost:3000` (independent of `APIFY_CLIENT_BASE_URL`), verified
  * against apify-cli's installed source. Any non-empty token works: the runtime creates a user for it ad
- * hoc on first use (fabricated unless the token resolves against the real platform -
+ * hoc on first use (fabricated unless the token resolves against the real platform,
  * `requirements/cli.md`).
  */
 export function loginApifyCli(cwd: string, isolatedApifyHome: string): void {

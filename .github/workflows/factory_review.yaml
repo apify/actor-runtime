@@ -19,7 +19,7 @@ jobs:
     factory-review:
         runs-on: ubuntu-latest
         timeout-minutes: 60
-        # Never cancel a running review: the action posts nothing from a cancelled run.
+        # Never cancel a running review: the action posts nothing from a canceled run.
         concurrency:
             group: factory-review-job-${{ github.event.pull_request.number }}
             cancel-in-progress: false

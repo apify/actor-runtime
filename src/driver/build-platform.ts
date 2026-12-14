@@ -1,13 +1,13 @@
 /**
  * The architecture the Apify platform builds and runs on, and the one a build is retried for when the
- * host's own has no base image to build from - several Apify base images (both Playwright ones) are
+ * host's own has no base image to build from: several Apify base images (both Playwright ones) are
  * published for `linux/amd64` only, so on arm64 the build dies on its first `FROM`. The engine emulates
  * amd64 there (Rosetta on Apple Silicon), slower than native.
  */
 export const COMPATIBILITY_BUILD_PLATFORM = 'linux/amd64';
 
 /** "Nothing here matches the platform I asked for", as Docker's classic builder, BuildKit (which
- * names the image, not the platform) and Podman each word it - Podman calls the list a manifest list
+ * names the image, not the platform), and Podman each word it. Podman calls the list a manifest list
  * up to 4 and an image index from 5 on, with the architecture quoted only in the newer wording. */
 const MISSING_MANIFEST_PATTERNS: readonly RegExp[] = [
 	/no matching manifest for (?<platform>\S+)/i,

@@ -38,7 +38,7 @@ function effectiveInput(result: ReturnType<typeof processActorInput>): Record<st
 	return JSON.parse(result.input.body.toString('utf8')) as Record<string, unknown>;
 }
 
-describe('processActorInput - defaults', () => {
+describe('processActorInput: defaults', () => {
 	it('fills every missing field from the schema and leaves provided ones alone', () => {
 		expect(effectiveInput(processActorInput(jsonInput({ maxPages: 7 }), SAMPLE_SCHEMA))).toEqual({
 			maxPages: 7,
@@ -160,7 +160,7 @@ describe('assignDefaults', () => {
 	});
 });
 
-describe('processActorInput - validation', () => {
+describe('processActorInput: validation', () => {
 	it("reports the platform's own message for a rejected value", () => {
 		expect(processActorInput(jsonInput({ maxPages: 0 }), SAMPLE_SCHEMA)).toEqual({
 			kind: 'invalid-input',
@@ -173,7 +173,7 @@ describe('processActorInput - validation', () => {
 	});
 
 	it('treats a required field that has a default as satisfied by that default', () => {
-		// `startUrl` is required and has a default - the platform relaxes exactly this case, since there
+		// `startUrl` is required and has a default: the platform relaxes exactly this case, since there
 		// is always a value for such a field by the time validation runs.
 		expect(effectiveInput(processActorInput(jsonInput({}), SAMPLE_SCHEMA))).toMatchObject({
 			startUrl: 'https://crawlee.dev/',
@@ -270,7 +270,7 @@ describe('processActorInput - validation', () => {
 	});
 });
 
-describe('processActorInput - malformed requests', () => {
+describe('processActorInput: malformed requests', () => {
 	it('rejects a body that is not sent as JSON', () => {
 		expect(
 			processActorInput({ body: Buffer.from('{}', 'utf8'), contentType: 'text/plain' }, SAMPLE_SCHEMA),

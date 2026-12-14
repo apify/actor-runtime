@@ -86,7 +86,7 @@ describe('synchronous runs', () => {
 		expect(response.data).toBe('');
 	});
 
-	it('run-sync-get-dataset-items answers 201 with the default dataset items, honouring the items parameters', async () => {
+	it('run-sync-get-dataset-items answers 201 with the default dataset items, honoring the items parameters', async () => {
 		scripted.setBehaviour(async (ctx) => {
 			const dataset = await openDataset(ctx.env.APIFY_DEFAULT_DATASET_ID!);
 			await dataset.pushData([

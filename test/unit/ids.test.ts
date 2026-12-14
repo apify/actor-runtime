@@ -33,7 +33,7 @@ describe('getRequestId parity with Crawlee', () => {
 		expect(getRequestId('http://example.com')).toBe(getRequestId('http://example.com'));
 	});
 
-	it('produces 15-character ids without +, / or =', () => {
+	it('produces 15-character ids without +, /, or =', () => {
 		const id = getRequestId('http://example.com/some/path?with=query&params=1');
 		expect(id).toHaveLength(15);
 		expect(id).not.toMatch(/[+/=]/);

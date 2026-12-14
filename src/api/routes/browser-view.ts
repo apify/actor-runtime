@@ -1,4 +1,4 @@
-/** `POST /actor-runtime/browser-view/:actorId` - the browser-view toggle, same shape and scoping as `debug-mode.ts`. */
+/** `POST /actor-runtime/browser-view/:actorId`: the browser-view toggle, same shape and scoping as `debug-mode.ts`. */
 import type { Router } from 'express';
 
 import { sendData } from '../envelope.js';

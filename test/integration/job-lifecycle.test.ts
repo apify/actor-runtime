@@ -5,14 +5,14 @@
  *     its timeout, distinct from a normal non-zero exit or build failure.
  *  2. Aborting a build genuinely interrupts it (the driver is asked to cancel, not just flagged), and an
  *     eventual completion write that races in after the abort can never overwrite the terminal `ABORTED`
- *     status - whichever write reaches the record first, the other is refused.
+ *     status: whichever write reaches the record first, the other is refused.
  *  3. Aborting a run is race-proof against the run's own completion handler the same way, including the
  *     pre-start ("abort during READY", before any container/build is ever created) window, and
  *     terminal-status immutability more generally (an already-terminal record refuses every further
  *     transition).
  *
  * All three are exercised with stub drivers (`test-server.ts`'s `fixed*`/`deferred*` factories), never
- * against a real Docker daemon (there is none in this sandbox - see `docker-driver.ts`'s doc comment).
+ * against a real Docker daemon (there is none in this sandbox: see `docker-driver.ts`'s doc comment).
  * `runInBackground`/`runBuildInBackground` are called directly (they are exported from their service
  * modules for exactly this purpose) so each scenario is driven deterministically via explicit awaits on
  * controllable promises, instead of racing real timers/timeouts.
@@ -56,7 +56,7 @@ async function seedActor(server: TestServerHandle, name: string): Promise<ActorR
 	return (await getRegistries().actors.get(created.id))!;
 }
 
-/** A SUCCEEDED build with a fake image, seeded directly (bypassing the driver) - mirrors the pattern
+/** A SUCCEEDED build with a fake image, seeded directly (bypassing the driver). Mirrors the pattern
  * already used by `actors-builds-runs.test.ts`. */
 async function seedSucceededBuild(actor: ActorRecord): Promise<BuildRecord> {
 	const build: BuildRecord = {
@@ -197,13 +197,13 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 	});
 
 	describe('finding 2: build abort is genuine and terminal-respecting', () => {
-		it('abort mid-build: ABORTED sticks even after the (uncancelled) build later "succeeds" - the late write is a no-op, and taggedBuilds is not clobbered', async () => {
+		it('abort mid-build: ABORTED sticks even after the (uncanceled) build later "succeeds" (the late write is a no-op, and taggedBuilds is not clobbered)', async () => {
 			const driver = deferredBuildDriver();
 			server = await startTestServer(driver);
 			const actor = await seedActor(server, 'abort-build-actor');
 
 			// Seed a previously-good tagged build so we can assert it survives the aborted build's late
-			// "success" untouched - this is the exact clobbering scenario the tag-recording guard fixes.
+			// "success" untouched: this is the exact clobbering scenario the tag-recording guard fixes.
 			await updateActor(actor.id, (current) =>
 				recordTaggedBuild(current, 'latest', 'previous-build-id', '0.0.1'),
 			);
@@ -229,7 +229,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			// Finding 2a: the driver was genuinely asked to interrupt the build (not a no-op flag).
 			expect(driver.abortBuildCalls).toEqual([record.id]);
 
-			// The stub can't actually cut the HTTP request to a real daemon, so simulate the worst case:
+			// The stub cannot actually cut the HTTP request to a real daemon, so simulate the worst case:
 			// the (in reality now-aborted) build "finishes" successfully anyway.
 			driver.resolveBuild({ imageId: 'late-image:latest' });
 			await bg; // let the background handler's now-guarded completion write run to completion
@@ -238,7 +238,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			expect(final?.status).toBe('ABORTED');
 			expect(final?.imageId).toBeUndefined();
 
-			// The aborted build's late "success" must not overwrite the actor's taggedBuilds entry - only
+			// The aborted build's late "success" must not overwrite the Actor's taggedBuilds entry: only
 			// a write that actually landed as SUCCEEDED is allowed to record itself against the tag.
 			const finalActor = await getRegistries().actors.get(actor.id);
 			expect(finalActor?.taggedBuilds.latest).toEqual({ buildId: 'previous-build-id', buildNumber: '0.0.1' });
@@ -265,8 +265,8 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			await driver.started;
 			driver.resolveBuild({ imageId: 'image:latest' });
 
-			// Poll the build record as tightly as a client can, and read the actor the instant it is
-			// SUCCEEDED - with the writes in the wrong order this observes the tag still missing.
+			// Poll the build record as tightly as a client can, and read the Actor the instant it is
+			// SUCCEEDED: with the writes in the wrong order this observes the tag still missing.
 			let observed: BuildRecord | null = null;
 			while (observed?.status !== 'SUCCEEDED') {
 				observed = await getRegistries().builds.get(record.id);
@@ -332,7 +332,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 
 		it('record already ABORTED (not just ABORTING) before runBuildInBackground even starts: bare-return, no driver call, no further write', async () => {
 			// Reachable because abortBuild's two-write ABORTING -> ABORTED sequence can complete before
-			// this function's own RUNNING transition attempt ever runs - there is no ordering guarantee
+			// this function's own RUNNING transition attempt ever runs: there is no ordering guarantee
 			// between the two (see the comment on the guard this exercises, `builds.ts`'s first `if` in
 			// `runBuildInBackground`).
 			const driver = neverStartDriver();
@@ -357,8 +357,8 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const final = await getRegistries().builds.get(record.id);
 			expect(final?.status).toBe('ABORTED');
 			// The bare-return arm: since the record is already ABORTED (not ABORTING), there is nothing
-			// left to finalise - no defensive driver.abortBuild call, no further status write. (`startBuild`
-			// is never called either - if it were, `neverStartDriver` would have thrown and failed the test.)
+			// left to finalize: no defensive driver.abortBuild call, no further status write. (`startBuild`
+			// is never called either: if it were, `neverStartDriver` would have thrown and failed the test.)
 			expect(driver.abortBuildCalls).toEqual([]);
 		});
 
@@ -566,7 +566,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			// ...the tag still moves in the same background handler...
 			const finalActor = await getRegistries().actors.get(actor.id);
 			expect(finalActor?.taggedBuilds.latest).toEqual({ buildId: record.id, buildNumber: record.buildNumber });
-			// ...but the Actor record itself never carries this field - there is exactly one source of
+			// ...but the Actor record itself never carries this field: there is exactly one source of
 			// truth, on the build, not two that could disagree.
 			expect(finalActor).not.toHaveProperty('imageWorkingDirectory');
 		});
@@ -576,8 +576,8 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			server = await startTestServer(driver);
 			const actor = await seedActor(server, 'dev-folder-preserve-actor');
 
-			// An earlier, already-`SUCCEEDED` build with its own known-good working directory - this new
-			// build's outcome (no `imageWorkingDirectory` at all - e.g. its inspect failed or came up
+			// An earlier, already-`SUCCEEDED` build with its own known-good working directory. This new
+			// build's outcome (no `imageWorkingDirectory` at all, e.g. its inspect failed or came up
 			// empty/`/`) must not touch that earlier build's own record.
 			const earlierBuild: BuildRecord = {
 				id: generateId(),
@@ -617,7 +617,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			expect(final).not.toHaveProperty('imageWorkingDirectory');
 			const finalActor = await getRegistries().actors.get(actor.id);
 			expect(finalActor?.taggedBuilds.latest).toEqual({ buildId: record.id, buildNumber: record.buildNumber });
-			// ...but the earlier build's own record is untouched - build-specific storage means one
+			// ...but the earlier build's own record is untouched: build-specific storage means one
 			// build's missing value can never be confused with, or clobber, another build's known value.
 			const earlierAfter = await getRegistries().builds.get(earlierBuild.id);
 			expect(earlierAfter?.imageWorkingDirectory).toBe('/usr/src/app');
@@ -664,8 +664,8 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			// `staging`'s own build record got its own working directory...
 			const stagingFinal = await getRegistries().builds.get(stagingRecord.id);
 			expect(stagingFinal?.imageWorkingDirectory).toBe('/app');
-			// ...but `latest`'s own build record - the one a tag-less run would actually resolve and mount
-			// against - is completely unaffected, exactly as if the `staging` build had never happened.
+			// ...but `latest`'s own build record (the one a tag-less run would actually resolve and mount
+			// against) is completely unaffected, exactly as if the `staging` build had never happened.
 			const latestAfter = await getRegistries().builds.get(latestBuild.id);
 			expect(latestAfter?.imageWorkingDirectory).toBe('/usr/src/app');
 		});
@@ -688,7 +688,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			expect(aborted?.status).toBe('ABORTED');
 			expect(driver.abortRunCalls).toEqual([record.id]);
 
-			// container.wait() resolving after container.stop() - the exact race from the review's finding 3.
+			// container.wait() resolving after container.stop(): the exact race from the review's finding 3.
 			driver.resolveRun({ exitCode: 137, timedOut: false });
 			await bg;
 
@@ -735,7 +735,7 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 
 		it('record already ABORTED (not just ABORTING) before runInBackground even starts: bare-return, no driver call, no further write', async () => {
 			// Reachable because abortRun's two-write ABORTING -> ABORTED sequence can complete before this
-			// function's own RUNNING transition attempt ever runs - there is no ordering guarantee between
+			// function's own RUNNING transition attempt ever runs: there is no ordering guarantee between
 			// the two (see the comment on the guard this exercises, `runs.ts`'s first `if` in
 			// `runInBackground`).
 			const driver = neverStartDriver();
@@ -754,8 +754,8 @@ describe('job lifecycle: TIMED-OUT mapping and abort/completion race guards', ()
 			const final = await getRegistries().runs.get(record.id);
 			expect(final?.status).toBe('ABORTED');
 			// The bare-return arm: since the record is already ABORTED (not ABORTING), there is nothing
-			// left to finalise - no defensive driver.abortRun call, no further status write. (`startRun` is
-			// never called either - if it were, `neverStartDriver` would have thrown and failed the test.)
+			// left to finalize: no defensive driver.abortRun call, no further status write. (`startRun` is
+			// never called either: if it were, `neverStartDriver` would have thrown and failed the test.)
 			expect(driver.abortRunCalls).toEqual([]);
 		});
 
@@ -784,8 +784,8 @@ describe('reconcileOrphanedJobs (startup reconciliation)', () => {
 	});
 
 	/** A driver whose `reconcileOrphans` records every call (the run ids it was given, and a snapshot of
-	 * the given records' current statuses read at call time) without doing anything else - lets a test
-	 * assert both "called with exactly these ids" and "called before the records were finalised". */
+	 * the given records' current statuses read at call time) without doing anything else. Lets a test
+	 * assert both "called with exactly these ids" and "called before the records were finalized". */
 	function recordingReconcileDriver(): Driver & {
 		reconcileOrphansCalls: string[][];
 		statusesAtCallTime: Array<Record<string, string | undefined>>;
@@ -877,11 +877,11 @@ describe('reconcileOrphanedJobs (startup reconciliation)', () => {
 
 		await reconcileOrphanedJobs(driver);
 
-		// The driver was told about exactly the orphaned run - not the terminal one, and not any build id
-		// (builds have no container of their own to reconcile - see `Driver.reconcileOrphans`'s doc
+		// The driver was told about exactly the orphaned run, not the terminal one, and not any build id
+		// (builds have no container of their own to reconcile: see `Driver.reconcileOrphans`'s doc
 		// comment).
 		expect(driver.reconcileOrphansCalls).toEqual([[nonTerminalRun.id]]);
-		// And it was called BEFORE the finalization writes below landed - proven by reading the record's
+		// And it was called BEFORE the finalization writes below landed, proven by reading the record's
 		// status from inside the stub itself, at call time.
 		expect(driver.statusesAtCallTime).toEqual([{ [nonTerminalRun.id]: 'RUNNING' }]);
 
@@ -895,7 +895,7 @@ describe('reconcileOrphanedJobs (startup reconciliation)', () => {
 		expect(finalNonTerminalBuild?.statusMessage).toBeTruthy();
 		expect(finalNonTerminalBuild?.finishedAt).toBeTruthy();
 
-		// Terminal jobs are left completely untouched - proves the filter is `!isTerminal`, not inverted.
+		// Terminal jobs are left completely untouched. Proves the filter is `!isTerminal`, not inverted.
 		const finalTerminalRun = await getRegistries().runs.get(terminalRun.id);
 		expect(finalTerminalRun).toEqual(terminalRun);
 		const finalTerminalBuild = await getRegistries().builds.get(terminalBuild.id);
@@ -947,7 +947,7 @@ describe('fire-and-forget background handlers: unexpected exceptions are logged 
 	}
 
 	it('startBuild: a registry failure at the pre-start re-check (outside the internal try/catch) still logs and finalizes the build FAILED instead of hanging non-terminal forever', async () => {
-		// `fixedBuildOutcomeDriver` would succeed if ever reached - it must not be, since the injected
+		// `fixedBuildOutcomeDriver` would succeed if ever reached. It must not be, since the injected
 		// throw happens before `driver.startBuild` is ever called.
 		const driver = fixedBuildOutcomeDriver({ imageId: 'should-not-be-reached' });
 		server = await startTestServer(driver);
@@ -1010,7 +1010,7 @@ describe('startRun (public entry point) still creates a normal READY record the 
 	});
 
 	afterEach(async () => {
-		// Let the fire-and-forgotten background run settle before the temp data dir is torn down -
+		// Let the fire-and-forgotten background run settle before the temp data dir is torn down:
 		// otherwise its still-in-flight registry write can race `close()`'s `rm(dataDir, ...)`.
 		driver.resolveRun({ exitCode: 0, timedOut: false });
 		await server.close();

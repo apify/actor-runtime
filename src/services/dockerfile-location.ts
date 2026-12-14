@@ -3,7 +3,7 @@
  * stopping at the first hit: 1) the `dockerfile` field of `.actor/actor.json`, relative to `.actor` 2)
  * `.actor/Dockerfile` 3) `Dockerfile` at the Actor root 4) the bundled default. Matching is
  * case-insensitive; the returned path is always the matched file's own name, never the candidate's
- * casing - Docker's tar lookup is case-sensitive. An exact-case match wins over a case-differing one.
+ * casing: Docker's tar lookup is case-sensitive. An exact-case match wins over a case-differing one.
  */
 import type { SourceFile } from '../storage/entities.js';
 import {
@@ -22,8 +22,8 @@ import { DEFAULT_DOCKERFILE_CONTENT, DEFAULT_DOCKERFILE_NAME } from './default-d
 export type DockerfileResolutionFailureReason =
 	'escapes-actor-root' | 'invalid-dockerfile-field' | 'unparseable-actor-json';
 
-/** `resolveDockerfileLocation`'s outcomes: `resolved` (a candidate matched), `default` (nothing matched
- * - `extraSourceFile` goes to this build's Docker context only, never persisted), or `failure`. */
+/** `resolveDockerfileLocation`'s outcomes: `resolved` (a candidate matched), `default` (nothing matched:
+ * `extraSourceFile` goes to this build's Docker context only, never persisted), or `failure`. */
 export type DockerfileResolution =
 	| { outcome: 'resolved'; dockerfilePath: string; logLines: string[] }
 	| { outcome: 'default'; dockerfilePath: string; logLines: string[]; extraSourceFile: SourceFile }

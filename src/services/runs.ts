@@ -66,7 +66,7 @@ const DEFAULT_CONTAINER_SERVER_PORT = 4321;
 /** The default key-value store record holding the run's input, told to the container as
  * `ACTOR_INPUT_KEY` (`@apify/consts`' `KEY_VALUE_STORE_KEYS.INPUT`). */
 const INPUT_KEY = 'INPUT';
-/** The public API docs don't state a separate disk default; this mirrors the 2x ratio the public
+/** The public API docs do not state a separate disk default; this mirrors the 2x ratio the public
  * OpenAPI examples use for the pair (`memoryMbytes: 1024` paired with `diskMbytes: 2048`), also the
  * exact ratio in `apify-client`'s `RunOptions` pydantic model examples. */
 const DISK_MBYTES_PER_MEMORY_MBYTE = 2;
@@ -121,7 +121,7 @@ export async function setRunStatusMessage(
 
 /**
  * The `runs/last` pick: apify-core's `getUserActorLastRun`, the same filters under `sort: { startedAt: -1 }`.
- * `startedAt` is set at creation, `READY` runs included, so the most recently created run wins - and two
+ * `startedAt` is set at creation, `READY` runs included, so the most recently created run wins, and two
  * runs of the same millisecond tie, which neither sort resolves.
  */
 export async function findLastOwnedRun(
@@ -145,14 +145,14 @@ export async function listAllRuns(): Promise<RunRecord[]> {
 	return getRegistries().runs.list();
 }
 
-/** Cross-user lookup by id - for the console (see `listAllRuns`), and for `api/events-ws.ts`'s connection
+/** Cross-user lookup by id, for the console (see `listAllRuns`), and for `api/events-ws.ts`'s connection
  * handler, which has no authenticated caller at all to scope an owned-lookup against (the events
- * websocket's own scoping is the path's run id itself, not a user - see that module's doc comment). */
+ * websocket's own scoping is the path's run id itself, not a user: see that module's doc comment). */
 export async function getRunById(id: string): Promise<RunRecord | null> {
 	return getRegistries().runs.get(id);
 }
 
-/** Mirrors `deleteActor` (`services/actors.ts`) - the route layer resolves+authorizes the record (via
+/** Mirrors `deleteActor` (`services/actors.ts`): the route layer resolves+authorizes the record (via
  * `getOwnedRun`) and passes only its id down, same split as every other service-layer mutation. */
 export async function deleteRun(id: string): Promise<void> {
 	await getRegistries().runs.delete(id);
@@ -178,7 +178,7 @@ export interface StartRunOptions {
 	/** `STANDBY` for a run the standby router starts, `SCHEDULER` for a schedule's, the caller's
 	 * `X-Apify-Request-Origin` for one started over the API (`services/run-origin.ts`); `API` otherwise. */
 	origin?: MetaOrigin;
-	/** A scheduled run's schedule, action and run time (`services/scheduler.ts`). */
+	/** A scheduled run's schedule, action, and run time (`services/scheduler.ts`). */
 	scheduleMeta?: Omit<RunMeta, 'origin'>;
 	/** The Actor's standby URL, given to every run as `ACTOR_STANDBY_URL`, as on the platform. */
 	standbyUrl?: string;
@@ -286,7 +286,7 @@ function buildEnv(
 		APIFY_ACTOR_TASK_ID: run.actorTaskId ?? '',
 		ACTOR_TASK_ID: run.actorTaskId ?? '',
 		...(ownerUsername ? { ACTOR_FULL_NAME: `${ownerUsername}/${actor.name}` } : {}),
-		// The user who started the run - in the runtime always the Actor's owner. No `ACTOR_` counterpart.
+		// The user who started the run, in the runtime always the Actor's owner. No `ACTOR_` counterpart.
 		APIFY_USER_ID: run.userId,
 		ACTOR_BUILD_ID: run.buildId,
 		APIFY_ACTOR_BUILD_ID: run.buildId,
@@ -418,7 +418,7 @@ export async function startRun(
 		...(pricingInfo ? { pricingInfo } : {}),
 		...(chargedEventCounts ? { chargedEventCounts } : {}),
 		// The real platform's run-creation default (`RUN_GENERAL_ACCESS.FOLLOW_USER_SETTING` from the
-		// public `@apify/consts`) - this runtime has no per-user "make runs public by default" setting to
+		// public `@apify/consts`): this runtime has no per-user "make runs public by default" setting to
 		// follow, so every run gets this fixed default.
 		generalAccess: 'FOLLOW_USER_SETTING',
 	};
@@ -450,9 +450,9 @@ function launchInBackground(driver: Driver, actor: ActorRecord, record: RunRecor
 	const { runs } = getRegistries();
 	const settled = runInBackground(driver, actor, record, options).catch(async (error: unknown) => {
 		// Every *expected* failure mode inside `runInBackground` is already caught internally and mapped
-		// to a terminal status - this is only reached by a genuinely unexpected exception (e.g. a
+		// to a terminal status: this is only reached by a genuinely unexpected exception (e.g. a
 		// registry/storage failure from the pre-start re-check or a version lookup). Without a
-		// best-effort terminal write here the record would stay stuck non-terminal forever -
+		// best-effort terminal write here the record would stay stuck non-terminal forever:
 		// `waitForRunFinish` would block until its timeout and every future abort/status check would just
 		// see a permanently "running" run.
 		console.error(`run ${record.id}: unexpected error escaped runInBackground`, error);
@@ -488,7 +488,7 @@ export interface ResurrectRunOptions {
 /** The route maps each of these to its HTTP status and error type. */
 export type ResurrectRunResult =
 	| { kind: 'resurrected'; run: RunRecord }
-	/** Not finished, or finished differently than the caller's copy says - a concurrent resurrection won. */
+	/** Not finished, or finished differently than the caller's copy says: a concurrent resurrection won. */
 	| { kind: 'not-finished'; status: JobStatus }
 	/** The run was deleted meanwhile. */
 	| { kind: 'gone' }
@@ -496,9 +496,9 @@ export type ResurrectRunResult =
 	| { kind: 'cost-limit-decreased' };
 
 /**
- * The platform's `POST /v2/actor-runs/:runId/resurrect`: the same run, with its id, input and default
+ * The platform's `POST /v2/actor-runs/:runId/resurrect`: the same run, with its id, input, and default
  * storages, starts over from `READY` as if it had just been created. `startedAt` stays; the timeout
- * budget restarts in full. The run's pricing is the one it was created with - a later pricing change
+ * budget restarts in full. The run's pricing is the one it was created with: a later pricing change
  * does not reprice it, as `startRun` promises.
  */
 export async function resurrectRun(
@@ -540,7 +540,7 @@ export async function resurrectRun(
 	const timeoutSecs = options.timeoutSecs ?? run.options.timeoutSecs;
 	const maxTotalChargeUsd = requestedCap ?? currentCap;
 	const restartOnError = options.restartOnError ?? run.options.restartOnError;
-	// Always a requested figure, so only the build's bounds apply - never its default expression, which
+	// Always a requested figure, so only the build's bounds apply, never its default expression, which
 	// the run's own memory already came from.
 	const { memoryMbytes, logLines: memoryLogLines } = await resolveRunMemory(build.memorySettings, {
 		requestedMemoryMbytes: options.memoryMbytes ?? run.options.memoryMbytes,
@@ -643,7 +643,7 @@ export async function resurrectRun(
 }
 
 /** Fails a run before any container exists: logs `logMessage`, flushes and terminates the log/events
- * channels, and transitions to `FAILED` with `statusMessage`. Adds no wording of its own - callers
+ * channels, and transitions to `FAILED` with `statusMessage`. Adds no wording of its own: callers
  * pass each string already phrased as they want it to appear. */
 async function failBeforeContainer(
 	runId: string,
@@ -663,7 +663,7 @@ async function failBeforeContainer(
 
 /**
  * Exported only for direct testing of the guarded transitions/pre-start abort window (see
- * `test/integration/job-lifecycle.test.ts`) - not part of the service's public surface for callers
+ * `test/integration/job-lifecycle.test.ts`), not part of the service's public surface for callers
  * outside this module, which should only ever go through `startRun`.
  */
 export async function runInBackground(
@@ -676,15 +676,15 @@ export async function runInBackground(
 
 	const afterStart = await transitionJobStatus(runs, record.id, 'RUNNING');
 	if (!afterStart || afterStart.status !== 'RUNNING') {
-		// An abort issued during the READY window already moved (or is moving) the record past RUNNING -
-		// finalise it as ABORTED without ever creating a container. `driver.abortRun` is called
+		// An abort issued during the READY window already moved (or is moving) the record past RUNNING.
+		// Finalize it as ABORTED without ever creating a container. `driver.abortRun` is called
 		// defensively even though no container can exist yet on this path (harmless no-op if so; a real
 		// stop if some future change ever lets a container start before this check runs).
 		// `afterStart.status` can legitimately be `ABORTED` here too, not just `ABORTING`: `job-status.ts`
 		// allows `READY -> ABORTED` directly (used by `reconcileOrphanedJobs`), and `abortRun` can also
 		// complete its whole `ABORTING -> ABORTED` two-write sequence before this function's own `RUNNING`
-		// transition attempt above ever runs - there is no ordering guarantee between the two. In that
-		// case the record is already terminal and there is genuinely nothing left to finalise, so the bare
+		// transition attempt above ever runs: there is no ordering guarantee between the two. In that
+		// case the record is already terminal and there is genuinely nothing left to finalize, so the bare
 		// `return` below is correct. If the record simply vanished, same thing.
 		if (afterStart?.status === 'ABORTING') {
 			cancelGracefulAbort(record.id);
@@ -732,17 +732,17 @@ export async function runInBackground(
 			.map((envVar) => envVar.value),
 	]);
 	const flushRedactedLog = () => appendLog(record.id, logRedactor.flush());
-	// Both-or-neither, enforced by `DevFolderMount`'s type (`driver/types.ts`) - a mount is only ever
+	// Both-or-neither, enforced by `DevFolderMount`'s type (`driver/types.ts`): a mount is only ever
 	// added when the Actor actually has a non-empty registered dev folder AND this *run's own resolved
 	// build* has a known, non-empty image working directory (`actor-driver.md`: "The mount is applied
 	// only when both a registered dev folder and a known working directory exist"). Deliberately
 	// `build.imageWorkingDirectory` here, never an Actor-level field: the working directory is
-	// build-specific, not Actor-specific - `build` above is already the exact `BuildRecord` this run
+	// build-specific, not Actor-specific. `build` above is already the exact `BuildRecord` this run
 	// resolved (by tag or number, `startRun`'s caller), so a multi-tag Actor's `latest` run always mounts
 	// at `latest`'s own build's working directory, never at some other, more-recently-built tag's. An
 	// Actor that was never registered (or was cleared), or whose resolved build has no known working
 	// directory, gets `devMount: undefined`, which `docker-driver.ts`'s `startRun` treats identically to
-	// "no `Mounts` key at all" - the regression guarantee that an unregistered/cleared Actor's run
+	// "no `Mounts` key at all": the regression guarantee that an unregistered/cleared Actor's run
 	// container is unaffected.
 	const localDevFolder = actor.localDevFolderEnabled ? actor.localDevFolder : undefined;
 	const devMountApplicable =
@@ -788,7 +788,7 @@ export async function runInBackground(
 
 	// Re-check right before creating the container: an abort issued while the registry/version lookups
 	// above were in flight may have already moved the record to ABORTING. Closing this window is the fix
-	// for the "abort races the pre-start window" finding - without it, an abort landing here would still
+	// for the "abort races the pre-start window" finding: without it, an abort landing here would still
 	// let `driver.startRun` create and start a container nothing will ever stop.
 	const preStart = await runs.get(record.id);
 	if (!preStart || preStart.status !== 'RUNNING') {
@@ -813,7 +813,7 @@ export async function runInBackground(
 					imageId: build.imageId,
 					env,
 					memoryMbytes: record.options.memoryMbytes,
-					// The timeout budget is per run, not per container - a restart gets only what is left.
+					// The timeout budget is per run, not per container: a restart gets only what is left.
 					timeoutSecs: remainingTimeoutSecs(record),
 					containerServerPort: containerServerPortFor(version),
 					// Only a standby run's server is worth changing the container's networking for.
@@ -863,7 +863,7 @@ export async function runInBackground(
 						: 'FAILED';
 			// Flush before writing the terminal status, not after: `driver.startRun` resolving is the signal
 			// that every `onLog` call for this run has already happened (the Docker driver waits for its log
-			// capture stream to fully drain before resolving - see `docker-driver.ts`'s doc comment on
+			// capture stream to fully drain before resolving: see `docker-driver.ts`'s doc comment on
 			// `startRun`), so this flush is guaranteed to persist the run's complete output. Doing this before
 			// the status write (rather than in the `finally` below, after it) means a client that polls status,
 			// observes it turn terminal, and immediately does a non-stream `GET /v2/logs/:id` can never observe
@@ -872,10 +872,10 @@ export async function runInBackground(
 			// Before the status write for the same reason as the flush: the sampled figures live only in
 			// memory until this runs, and a client that sees the run turn terminal reads the record next.
 			await persistRunTelemetry(runs, record.id);
-			// Guarded: `container.wait()` resolving is not proof the run wasn't aborted - `container.stop()`
+			// Guarded: `container.wait()` resolving is not proof the run was not aborted. `container.stop()`
 			// (from an in-flight `abortRun`) and the container exiting on its own race off the same
 			// underlying Docker event with no ordering guarantee. If `abortRun` already moved the record to
-			// ABORTING/ABORTED, this write is refused rather than clobbering the abort - see `job-status.ts`.
+			// ABORTING/ABORTED, this write is refused rather than clobbering the abort. See `job-status.ts`.
 			await transitionJobStatus(runs, record.id, status, {
 				finishedAt: new Date().toISOString(),
 				exitCode: outcome.exitCode,
@@ -900,11 +900,11 @@ export async function runInBackground(
 			statusMessage,
 		});
 	} finally {
-		// The container is gone, so an open graceful-abort window has nothing left to wait out - the path an
-		// Actor that honours the `aborting` frame takes. The log is already flushed by both the success
+		// The container is gone, so an open graceful-abort window has nothing left to wait out: the path an
+		// Actor that honors the `aborting` frame takes. The log is already flushed by both the success
 		// path above and the catch below, so a client seeing this terminal status can still read all of it.
 		// The accumulators are in-memory, so a finished run keeps its figures only if they are written
-		// here - before the transition below, and again for the paths above that end the run elsewhere.
+		// here: before the transition below, and again for the paths above that end the run elsewhere.
 		await persistRunTelemetry(runs, record.id);
 		if (cancelGracefulAbort(record.id)) {
 			await transitionJobStatus(runs, record.id, 'ABORTED', { finishedAt: new Date().toISOString() });
@@ -925,7 +925,7 @@ export async function runInBackground(
  * Restart on error, as on the platform: a `restartOnError` run whose container exits non-zero starts
  * again as the same run, unless it already restarted `RESTART_ON_ERROR_MAX_RESTARTS` times within
  * `RESTART_ON_ERROR_INTERVAL_MS`. Decided inside one serialized write, so an abort that raced the exit
- * wins, and a resurrection's changed flag is honoured.
+ * wins, and a resurrection's changed flag is honored.
  */
 async function restartAfterError(record: RunRecord, exitCode: number, restartTimes: number[]): Promise<boolean> {
 	const now = Date.now();
@@ -981,7 +981,7 @@ export function runTimeoutAt(record: RunRecord): string | undefined {
 	return new Date(budgetStart + record.options.timeoutSecs * 1000).toISOString();
 }
 
-/** Every tag currently pointing at `buildId`, sorted - the container's `ACTOR_BUILD_TAGS`. */
+/** Every tag pointing at `buildId`, sorted: the container's `ACTOR_BUILD_TAGS`. */
 export function buildTagsOf(actor: ActorRecord, buildId: string): string[] {
 	return Object.entries(actor.taggedBuilds)
 		.filter(([, tagged]) => tagged.buildId === buildId)
@@ -989,8 +989,8 @@ export function buildTagsOf(actor: ActorRecord, buildId: string): string[] {
 		.sort();
 }
 
-/** Open graceful-abort windows, keyed by run id - same shape as `services/migrations.ts`'s
- * `pendingMigrationStops`, so a window can always be cancelled. */
+/** Open graceful-abort windows, keyed by run id. Same shape as `services/migrations.ts`'s
+ * `pendingMigrationStops`, so a window can always be canceled. */
 const pendingGracefulAborts = new Map<string, ReturnType<typeof setTimeout>>();
 
 /** Arms the window and returns; nothing awaits it, so no caller (and no HTTP response) is held for it. */
@@ -1027,7 +1027,7 @@ function cancelGracefulAbort(runId: string): boolean {
  * `gracefully` on a `RUNNING` run publishes the platform's `aborting` + `persistState` frame pair and
  * returns the `ABORTING` record straight away, leaving `GRACEFUL_ABORT_WINDOW_MS` to run in the
  * background; other states take the immediate path. A second concurrent graceful abort joins the window,
- * a hard one cancels it - see `requirements/api.md`.
+ * a hard one cancels it. See `requirements/api.md`.
  *
  * Both flags come from `onBeforeTransition`, read inside the same mutex-serialized write that performs
  * the transition: a preceding `get()` could observe a stale status, and only the hook can tell "this call
@@ -1055,8 +1055,8 @@ export async function abortRun(
 	});
 	if (!aborting || aborting.status !== 'ABORTING') return aborting;
 
-	// A second `?gracefully=true` call joining a window someone else already started: no-op, join it -
-	// never re-trigger the stop early (see the doc comment above).
+	// A second `?gracefully=true` call joining a window someone else already started: no-op, join it.
+	// Never re-trigger the stop early (see the doc comment above).
 	if (alreadyAborting && gracefully) return aborting;
 
 	if (!alreadyAborting && gracefully && wasRunning) {
@@ -1068,7 +1068,7 @@ export async function abortRun(
 		return aborting;
 	}
 
-	// The hard path, including an escalation past someone else's open window - whose stop would otherwise
+	// The hard path, including an escalation past someone else's open window, whose stop would otherwise
 	// land 30s from now on a container this call is about to kill.
 	cancelGracefulAbort(run.id);
 	await driver.abortRun(run.id);
@@ -1092,7 +1092,7 @@ export async function waitForRunFinish(runId: string, seconds: number): Promise<
 
 /** Startup reconciliation: any run/build left non-terminal from a previous process is now orphaned.
  * Unlike the live abort path there is no in-flight background handler to race (the previous process is
- * gone), so this finalises straight to `ABORTED` in one write - `READY`/`RUNNING`/`ABORTING` all accept
+ * gone), so this finalizes straight to `ABORTED` in one write: `READY`/`RUNNING`/`ABORTING` all accept
  * it directly per `job-status.ts`'s transition table. */
 export async function reconcileOrphanedJobs(driver: Driver): Promise<void> {
 	const { runs, builds } = getRegistries();

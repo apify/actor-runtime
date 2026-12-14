@@ -107,8 +107,8 @@ describe('datasets API (via real apify-client)', () => {
 
 	it('DELETE on an unknown dataset id 404s with record-not-found (not a bare 204)', async () => {
 		// apify-client-js's own `.delete()` swallows a `record-not-found` 404 to stay idempotent from
-		// the caller's perspective, so hit the HTTP endpoint directly to observe the real status/envelope
-		// - matches the fixed `DELETE /actor-builds/:buildId` / `DELETE /actor-runs/:runId` contract and
+		// the caller's perspective, so hit the HTTP endpoint directly to observe the real status/envelope.
+		// Matches the fixed `DELETE /actor-builds/:buildId` / `DELETE /actor-runs/:runId` contract and
 		// api.md's documented response envelopes.
 		const res = await fetch(`${server.baseUrl}/v2/datasets/nonexistent1234567`, {
 			method: 'DELETE',
@@ -119,7 +119,7 @@ describe('datasets API (via real apify-client)', () => {
 		expect(body.error.type).toBe('record-not-found');
 	});
 
-	it('the GET response includes consoleUrl, using the real Apify Console URL shape (regression: apify-client Python `Dataset` model requires it; the console server redirects this shape to its own page - see console.test.ts)', async () => {
+	it('the GET response includes consoleUrl, using the real Apify Console URL shape (regression: apify-client Python `Dataset` model requires it; the console server redirects this shape to its own page, see console.test.ts)', async () => {
 		const { id } = await server.client.datasets().getOrCreate();
 		const res = await fetch(`${server.baseUrl}/v2/datasets/${id}`, {
 			headers: { Authorization: `Bearer ${server.token}` },
@@ -129,7 +129,7 @@ describe('datasets API (via real apify-client)', () => {
 		expect(body.data.consoleUrl).toContain(`/storage/datasets/${id}`);
 	});
 
-	it('getOrCreate is idempotent by name - two calls with the same name yield the same dataset', async () => {
+	it('getOrCreate is idempotent by name: two calls with the same name yield the same dataset', async () => {
 		const first = await server.client.datasets().getOrCreate('same-name');
 		const second = await server.client.datasets().getOrCreate('same-name');
 		expect(second.id).toBe(first.id);

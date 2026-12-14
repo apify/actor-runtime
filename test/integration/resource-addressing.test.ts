@@ -35,8 +35,8 @@ describe('addressing by username~name', () => {
 		});
 	}
 
-	describe('actors', () => {
-		it('resolves ~name, username~name and userId~name, case-insensitively, plus the plain name and the id', async () => {
+	describe('Actors', () => {
+		it('resolves ~name, username~name, and userId~name, case-insensitively, plus the plain name and the id', async () => {
 			const created = await server.client.actors().create({ name: 'My-Actor' });
 
 			for (const ref of [
@@ -109,7 +109,7 @@ describe('addressing by username~name', () => {
 	});
 
 	describe('datasets', () => {
-		it('resolves ~name, username~name and userId~name to the same dataset as the id, case-insensitively', async () => {
+		it('resolves ~name, username~name, and userId~name to the same dataset as the id, case-insensitively', async () => {
 			const created = await server.client.datasets().getOrCreate('My-Results');
 			await server.client.dataset(created.id).pushItems([{ n: 1 }]);
 
@@ -136,7 +136,7 @@ describe('addressing by username~name', () => {
 			expect(res.data.data.id).toBe(created.id);
 		});
 
-		it('a bare name without a separator is an id lookup, so it is record-not-found - unlike :actorId', async () => {
+		it('a bare name without a separator is an id lookup, so it is record-not-found, unlike :actorId', async () => {
 			await server.client.datasets().getOrCreate('bare-name');
 			const res = await raw('get', '/v2/datasets/bare-name');
 			expect(res.status).toBe(404);
@@ -229,7 +229,7 @@ describe('addressing by username~name', () => {
 			}
 		});
 
-		it('a name the caller has no storage of that type under is record-not-found - types never cross', async () => {
+		it('a name the caller has no storage of that type under is record-not-found: types never cross', async () => {
 			await server.client.datasets().getOrCreate('only-a-dataset');
 			const res = await raw('get', '/v2/key-value-stores/~only-a-dataset');
 			expect(res.status).toBe(404);
@@ -247,7 +247,7 @@ describe('addressing by username~name', () => {
 			// B can address it by every named form...
 			expect((await clientB.keyValueStore(`${userB.username}~shared-name`).get())?.id).toBe(storeB.id);
 
-			// ...the caller (A) cannot, and neither can an unknown username - all the same 404.
+			// ...the caller (A) cannot, and neither can an unknown username: all the same 404.
 			for (const ref of [`${userB.username}~shared-name`, `${userB.id}~shared-name`, 'nobody-here~shared-name']) {
 				const res = await raw('get', `/v2/key-value-stores/${ref}`);
 				expect(res.status, ref).toBe(404);

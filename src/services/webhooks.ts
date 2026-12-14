@@ -91,7 +91,7 @@ function isHttpUrl(value: string): boolean {
 	}
 }
 
-/** Exactly one of `actorId`, `actorTaskId` or `actorRunId`, as the platform's condition schemas allow. */
+/** Exactly one of `actorId`, `actorTaskId`, or `actorRunId`, as the platform's condition schemas allow. */
 export function parseWebhookCondition(value: unknown): WebhookCondition {
 	const invalid = (): never => fail("Webhook condition isn't valid.");
 	if (typeof value !== 'object' || value === null || Array.isArray(value)) return invalid();
@@ -179,7 +179,7 @@ export function mergeWebhookFields(body: JsonObject, current?: WebhookRecord): W
 	return fields;
 }
 
-/** Idempotency keys are unique per user, so creating a webhook is serialised per user. */
+/** Idempotency keys are unique per user, so creating a webhook is serialized per user. */
 const createLocks = new KeyedMutex();
 
 export async function listOwnedWebhooks(userId: string): Promise<WebhookRecord[]> {

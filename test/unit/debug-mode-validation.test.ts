@@ -1,5 +1,5 @@
 /** Pure-function coverage for `services/debug-mode.ts`'s body validation and run-start language
- * resolution - no registry, no Docker. `setDebugMode`/`debugStatus` are covered by
+ * resolution: no registry, no Docker. `setDebugMode`/`debugStatus` are covered by
  * `test/integration/debug-mode.test.ts`. */
 import { describe, expect, it } from 'vitest';
 
@@ -85,7 +85,7 @@ describe('validateDebugModeBody', () => {
 	});
 });
 
-describe('resolveDebugPlan - language detection order', () => {
+describe('resolveDebugPlan: language detection order', () => {
 	it('an exec-form python3 command resolves to python with the default port', () => {
 		const result = resolveDebugPlan({ language: 'auto' }, target({ cmd: ['python3', '-m', 'src'] }));
 		expect(result).toEqual({
@@ -171,7 +171,7 @@ describe('resolveDebugPlan - language detection order', () => {
 		expect(result).toMatchObject({ kind: 'plan', plan: { language: 'node' } });
 	});
 
-	it('an explicit language override wins over a wrong heuristic - even an npm-start-shaped command', () => {
+	it('an explicit language override wins over a wrong heuristic, even an npm-start-shaped command', () => {
 		const result = resolveDebugPlan({ language: 'node' }, target({ cmd: ['npm', 'start'] }));
 		expect(result).toMatchObject({ kind: 'plan', plan: { language: 'node', port: DEFAULT_PORT_BY_LANGUAGE.node } });
 	});
@@ -187,7 +187,7 @@ describe('resolveDebugPlan - language detection order', () => {
 	});
 });
 
-describe('resolveDebugPlan - port resolution', () => {
+describe('resolveDebugPlan: port resolution', () => {
 	it("an explicit port override wins over the resolved language's own default, for a Node Actor", () => {
 		const result = resolveDebugPlan({ language: 'auto', port: 9230 }, target({ cmd: ['node', 'dist/main.js'] }));
 		expect(result).toMatchObject({ kind: 'plan', plan: { language: 'node', port: 9230 } });
@@ -199,7 +199,7 @@ describe('resolveDebugPlan - port resolution', () => {
 	});
 });
 
-describe("resolveDebugPlan - env prepending (never replacing the image's own value)", () => {
+describe("resolveDebugPlan: env prepending (never replacing the image's own value)", () => {
 	it('prepends the payload dir onto an existing PYTHONPATH rather than replacing it', () => {
 		const result = resolveDebugPlan({ language: 'python' }, target({ env: { PYTHONPATH: '/usr/src/app' } }));
 		expect(result).toMatchObject({
@@ -219,7 +219,7 @@ describe("resolveDebugPlan - env prepending (never replacing the image's own val
 		});
 	});
 
-	it('a key with no ENV_LIST_SEPARATOR entry (the debug-port var) CLOBBERS an existing value outright rather than prepending - unlike NODE_OPTIONS/PYTHONPATH above', () => {
+	it('a key with no ENV_LIST_SEPARATOR entry (the debug-port var) CLOBBERS an existing value outright rather than prepending, unlike NODE_OPTIONS/PYTHONPATH above', () => {
 		expect(prependDebugEnvValue(DEBUGPY_PORT_ENV_VAR, '5678', '9999')).toBe('5678');
 		expect(prependDebugEnvValue('PYTHONPATH', PYTHON_DEBUG_PAYLOAD_DIR, '/usr/src/app')).toBe(
 			`${PYTHON_DEBUG_PAYLOAD_DIR}:/usr/src/app`,
@@ -248,14 +248,14 @@ describe('describeDebugRefusal', () => {
 		expect(message).not.toContain('"port"');
 	});
 
-	it("preserves a stored port override in the suggested language-override body - resubmitting it verbatim must not silently reset the Actor's port", () => {
+	it("preserves a stored port override in the suggested language-override body: resubmitting it verbatim must not silently reset the Actor's port", () => {
 		const message = describeDebugRefusal('actor-123', 9230, { kind: 'refused', reason: 'unclassifiable' });
 		expect(message).toContain('"language": "node", "port": 9230');
 	});
 });
 
 describe('describeDebugPortConflict', () => {
-	it('names the conflicting port, the real actor id, and preserves the stored language preference in the suggested body', () => {
+	it('names the conflicting port, the real Actor id, and preserves the stored language preference in the suggested body', () => {
 		const message = describeDebugPortConflict('actor-123', 'auto', 9229);
 		expect(message).toContain('Host port 9229 is already in use');
 		expect(message).toContain('/actor-runtime/debug/actor-123');

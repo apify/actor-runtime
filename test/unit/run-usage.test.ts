@@ -1,5 +1,5 @@
 /**
- * `services/run-usage.ts`: the cost estimate's arithmetic (`actor-driver.md`'s "Run usage estimate") -
+ * `services/run-usage.ts`: the cost estimate's arithmetic (`actor-driver.md`'s "Run usage estimate"):
  * compute units from memory times wall-clock time, priced at the Starter plan's per-unit price, the
  * run's storage operations, the per-event totals of a pay-per-event run, live-vs-persisted telemetry,
  * and what counts against the cap.

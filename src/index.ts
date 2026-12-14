@@ -29,7 +29,7 @@ async function main(): Promise<void> {
 				'schedules and standby Actors start runs again after that user makes an API request with their token.',
 		);
 	}
-	// No default user is created here any more - users are created ad-hoc, per previously-unseen token,
+	// No default user is created here any more: users are created ad-hoc, per previously-unseen token,
 	// at the first API request that carries it (`services/users.ts: getOrCreateUserForToken()`,
 	// `cli.md`'s User bootstrap).
 	startLogFlusher();
@@ -46,7 +46,7 @@ async function main(): Promise<void> {
 
 	const apiServer = apiApp.listen(API_PORT);
 	const consoleServer = consoleApp.listen(CONSOLE_PORT);
-	// Upgrades on the same API server/port - no second port (`system.md`); see
+	// Upgrades on the same API server/port, no second port (`system.md`); see
 	// `api/events-ws.ts`'s own doc comment for why this attaches here rather than inside `createApiServer`
 	// (Express never sees an `upgrade` event, so this needs the actual `http.Server` `listen()` returned).
 	const eventsWebSocketServer = attachEventsWebSocket(

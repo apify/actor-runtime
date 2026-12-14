@@ -409,7 +409,7 @@ describe('pay-per-event: runs and charging', () => {
 		expect(run.status).toBe('ABORTING');
 		expect(frames).toHaveLength(2);
 
-		// The Actor honours the aborting frame and exits: the run ends ABORTED, still with its reason.
+		// The Actor honors the aborting frame and exits: the run ends ABORTED, still with its reason.
 		await finishRun(server, driver, runId);
 		run = (await runClient.get()) as unknown as Record<string, unknown>;
 		expect(run.status).toBe('ABORTED');
@@ -513,7 +513,7 @@ describe('run usage estimate', () => {
 		const usage = run.usage as Record<string, number>;
 		const usageUsd = run.usageUsd as Record<string, number>;
 		expect(usage.ACTOR_COMPUTE_UNITS).toBe(stats.computeUnits);
-		// The runtime's own rounding rather than a tolerance - see the same assertion in the e2e test.
+		// The runtime's own rounding rather than a tolerance. See the same assertion in the e2e test.
 		expect(usageUsd.ACTOR_COMPUTE_UNITS).toBe(Number((stats.computeUnits! * 0.2).toFixed(6)));
 		// The run made no storage call; storing its input is the one key-value store write.
 		expect(usage.KEY_VALUE_STORE_WRITES).toBe(1);

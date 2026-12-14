@@ -35,7 +35,7 @@ describe('ansiToHtml', () => {
 	});
 
 	it('ignores unknown/unsupported SGR params without crashing or emitting a span', () => {
-		// 4 = underline, 41 = background red - neither is supported, both are no-ops.
+		// 4 = underline, 41 = background red. Neither is supported, both are no-ops.
 		const html = ansiToHtml(`${ESC}[4mplain text${ESC}[0m${ESC}[41mstill plain${ESC}[0m`);
 		expect(html).toBe('plain textstill plain');
 	});

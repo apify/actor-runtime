@@ -31,7 +31,7 @@ describe('isMissingManifestForBuildPlatform', () => {
 		).toBe(true);
 	});
 
-	it("recognizes Podman 5+'s wording, verbatim from Podman 6.0 on an Apple Silicon machine - it renamed the list to an image index and quoted the architecture", () => {
+	it("recognizes Podman 5+'s wording, verbatim from Podman 6.0 on an Apple Silicon machine: it renamed the list to an image index and quoted the architecture", () => {
 		expect(
 			isMissingManifestForBuildPlatform(
 				'creating build container: unable to copy from source docker://apify/actor-python-playwright:3.14-1.61.0: ' +
@@ -41,7 +41,7 @@ describe('isMissingManifestForBuildPlatform', () => {
 		).toBe(true);
 	});
 
-	it('does not match an arm64-only base image on an amd64 host - the retry asks for exactly the platform that failed, so it would fail identically', () => {
+	it('does not match an arm64-only base image on an amd64 host: the retry asks for exactly the platform that failed, so it would fail identically', () => {
 		expect(
 			isMissingManifestForBuildPlatform(
 				'no matching manifest for linux/amd64 in the manifest list entries: no match for platform in manifest: not found',

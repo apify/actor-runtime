@@ -31,7 +31,7 @@ describe('console: /settings page and the fallback nav indicator', () => {
 		// unconfigured default (`https://api.apify.com`), so this file never points
 		// `APIFY_UPSTREAM_API_BASE_URL` anywhere. But the tests below still authenticate against the API
 		// server with `server.token`, which runs that token's one-time identity probe against whichever
-		// upstream is configured *at the moment it runs* - warm it up now, against a guaranteed-dead
+		// upstream is configured *at the moment it runs*. Warm it up now, against a guaranteed-dead
 		// address, and restore the (absent) env var immediately afterward, so the probe fails and caches
 		// instantly with zero real egress.
 		const savedUpstreamUrl = process.env.APIFY_UPSTREAM_API_BASE_URL;
@@ -46,7 +46,7 @@ describe('console: /settings page and the fallback nav indicator', () => {
 
 	afterEach(async () => {
 		await new Promise<void>((resolve) => consoleServer.close(() => resolve()));
-		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`) - nothing to do here.
+		// `server.close()` itself resets the toggle state (`helpers/test-server.ts`): nothing to do here.
 		await server.close();
 	});
 
@@ -80,11 +80,11 @@ describe('console: /settings page and the fallback nav indicator', () => {
 		expect(res.data).not.toContain('<button type="submit">');
 	});
 
-	it('unchecking only one checkbox and submitting turns that one off while leaving the other on - an absent box is read as false, not "unchanged"', async () => {
+	it('unchecking only one checkbox and submitting turns that one off while leaving the other on: an absent box is read as false, not "unchanged"', async () => {
 		setApiFallbackState({ fallbackUnimplementedEnabled: true, fallbackNotFoundEnabled: true });
 
-		// Submits only `fallbackNotFoundEnabled=on` - the unimplemented checkbox is unchecked, so a real
-		// browser would simply omit it from the body.
+		// Submits only `fallbackNotFoundEnabled=on`: the unimplemented checkbox is unchecked, so a real
+		// browser would omit it from the body.
 		const submit = await axios.post(`${consoleBaseUrl}/settings`, 'fallbackNotFoundEnabled=on', {
 			headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 			maxRedirects: 0,

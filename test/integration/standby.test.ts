@@ -1,6 +1,6 @@
 /**
  * Actor Standby (`actor-driver.md`, `api.md`): the `actorStandby` Actor field, and the standby router
- * forwarding requests to standby runs it starts, scales and winds down. The driver stub runs each
+ * forwarding requests to standby runs it starts, scales, and winds down. The driver stub runs each
  * "container" as a real local HTTP server, so every request crosses a real proxy hop.
  */
 import http, { type IncomingMessage, type Server } from 'node:http';
@@ -275,7 +275,7 @@ describe('standby router', () => {
 		return { actor, url: `${server.baseUrl}/actor-runtime/standby/${label}` };
 	}
 
-	it('starts a STANDBY run and forwards method, path, query, headers and body to its server', async () => {
+	it('starts a STANDBY run and forwards method, path, query, headers, and body to its server', async () => {
 		driver = serverDriver();
 		server = await startTestServer(driver);
 		const { actor, url } = await standbyActor({ memoryMbytes: 2048 });

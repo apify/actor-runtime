@@ -1,7 +1,7 @@
 /**
  * Per-Actor debug mode (`actor-driver.md`'s "Debug mode" section). `setDebugMode` is the single
  * validate-and-persist entry point shared by the API route and the console form. `resolveDebugPlan`
- * is pure - no Docker or registry access - so it's unit-testable on its own.
+ * is pure (no Docker or registry access), so it is unit-testable on its own.
  */
 import type { ActorLocalDebug, ActorRecord, DebugLanguage, DebugLanguagePreference } from '../storage/entities.js';
 import { getRegistries } from '../storage/registries.js';
@@ -12,11 +12,11 @@ const ALLOWED_LANGUAGES: readonly DebugLanguagePreference[] = ['auto', 'node', '
 const MIN_PORT = 1024;
 const MAX_PORT = 65535;
 
-/** Default port per language, applied once a run's language actually resolves - not at toggle time,
+/** Default port per language, applied once a run's language actually resolves, not at toggle time,
  * when `language: 'auto'` may still be unresolved. */
 export const DEFAULT_PORT_BY_LANGUAGE: Record<DebugLanguage, number> = { python: 5678, node: 9229 };
 
-/** Toggle-time display port for an unresolved `language: 'auto'` - a nominal placeholder only. The
+/** Toggle-time display port for an unresolved `language: 'auto'`: a nominal placeholder only. The
  * actual port is decided fresh at run start by `resolveDebugPlan`. */
 const DISPLAY_DEFAULT_PORT_FOR_AUTO = DEFAULT_PORT_BY_LANGUAGE.python;
 
@@ -29,7 +29,7 @@ export type ValidatedDebugModeBody =
 	| { kind: 'ok'; enabled: boolean; language: DebugLanguagePreference; port?: number }
 	| { kind: 'invalid'; message: string };
 
-/** Strict-object body validation only; never touches the registry - `setDebugMode` below does that. */
+/** Strict-object body validation only; never touches the registry. `setDebugMode` below does that. */
 export function validateDebugModeBody(body: unknown): ValidatedDebugModeBody {
 	if (!isPlainObject(body)) {
 		return { kind: 'invalid', message: 'Request body must be a JSON object' };
@@ -81,7 +81,7 @@ export type SetDebugModeResult = { kind: 'ok'; actor: ActorRecord } | { kind: 'i
 
 /**
  * Single validate-and-persist path for both the API and console form. Enabling fully replaces
- * `localDebug` - an omitted field resets to its default rather than keeping its prior value. Writes
+ * `localDebug`: an omitted field resets to its default rather than keeping its prior value. Writes
  * bypass `services/actors.ts: updateActor`, so toggling debug mode never bumps `modifiedAt`.
  */
 export async function setDebugMode(actor: ActorRecord, rawBody: unknown): Promise<SetDebugModeResult> {
@@ -119,7 +119,7 @@ export function debugStatus(actor: Pick<ActorRecord, 'localDebug'>): DebugStatus
 
 // --- Run-start language resolution --------------------------------------------------------------
 
-/** Env additions for a resolved plan. Node: `NODE_OPTIONS` (prepended, never replacing). Python:
+/** Env additions for a resolved plan. Node.js: `NODE_OPTIONS` (prepended, never replacing). Python:
  * `PYTHONPATH` (same prepend) plus `DEBUGPY_PORT_ENV_VAR`. Merged in `services/runs.ts: buildEnv` after
  * every platform-owned var, so a debug run can never shadow one. */
 export interface DebugPlan {
@@ -137,16 +137,16 @@ export type ResolveDebugPlanResult =
  * `PYTHONPATH` so CPython's `site` module imports `sitecustomize.py` before user code runs. */
 export const PYTHON_DEBUG_PAYLOAD_DIR = '/opt/apify-debug';
 
-/** Env var `docker/sitecustomize.py` reads its listen port from. The name is a contract with that file -
- * it can't import this module, so its own copy of the string must match verbatim. */
+/** Env var `docker/sitecustomize.py` reads its listen port from. The name is a contract with that file:
+ * it cannot import this module, so its own copy of the string must match verbatim. */
 export const DEBUGPY_PORT_ENV_VAR = 'APIFY_ACTOR_RUNTIME_DEBUG_PORT';
 
 /** Join convention for env keys that are lists of prepended values (`NODE_OPTIONS` space, `PYTHONPATH`
- * colon). A key absent here has no such convention - `prependDebugEnvValue` overwrites it outright. */
+ * colon). A key absent here has no such convention: `prependDebugEnvValue` overwrites it outright. */
 const ENV_LIST_SEPARATOR: Partial<Record<string, string>> = { NODE_OPTIONS: ' ', PYTHONPATH: ':' };
 
 /** Prepends a debug value onto an existing value for the same env key from another source (the build
- * image's baked-in env, or an Actor version's `envVars`) - shared so both call sites use the identical
+ * image's baked-in env, or an Actor version's `envVars`). Shared so both call sites use the identical
  * join discipline. */
 export function prependDebugEnvValue(key: string, debugValue: string, existingValue: string | undefined): string {
 	if (!existingValue) return debugValue;
@@ -158,7 +158,7 @@ const PYTHON_ARGV_TOKEN = /^python3?(\.\d+)?$/;
 const NODE_ARGV_TOKENS = new Set(['node', 'tsx', 'ts-node']);
 const PACKAGE_MANAGER_ARGV_TOKENS = new Set(['npm', 'yarn', 'pnpm']);
 
-/** Flattens entrypoint+cmd into words, splitting each element on whitespace - a shell-form command
+/** Flattens entrypoint+cmd into words, splitting each element on whitespace: a shell-form command
  * (`['/bin/sh', '-c', 'python3 -m src']`) puts multiple tokens in one array element. */
 function argvWords(target: InspectedDebugTarget): string[] {
 	const elements = [...(target.entrypoint ?? []), ...(target.cmd ?? [])];
@@ -170,7 +170,7 @@ type LanguageDetection =
 
 /**
  * `language: 'auto'` detection, most specific first: exact python/node argv token, then a package-manager
- * launcher refusal - checked before the env fingerprint, since a custom base image built from upstream
+ * launcher refusal, checked before the env fingerprint, since a custom base image built from upstream
  * `node` (unlike `apify/actor-node`) sets `NODE_VERSION` even under npm, which would otherwise
  * misclassify. The fingerprint is the last resort; no current Apify image sets it, so an Apify image with
  * no argv signal fails safely as unclassifiable rather than guessing.
@@ -191,7 +191,7 @@ function detectLanguage(target: InspectedDebugTarget): LanguageDetection {
 }
 
 /** Turns a stored preference + inspected target into a `DebugPlan` or a classified refusal. An explicit
- * `language` override skips detection (and its refusals) entirely - those apply only to `'auto'`. */
+ * `language` override skips detection (and its refusals) entirely: those apply only to `'auto'`. */
 export function resolveDebugPlan(localDebug: ActorLocalDebug, target: InspectedDebugTarget): ResolveDebugPlanResult {
 	let language: DebugLanguage;
 	if (localDebug.language !== 'auto') {
@@ -221,8 +221,8 @@ export function resolveDebugPlan(localDebug: ActorLocalDebug, target: InspectedD
 }
 
 /** Refusal text for a non-debuggable image (`actor-driver.md`'s "Non-debuggable images" section). Returns
- * the bare reason with no `Cannot start run: ` prefix - `services/runs.ts` adds that at its call site.
- * `port` is the Actor's current stored override, threaded through so the suggested command doesn't
+ * the bare reason with no `Cannot start run: ` prefix: `services/runs.ts` adds that at its call site.
+ * `port` is the Actor's current stored override, threaded through so the suggested command does not
  * silently reset it (`setDebugMode` is full-replace). */
 export function describeDebugRefusal(
 	actorId: string,
@@ -248,7 +248,7 @@ export function describeDebugRefusal(
 	);
 }
 
-/** Message for a debug run whose host port is already bound - built from the driver's
+/** Message for a debug run whose host port is already bound, built from the driver's
  * `DebugPortInUseError` (`driver/types.ts`) after `container.start()` fails. Names the Actor's stored
  * `language` preference, not the run's resolved language, so the suggested command preserves it. */
 export function describeDebugPortConflict(

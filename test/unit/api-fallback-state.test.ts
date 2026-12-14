@@ -2,10 +2,10 @@
  * Pure-function/state coverage for `services/api-fallback.ts` that needs no HTTP server at all: the
  * default state, the merge-in setter's partiality, and the test-reset helper. `upstreamApiBaseUrl()`'s
  * env-var override and trailing-slash trim are covered here too, even though the function itself lives
- * in `services/identity-resolution.ts` (the fallback module reuses it rather than defining its own) -
+ * in `services/identity-resolution.ts` (the fallback module reuses it rather than defining its own):
  * this is the fallback-relevant behavior (`<upstreamApiBaseUrl()><req.originalUrl>` never doubling a
  * `//`), so it stays exercised alongside the rest of this module's state. The eligibility mapping and
- * replay/relay behaviour (`attemptFallback`) need a running server and a stub upstream - covered by
+ * replay/relay behavior (`attemptFallback`) need a running server and a stub upstream, covered by
  * `test/integration/api-fallback.test.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest';

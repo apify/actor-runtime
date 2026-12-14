@@ -107,7 +107,7 @@ describe('waitForFinish on GET run and GET build', () => {
 		expect(Date.now() - immediate).toBeLessThan(500);
 	});
 
-	it('is honoured through the runs/last shortcut too', async () => {
+	it('is honored through the runs/last shortcut too', async () => {
 		const run = await seedRun();
 		const [response] = await Promise.all([
 			get(`/v2/actors/${run.actorId}/runs/last?waitForFinish=10`),

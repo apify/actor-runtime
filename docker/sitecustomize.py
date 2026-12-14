@@ -3,14 +3,14 @@ mode"). CPython's `site` module imports this before any user code runs.
 
 It runs in every Python process in the container, so it must pick exactly one to start debugpy in.
 `debugpy.listen()` spawns debugpy's own adapter as a child Python that inherits PYTHONPATH and imports
-this file again - unguarded, that child starts debugpy too, endlessly, and the Actor never runs. Hence
+this file again. Unguarded, that child starts debugpy too, endlessly, and the Actor never runs. Hence
 three guards, in order: an inherited env flag set before `listen()` (no filesystem, so no permissions to
 lose on), a skip for processes started from inside the payload directory (the adapter), and the marker
 file, which also covers siblings that inherit no flag from each other. A marker the Actor's user cannot
-create (the payload directory is extracted root-owned) is not fatal - the flag already rules out the
+create (the payload directory is extracted root-owned) is not fatal: the flag already rules out the
 runaway case, and a sibling that slips through fails to bind the port.
 
-No synthetic breakpoint after wait_for_client() - the IDE's own attach decides where execution stops.
+No synthetic breakpoint after wait_for_client(): the IDE's own attach decides where execution stops.
 """
 
 import os
@@ -30,7 +30,7 @@ def _log(message):
 
 
 def _is_payload_process() -> bool:
-    """True for a process started *from* the payload directory - debugpy's adapter, never Actor code."""
+    """True for a process started *from* the payload directory: debugpy's adapter, never Actor code."""
     argv0 = sys.argv[0] if sys.argv else ''
     if not argv0:
         return False
@@ -42,7 +42,7 @@ def _is_payload_process() -> bool:
 
 
 def _win_marker_race() -> bool:
-    """True if this process should start debugpy - the exclusive create avoids a check-then-create race.
+    """True if this process should start debugpy. The exclusive create avoids a check-then-create race.
     Anything but FileExistsError falls back to "try anyway" rather than silently not debugging."""
     try:
         fd = os.open(_MARKER_PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
@@ -67,7 +67,7 @@ def _should_start() -> bool:
 def _start() -> None:
     port_raw = os.environ.get(_PORT_ENV_VAR)
     if not port_raw:
-        # Driver always sets this alongside PYTHONPATH; do nothing if it's missing rather than guess a port.
+        # Driver always sets this alongside PYTHONPATH; do nothing if it is missing rather than guess a port.
         return
 
     try:
@@ -88,7 +88,7 @@ def _start() -> None:
     try:
         debugpy.listen(('0.0.0.0', port))
     except OSError as error:
-        # A race the marker guard missed - another process likely already bound this port.
+        # A race the marker guard missed: another process likely already bound this port.
         _log(
             f'debugpy could not bind 0.0.0.0:{port} ({error}); assuming another process in this '
             'container already started it - continuing without pausing'
@@ -98,7 +98,7 @@ def _start() -> None:
         _log(f'internal error: debugpy.listen() failed ({error})')
         sys.exit(1)
 
-    # The diagnosable "it's alive" signal - its absence means injection failed before printing anything.
+    # The diagnosable "it's alive" signal: its absence means injection failed before printing anything.
     _log(f'debugpy is listening on 0.0.0.0:{port}, waiting for a debugger to attach')
 
     try:
@@ -108,7 +108,7 @@ def _start() -> None:
         sys.exit(1)
 
     _log('a debugger attached - continuing to the Actor\'s own first line')
-    # No synthetic breakpoint - control returns to `site`'s import machinery.
+    # No synthetic breakpoint: control returns to `site`'s import machinery.
 
 
 if _should_start():

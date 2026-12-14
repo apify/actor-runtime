@@ -95,7 +95,7 @@ export function capturingDriver(): {
 }
 
 /**
- * A driver whose `startRun` resolves immediately with a caller-supplied outcome - for asserting how
+ * A driver whose `startRun` resolves immediately with a caller-supplied outcome, for asserting how
  * `runInBackground` maps a given `RunOutcome` (in particular `timedOut: true`) to a final status,
  * without needing a real container or any real elapsed time.
  */
@@ -173,7 +173,7 @@ export function fixedBuildOutcomeDriver(
 }
 
 /**
- * A driver whose `startRun` does not settle until the test calls `resolveRun`/`rejectRun` - for testing
+ * A driver whose `startRun` does not settle until the test calls `resolveRun`/`rejectRun`, for testing
  * an abort that races an in-flight run. `started` resolves once `startRun` has actually been invoked
  * (i.e. `runInBackground` got past every guard and is genuinely "in the container"), so a test can
  * `await it` before calling `abortRun` instead of guessing at timing. `startRunCalls`/`abortRunCalls`
@@ -307,21 +307,21 @@ export function deferredBuildDriver(): DeferredBuildDriver {
 
 /**
  * Same idea as `deferredRunDriver`, but tracking an arbitrary number of runs *concurrently* rather than
- * exactly one - needed for the events-websocket integration tests, which need two independently
+ * exactly one: needed for the events-websocket integration tests, which need two independently
  * controllable runs open at once (`deferredRunDriver`'s single `started`/`resolveRun` pair cannot express
  * that). Also captures each run's own `onSample` callback (`Driver.startRun`'s optional third parameter)
- * so a test can simulate the driver's per-second sampler ticking - `emitSample` - without a real Docker
+ * so a test can simulate the driver's per-second sampler ticking (`emitSample`) without a real Docker
  * daemon or a real 1000ms wait.
  */
 export interface MultiRunDriver extends Driver {
 	abortRunCalls: string[];
-	/** Resolves once `startRun` has actually been called for `runId` - mirrors `deferredRunDriver`'s
+	/** Resolves once `startRun` has actually been called for `runId`. Mirrors `deferredRunDriver`'s
 	 * `started`, per-run. */
 	waitForStart(runId: string): Promise<void>;
 	resolveRun(runId: string, outcome: RunOutcome): void;
 	rejectRun(runId: string, error: Error): void;
-	/** Invokes `runId`'s own captured `onSample` callback, if `startRun` was ever called with one -
-	 * simulates one sampler tick. A no-op (never throws) if `startRun` hasn't been called for `runId` yet,
+	/** Invokes `runId`'s own captured `onSample` callback, if `startRun` was ever called with one.
+	 * Simulates one sampler tick. A no-op (never throws) if `startRun` has not been called for `runId` yet,
 	 * or was called without an `onSample` at all. */
 	emitSample(runId: string, sample: RunResourceSample): void;
 }
@@ -415,7 +415,7 @@ export interface StartCall {
 	onSample?: (sample: RunResourceSample) => void;
 }
 
-/** Unlike `deferredRunDriver`/`multiRunDriver`, every `startRun` call gets its own deferred outcome -
+/** Unlike `deferredRunDriver`/`multiRunDriver`, every `startRun` call gets its own deferred outcome:
  * a migrated/rebooted run starts a second container for the same run id. `waitForStartCalls` uses no
  * timer, so it is safe under fake timers. */
 export interface RestartTrackingDriver extends Driver {
@@ -473,7 +473,7 @@ export function restartTrackingDriver(): RestartTrackingDriver {
 export interface TestServerHandle {
 	client: ApifyClient;
 	baseUrl: string;
-	/** `baseUrl`, `ws://`-scheméd - the same host:port, since the events websocket upgrades on this same
+	/** `baseUrl`, `ws://`-scheméd: the same host:port, since the events websocket upgrades on this same
 	 * server (`api/events-ws.ts`), never a second one. Build a run's own events URL by appending
 	 * `/actor-runtime/events/:runId`, exactly like `services/runs.ts: buildEnv` does against the real
 	 * `CONTAINER_EVENTS_WS_BASE_URL`. */
@@ -485,7 +485,7 @@ export interface TestServerHandle {
 }
 
 /** Default token `startTestServer()` builds its `client` with. No user is created eagerly any more (no
- * startup-created default user) - the underlying user is minted ad-hoc on whichever request happens to
+ * startup-created default user): the underlying user is minted ad-hoc on whichever request happens to
  * be the first to actually use `client`/`token` (`services/users.ts: getOrCreateUserForToken()`), same
  * as against the real runtime. Tests that need a *second*, distinct user pass their own `token` to
  * `startTestServer` (or make requests with another `ApifyClient`/token against the same `baseUrl`). */
@@ -508,7 +508,7 @@ export async function startTestServer(
 	await startScheduler({ driver });
 	const baseUrl = `http://127.0.0.1:${port}`;
 	const wsBaseUrl = `ws://127.0.0.1:${port}`;
-	// Same server, same upgrade path as production (`index.ts`) - a real `ws` client against this handle
+	// Same server, same upgrade path as production (`index.ts`): a real `ws` client against this handle
 	// exercises the actual `api/events-ws.ts` code, not a stand-in.
 	const eventsWebSocketServer = attachEventsWebSocket(
 		server,
@@ -516,8 +516,8 @@ export async function startTestServer(
 			handleContainerUpgrade(driver, req, socket, head) || handleStandbyUpgrade(driver, req, socket, head),
 	);
 
-	// maxRetries: 0 - real apify-client retries 5xx (so a deliberate 501 from the request-deletion
-	// endpoints would otherwise burn ~8 exponential-backoff retries per test); production behaviour is
+	// maxRetries: 0. Real apify-client retries 5xx (so a deliberate 501 from the request-deletion
+	// endpoints would otherwise burn ~8 exponential-backoff retries per test); production behavior is
 	// unaffected, this only speeds up the test suite.
 	const client = new ApifyClient({ baseUrl, token, maxRetries: 0 });
 
@@ -529,7 +529,7 @@ export async function startTestServer(
 		dataDir,
 		driver,
 		async close() {
-			// MUST run before `server.close()` below, not after - see `EventsWebSocketServer.close()`'s
+			// MUST run before `server.close()` below, not after: see `EventsWebSocketServer.close()`'s
 			// own doc comment (`api/events-ws.ts`) for why `closeAllConnections()` cannot do this itself;
 			// same ordering requirement `shutdown.ts`'s `gracefulShutdown` follows in production.
 			eventsWebSocketServer.close();
@@ -555,8 +555,8 @@ export async function startTestServer(
 			resetApiFallbackStateForTests();
 			resetApifyProxyEnabledForTests();
 			// A background write (late log flush, run-record update) can land while the tree is
-			// being removed, recreating entries under an already-emptied directory — seen in CI as
-			// ENOTEMPTY. fs.rm retries exactly that class of error when maxRetries is set.
+			// being removed, recreating entries under an already-emptied directory (seen in CI as
+			// ENOTEMPTY). fs.rm retries exactly that class of error when maxRetries is set.
 			await rm(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });
 		},
 	};

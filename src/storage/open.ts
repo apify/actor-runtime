@@ -1,8 +1,8 @@
 /**
  * Frontend open-helpers. Every call site in the codebase (other than `bootstrap.ts` itself) reaches
- * storage through these - never through `FileSystemStorageBackend` directly - and always opens by
+ * storage through these (never through `FileSystemStorageBackend` directly) and always opens by
  * `name` (never bare id-string lookup) so `resolveStorageIdentifier`'s string-vs-id ambiguity never
- * arises, and always passes the explicit `{ configuration, storageBackend }` pair so behaviour never
+ * arises, and always passes the explicit `{ configuration, storageBackend }` pair so behavior never
  * depends on ambient service-locator state.
  */
 import { Dataset, KeyValueStore, RequestQueue } from '@crawlee/core';

@@ -97,7 +97,7 @@ describe('last-run shortcuts', () => {
 	}
 
 	describe('the pick', () => {
-		it('GET runs/last is the newest run by startedAt - the same object GET actor-runs/:runId returns', async () => {
+		it('GET runs/last is the newest run by startedAt, the same object GET actor-runs/:runId returns', async () => {
 			const actor = await seedActor();
 			// Out of time order on purpose: registry order must not decide the pick.
 			await seedRun(actor, { startedAt: T1 });
@@ -112,7 +112,7 @@ describe('last-run shortcuts', () => {
 			expect(shortcut.data).toEqual(direct.data);
 		});
 
-		it('resolves the Actor by id, plain name and username~name alike', async () => {
+		it('resolves the Actor by id, plain name, and username~name alike', async () => {
 			const actor = await seedActor('named-for-last-run');
 			const run = await seedRun(actor, { startedAt: T1 });
 			const { username } = await server.client.user('me').get();
@@ -158,7 +158,7 @@ describe('last-run shortcuts', () => {
 			expect(web.data.error.type).toBe('record-not-found');
 		});
 
-		it('an invalid ?status= or ?origin= is 400 invalid-request with the platform message - a repeated one too', async () => {
+		it('an invalid ?status= or ?origin= is 400 invalid-request with the platform message, a repeated one too', async () => {
 			const actor = await seedActor();
 			await seedRun(actor, { startedAt: T1 });
 
@@ -217,7 +217,7 @@ describe('last-run shortcuts', () => {
 	});
 
 	describe('sub-path re-dispatch onto the newest run', () => {
-		it('dataset: the bare-array items contract, the dataset object, and POST items - all on the newest run', async () => {
+		it('dataset: the bare-array items contract, the dataset object, and POST items, all on the newest run', async () => {
 			const actor = await seedActor();
 			const older = await seedRun(actor, { startedAt: T1 });
 			const newest = await seedRun(actor, { startedAt: T2 });
@@ -374,7 +374,7 @@ describe('last-run shortcuts', () => {
 			expect(res.data.error.type).toBe('record-not-found');
 		});
 
-		it('a known Actor with no run yet is 404 record-not-found - also ahead of an unknown sub-path, like the platform', async () => {
+		it('a known Actor with no run yet is 404 record-not-found, also ahead of an unknown sub-path, like the platform', async () => {
 			const actor = await seedActor();
 
 			const bare = await call('get', `/v2/actors/${actor.id}/runs/last`);
@@ -386,7 +386,7 @@ describe('last-run shortcuts', () => {
 			expect(unknownSubPath.data.error.type).toBe('record-not-found');
 		});
 
-		it('a sub-path the platform has no last-run form for is 404 not-found - a real run endpoint (resurrect) included', async () => {
+		it('a sub-path the platform has no last-run form for is 404 not-found, a real run endpoint (resurrect) included', async () => {
 			const actor = await seedActor();
 			await seedRun(actor, { startedAt: T1 });
 

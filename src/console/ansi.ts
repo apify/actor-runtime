@@ -1,11 +1,11 @@
 /**
  * Dependency-free ANSI SGR (Select Graphic Rendition) to HTML converter, used only by the console's
- * log views (`server.ts`). The API and raw `__LOGS__` storage keep the original bytes untouched - the
- * CLI needs those raw ANSI codes to render colors in a terminal (`console.md`) - this module exists
+ * log views (`server.ts`). The API and raw `__LOGS__` storage keep the original bytes untouched: the
+ * CLI needs those raw ANSI codes to render colors in a terminal (`console.md`). This module exists
  * purely to turn the same bytes into readable `<span>`s when a log is rendered into an HTML `<pre>`.
  *
- * Only `ESC [ ... m` (SGR) sequences are turned into styling. Every other ANSI/control sequence -
- * cursor moves, erase-line, OSC window-title sequences, etc. - is recognised structurally and
+ * Only `ESC [ ... m` (SGR) sequences are turned into styling. Every other ANSI/control sequence
+ * (cursor moves, erase-line, OSC window-title sequences, etc.) is recognized structurally and
  * stripped entirely, never leaking into the output. Text content is HTML-escaped before any `<span>`
  * is written around it, so there is no injection path through log content.
  *
@@ -18,7 +18,7 @@ import { escapeHtml } from './templates.js';
 const ESC = '\x1b';
 
 /** Standard 30-37 and bright 90-97 SGR foreground codes, mapped to colors readable on the console's
- * light background (`templates.ts`'s `<pre>` uses a light-gray background, near-white page background) -
+ * light background (`templates.ts`'s `<pre>` uses a light-gray background, near-white page background):
  * darkened versions of the usual terminal palette rather than the terminal-standard bright hues, which
  * would be too low-contrast here (e.g. bright yellow/white on a light background). */
 const FG_COLOR_HEX: Readonly<Record<number, string>> = {
@@ -52,16 +52,16 @@ function isCsiFinalByte(code: number): boolean {
 	return code >= 0x40 && code <= 0x7e;
 }
 
-/** Mutates `style` in place per the (already-split-by-`;`) SGR parameter list. Unrecognised or
+/** Mutates `style` in place per the (already-split-by-`;`) SGR parameter list. Unrecognized or
  * unsupported codes (underline, blink, background colors, 256-color/truecolor extended sequences,
- * ...) are simply no-ops - they neither throw nor corrupt the rest of the scan. */
+ * ...) are no-ops: they neither throw nor corrupt the rest of the scan. */
 function applySgrParams(params: string, style: SgrStyle): void {
 	const tokens = params.length === 0 ? [''] : params.split(';');
 	for (let idx = 0; idx < tokens.length; idx += 1) {
 		const token = tokens[idx];
 		// An empty parameter (e.g. bare `ESC[m`, or a stray `;;`) defaults to 0 per ECMA-48.
 		const code = token === '' ? 0 : Number(token);
-		if (!Number.isInteger(code)) continue; // malformed token - ignore and keep scanning
+		if (!Number.isInteger(code)) continue; // malformed token: ignore and keep scanning
 
 		if (code === 0) {
 			style.color = null;
@@ -76,15 +76,15 @@ function applySgrParams(params: string, style: SgrStyle): void {
 		} else if ((code >= 30 && code <= 37) || (code >= 90 && code <= 97)) {
 			style.color = code;
 		} else if (code === 38 || code === 48) {
-			// Extended foreground/background (256-color `38;5;n` or truecolor `38;2;r;g;b`) - unsupported,
+			// Extended foreground/background (256-color `38;5;n` or truecolor `38;2;r;g;b`): unsupported,
 			// so skip its trailing parameters too. Without this, e.g. the `2` in `38;2;r;g;b` would
 			// otherwise be misread on the next loop iteration as the unrelated "dim" code (2).
 			const mode = tokens[idx + 1];
 			if (mode === '5') idx += 2;
 			else if (mode === '2') idx += 4;
-			// Anything else (malformed extended sequence) - nothing extra to skip.
+			// Anything else (malformed extended sequence): nothing extra to skip.
 		}
-		// Any other numeric code (underline, blink, background 40-47/100-107, etc.) - unsupported, no-op.
+		// Any other numeric code (underline, blink, background 40-47/100-107, etc.): unsupported, no-op.
 	}
 }
 
@@ -142,10 +142,10 @@ export function ansiToHtml(input: string): string {
 					applySgrParams(input.slice(escIndex + 2, j), style);
 					reopenSpanForCurrentStyle();
 				}
-				// Any other final byte (cursor moves `A-H`, erase `J`/`K`, etc.) - not SGR, strip silently.
+				// Any other final byte (cursor moves `A-H`, erase `J`/`K`, etc.): not SGR, strip silently.
 				i = j + 1;
 			} else {
-				// Truncated CSI sequence with no final byte before the string ends - drop the remainder.
+				// Truncated CSI sequence with no final byte before the string ends: drop the remainder.
 				i = input.length;
 			}
 		} else if (next === ']') {
@@ -168,7 +168,7 @@ export function ansiToHtml(input: string): string {
 			// Trailing lone ESC at the very end of the string.
 			i = escIndex + 1;
 		} else {
-			// Other short escape sequences (ESC followed by a single letter, e.g. cursor save/restore) -
+			// Other short escape sequences (ESC followed by a single letter, e.g. cursor save/restore):
 			// not SGR, strip the two-byte sequence.
 			i = escIndex + 2;
 		}

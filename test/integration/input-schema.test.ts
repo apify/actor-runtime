@@ -1,6 +1,6 @@
 /**
  * Input validation and defaults at run start, over the real HTTP server and a real `apify-client`
- * (`actor-driver.md`'s "Input schema, validation and defaults"). Builds are seeded directly, the way
+ * (`actor-driver.md`'s "Input schema, validation, and defaults"). Builds are seeded directly, the way
  * the rest of the run-start integration tests do, so no Docker daemon is needed: what matters here is
  * what the API answers and what lands in the run's `INPUT` record, neither of which involves the driver.
  */
@@ -47,7 +47,7 @@ describe('input validation and defaults (via real apify-client)', () => {
 		await server.close();
 	});
 
-	/** Seeds a tagged, successful build - with or without an input schema - for `actorId`. */
+	/** Seeds a tagged, successful build (with or without an input schema) for `actorId`. */
 	async function seedBuild(
 		actorId: string,
 		userId: string,
@@ -91,7 +91,7 @@ describe('input validation and defaults (via real apify-client)', () => {
 		const actor = await server.client.actors().create({ name: 'no-input-actor' });
 		await seedBuild(actor.id, actor.userId, SAMPLE_SCHEMA);
 
-		// No body at all on the wire - the raw endpoint, since `apify-client` always sends the object
+		// No body at all on the wire: the raw endpoint, since `apify-client` always sends the object
 		// it is given.
 		const response = await fetch(`${server.baseUrl}/v2/actors/${actor.id}/runs?token=${server.token}`, {
 			method: 'POST',
@@ -156,7 +156,7 @@ describe('input validation and defaults (via real apify-client)', () => {
 		const actor = await server.client.actors().create({ name: 'schemaless-actor' });
 		await seedBuild(actor.id, actor.userId);
 
-		// Not valid against SAMPLE_SCHEMA at all - and accepted, byte for byte, because this build has
+		// Not valid against SAMPLE_SCHEMA at all, and accepted, byte for byte, because this build has
 		// no schema to validate against.
 		const run = await server.client.actor(actor.id).start({ maxPages: 0, whatever: 'anything' });
 		expect(await storedInput(run.id)).toEqual({ maxPages: 0, whatever: 'anything' });
@@ -222,7 +222,7 @@ describe('input validation and defaults (via real apify-client)', () => {
 		const run = await server.client.actor(actor.id).start({ maxPages: 5 });
 		expect(await storedInput(run.id)).toEqual({ maxPages: 5, startUrl: 'https://crawlee.dev/' });
 
-		// A build whose schema is invalid fails, with the reason in both its status message and its log -
+		// A build whose schema is invalid fails, with the reason in both its status message and its log,
 		// rather than producing an image whose every later run would silently skip validation.
 		const brokenBuildId = 'brokenBuildId123b';
 		await build(brokenBuildId, [

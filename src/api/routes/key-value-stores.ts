@@ -23,8 +23,8 @@ import type { StorageRecord } from '../../storage/entities.js';
 type ResolveStore = (req: Request) => Promise<StorageRecord | null>;
 
 /**
- * The key-value-store operation surface, parameterised over how the store's storage record is
- * resolved - directly by `:storeId`, or via a run's `defaultKeyValueStoreId` for the
+ * The key-value-store operation surface, parameterized over how the store's storage record is
+ * resolved: directly by `:storeId`, or via a run's `defaultKeyValueStoreId` for the
  * `actor-runs/:runId/key-value-store/*` aliases.
  */
 export function mountKeyValueStoreOperations(router: Router, basePath: string, resolveStore: ResolveStore): void {
@@ -110,7 +110,7 @@ export function mountKeyValueStoreOperations(router: Router, basePath: string, r
 		`${basePath}/records/:recordKey`,
 		h(async (req, res) => {
 			// A missing *store* 404s (matches the public API, which rejects the store id before ever
-			// reaching the record) - but a missing *record key* inside an existing store stays a 204 no-op
+			// reaching the record), but a missing *record key* inside an existing store stays a 204 no-op
 			// below, matching the public API's idempotent record delete.
 			const record = await requireStore(req);
 			const store = await openKeyValueStore(record.id);
@@ -158,7 +158,7 @@ export function mountKeyValueStores(router: Router): void {
 		'/key-value-stores/:storeId',
 		h(async (req, res) => {
 			const record = await resolveStorageParam(req, 'storeId', 'keyValueStore');
-			// Matches the real platform and this API's own documented contract - see the identical note
+			// Matches the real platform and this API's own documented contract. See the identical note
 			// on `DELETE /datasets/:datasetId`.
 			if (!record) throw recordNotFound();
 			await dropStorage(record);

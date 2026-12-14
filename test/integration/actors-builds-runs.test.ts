@@ -5,7 +5,7 @@ import { getRegistries } from '../../src/storage/registries.js';
 import { recordTaggedBuild, updateActor } from '../../src/services/actors.js';
 import type { Driver } from '../../src/driver/types.js';
 
-/** An available driver whose `startRun` is never expected to be reached in the tests that use it - every
+/** An available driver whose `startRun` is never expected to be reached in the tests that use it: every
  * build seeded against it has no `imageId`, so `runInBackground` fails the run before calling any driver
  * method at all. */
 function availableDriverWithNoImage(): Driver {
@@ -40,7 +40,7 @@ function availableDriverWithNoImage(): Driver {
 	};
 }
 
-describe('actors / versions / builds / runs (via real apify-client)', () => {
+describe('Actors / versions / builds / runs (via real apify-client)', () => {
 	let server: TestServerHandle;
 
 	beforeEach(async () => {
@@ -150,7 +150,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		} as never);
 
 		// `ActorVersionCollectionClient.list()` (apify-client-js) requires the full
-		// `{ total, offset, count, limit, desc, items }` pagination envelope, not a bare array - this is
+		// `{ total, offset, count, limit, desc, items }` pagination envelope, not a bare array. This is
 		// exactly the contract `sendPaginated` (as opposed to `sendData`) exists to satisfy.
 		const page = await actorClient.versions().list();
 		expect(page.items.map((v) => v.versionNumber)).toEqual(['0.0', '0.1']);
@@ -247,7 +247,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		const actor = await server.client.actors().create({ name: 'deleted-tagged-build-actor' });
 
 		// Seed a tagged, successful build directly, then delete the underlying BuildRecord without
-		// clearing the tag - the exact state `deleteBuild` (`services/builds.ts`) leaves behind, since it
+		// clearing the tag: the exact state `deleteBuild` (`services/builds.ts`) leaves behind, since it
 		// only removes the build itself and never touches `actor.taggedBuilds`.
 		const { builds } = getRegistries();
 		const fakeBuildId = 'fakeBuildId12345d';
@@ -267,7 +267,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		await builds.delete(fakeBuildId);
 
 		// At base (`9cb32f0:src/api/routes/actors.ts`), a tag whose BuildRecord had been deleted fell
-		// through to a bare `recordNotFound()` - the default "Record was not found" message, distinct from
+		// through to a bare `recordNotFound()`: the default "Record was not found" message, distinct from
 		// the "Actor has no build tagged" message the no-such-tag case above gets. This locks in that this
 		// input class stays byte-for-byte base-identical: `resolveTaggedBuild` exists only so this route can
 		// tell the two failure reasons apart internally, not to change what either one reports.
@@ -308,14 +308,14 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		const inputRecord = await server.client.keyValueStore(run.defaultKeyValueStoreId).getRecord('INPUT');
 		expect(inputRecord?.value).toEqual({ maxPages: 3 });
 
-		// Poll for the terminal state - fails fast because there is no Docker socket here.
+		// Poll for the terminal state: fails fast because there is no Docker socket here.
 		let final = run;
 		for (let i = 0; i < 20 && !['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'].includes(final.status); i++) {
 			await new Promise((resolve) => setTimeout(resolve, 100));
 			final = (await server.client.run(run.id).get())!;
 		}
 		expect(final.status).toBe('FAILED');
-		// The bare driver-unavailable reason, no "Cannot start run: " prefix and no literal "undefined" -
+		// The bare driver-unavailable reason, no "Cannot start run: " prefix and no literal "undefined":
 		// the caller composes that prefix only for the log line it passes to `failBeforeContainer`, which
 		// itself prefixes nothing and stores `statusMessage` verbatim, matching `services/builds.ts`'s own
 		// driver-unavailable path, which stores `driver.unavailableReason` as-is.
@@ -326,7 +326,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 	});
 
 	it('a run against a build with no imageId fails fast with the bare "Build has no image to run" statusMessage (no prefix)', async () => {
-		// `bootstrapStorage` is a process-wide singleton (`storage/bootstrap.ts`) - the outer `beforeEach`'s
+		// `bootstrapStorage` is a process-wide singleton (`storage/bootstrap.ts`): the outer `beforeEach`'s
 		// default (`unavailableDriver`) server must be fully closed before a second one can be started
 		// against a different driver; `server` is reassigned so the outer `afterEach`'s own `close()` still
 		// tears down whichever server this test ends up with.
@@ -502,7 +502,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 			type: 'deleting-unfinished-build',
 		});
 
-		// The record must still be there afterwards - the delete was rejected, not silently ignored.
+		// The record must still be there afterward: the delete was rejected, not silently ignored.
 		const stillThere = await server.client.build(runningBuildId).get();
 		expect(stillThere?.status).toBe('RUNNING');
 	});
@@ -560,9 +560,9 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		const actorClient = server.client.actor(actor.id);
 
 		// Each request only sets one field, leaving the other to be carried over from `current` inside
-		// the read-modify-write. Without `KeyedMutex` serialising the whole get->merge->set, one of the
+		// the read-modify-write. Without `KeyedMutex` serializing the whole get->merge->set, one of the
 		// two concurrent updates could read a stale `current` (from before the other's write landed) and
-		// clobber it on write - a classic lost update.
+		// clobber it on write, a classic lost update.
 		await Promise.all([actorClient.update({ name: 'renamed-actor' }), actorClient.update({ title: 'new title' })]);
 
 		const updated = await actorClient.get();
@@ -591,7 +591,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		expect(new Set(final?.title?.split(''))).toEqual(new Set(['0', '1', '2', '3', '4']));
 	});
 
-	it('actor-scoped GET .../builds is filtered by userId, not just actorId (regression: a foreign-user build with the same actorId must not leak)', async () => {
+	it('Actor-scoped GET .../builds is filtered by userId, not just actorId (regression: a foreign-user build with the same actorId must not leak)', async () => {
 		const actor = await server.client.actors().create({ name: 'ownership-builds-actor' });
 		const { builds } = getRegistries();
 
@@ -609,7 +609,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		});
 
 		// Seeded directly via the registry (bypassing the API, which could never produce this), the same
-		// way `services/builds.ts`'s own `actorId` is set - a record for the SAME `actorId` but a
+		// way `services/builds.ts`'s own `actorId` is set: a record for the SAME `actorId` but a
 		// DIFFERENT `userId`. `routes/actors.ts` used to filter builds by `actorId` alone (reaching past
 		// the ownership-filtered service straight into the registry), which would leak this record.
 		const foreignBuildId = 'foreignBuildId1234';
@@ -631,7 +631,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		expect(ids).not.toContain(foreignBuildId);
 	});
 
-	it('actor-scoped GET .../runs is filtered by userId, not just actorId (regression: a foreign-user run with the same actorId must not leak)', async () => {
+	it('Actor-scoped GET .../runs is filtered by userId, not just actorId (regression: a foreign-user run with the same actorId must not leak)', async () => {
 		const actor = await server.client.actors().create({ name: 'ownership-runs-actor' });
 		const { runs } = getRegistries();
 
@@ -662,7 +662,7 @@ describe('actors / versions / builds / runs (via real apify-client)', () => {
 		expect(ids).not.toContain(foreignRunId);
 	});
 
-	it('GET /actor-builds honours limit + offset + desc together, end to end via apify-client (regression: these were previously ignored)', async () => {
+	it('GET /actor-builds honors limit + offset + desc together, end to end via apify-client (regression: these were previously ignored)', async () => {
 		const actor = await server.client.actors().create({ name: 'pagination-builds-actor' });
 		const { builds } = getRegistries();
 

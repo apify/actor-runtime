@@ -31,7 +31,7 @@ function escapeHtml(value: string): string {
 }
 
 interface ContainerTarget {
-	/** The run id as addressed - exact in the path form, lowercased by the client in the host form. */
+	/** The run id as addressed: exact in the path form, lowercased by the client in the host form. */
 	label: string;
 	/** Path plus query string, as the Actor's server is to see it. */
 	forwardPath: string;

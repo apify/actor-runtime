@@ -1,7 +1,7 @@
 /**
  * The eleven internal `__*__` registries from `storage.md`, opened once at startup. They are ordinary
  * `KeyValueStore` frontends opened by name, in the same physical space as user storages, and are never
- * routable from the public API - the API only ever resolves ids it first finds in one of these.
+ * routable from the public API: the API only ever resolves ids it first finds in one of these.
  */
 import { Registry } from './registry.js';
 import { openKeyValueStore } from './open.js';
@@ -29,7 +29,7 @@ export interface Registries {
 	webhooks: Registry<WebhookRecord>;
 	webhookDispatches: Registry<WebhookDispatchRecord>;
 	schedules: Registry<ScheduleRecord>;
-	/** Plain-text log bodies, keyed by build/run id. Not JSON - see `LogStore`. */
+	/** Plain-text log bodies, keyed by build/run id. Not JSON. See `LogStore`. */
 	logs: Awaited<ReturnType<typeof openKeyValueStore>>;
 	files: Awaited<ReturnType<typeof openKeyValueStore>>;
 }
@@ -62,7 +62,7 @@ export function getRegistries(): Registries {
 }
 
 /**
- * Test-only: pairs with `resetStorageForTests()` - without this, `openRegistries()`'s memoisation
+ * Test-only: pairs with `resetStorageForTests()`. Without this, `openRegistries()`'s memoization
  * would keep handing back the *previous* test's `Registry` wrappers (and therefore its bootstrap user
  * and all its data) to every subsequent `startTestServer()` call in the same test file, since this
  * module's cache is otherwise never cleared. Never call this from runtime code.

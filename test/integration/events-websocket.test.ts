@@ -1,5 +1,5 @@
 /**
- * `GET /actor-runtime/events/:runId` - the events websocket (`api/events-ws.ts`), end to end against a
+ * `GET /actor-runtime/events/:runId`: the events websocket (`api/events-ws.ts`), end to end against a
  * real `ws` client and a real server (`startTestServer`'s `wsBaseUrl`, `api/events-ws.ts` attached the
  * same way `index.ts` attaches it in production). Covers the events-endpoint contract documented in
  * `requirements/api.md`: `systemInfo` frame delivery, strict per-run isolation (no global/broadcast
@@ -35,7 +35,7 @@ async function seedActor(server: TestServerHandle, name: string): Promise<ActorR
 }
 
 /** A SUCCEEDED build with a fake image, seeded directly (bypassing the driver, which `multiRunDriver`
- * cannot build with) - mirrors `job-lifecycle.test.ts`'s identical helper. */
+ * cannot build with). Mirrors `job-lifecycle.test.ts`'s identical helper. */
 async function seedSucceededBuild(actor: ActorRecord): Promise<BuildRecord> {
 	const build: BuildRecord = {
 		id: generateId(),
@@ -54,7 +54,7 @@ async function seedSucceededBuild(actor: ActorRecord): Promise<BuildRecord> {
 }
 
 /** Creates an Actor with a taggedBuild ready to run, and starts a run against it (not waiting for
- * finish) - the run stays `RUNNING`, its container controllable via the returned `driver`, until the
+ * finish). The run stays `RUNNING`, its container controllable via the returned `driver`, until the
  * test calls `driver.resolveRun`/`abortRun`. */
 async function seedRunnableRun(server: TestServerHandle, driver: MultiRunDriver, name: string): Promise<RunRecord> {
 	const actor = await seedActor(server, name);
@@ -101,12 +101,12 @@ function waitForOpen(ws: WebSocket): Promise<void> {
 }
 
 /**
- * The client's `open` event fires as soon as the HTTP upgrade handshake completes - `api/events-ws.ts`'s
+ * The client's `open` event fires as soon as the HTTP upgrade handshake completes. `api/events-ws.ts`'s
  * own `handleConnection` is still an async function running *after* that (it resolves the run, then
  * subscribes), so a sample/frame published immediately after `waitForOpen` can race ahead of the actual
  * `subscribeEvents()` call and be silently dropped (broadcast to zero subscribers, never replayed). Polling
- * `getSubscriberCount` - real-exported for exactly this kind of test synchronization (`events-channel.ts`'s
- * own doc comment) - waits out that gap deterministically before a test emits anything.
+ * `getSubscriberCount`, real-exported for exactly this kind of test synchronization (`events-channel.ts`'s
+ * own doc comment), waits out that gap deterministically before a test emits anything.
  */
 async function waitForSubscribed(runId: string): Promise<void> {
 	await waitFor(() => getSubscriberCount(runId) > 0);
@@ -114,7 +114,7 @@ async function waitForSubscribed(runId: string): Promise<void> {
 
 /**
  * Real-time polling for an async condition driven by a real websocket message arriving over a real
- * loopback socket - genuine network I/O, never delivered in the same synchronous tick as the server-side
+ * loopback socket: genuine network I/O, never delivered in the same synchronous tick as the server-side
  * `publish*`/`ws.send()` call that triggered it. Deliberately polls via `realDelay` (`setInterval`, never
  * `setTimeout`): several of this file's tests fake `setTimeout` (to control `GRACEFUL_ABORT_WINDOW_MS`)
  * while a frame is still in flight over the real socket, and a `setTimeout`-based poll would hang forever
@@ -129,7 +129,7 @@ async function waitFor(predicate: () => boolean, timeoutMs = 3000): Promise<void
 }
 
 /**
- * Completes a real HTTP upgrade handshake for `runId` and hands back the raw underlying `net.Socket` -
+ * Completes a real HTTP upgrade handshake for `runId` and hands back the raw underlying `net.Socket`,
  * bypassing the `ws` client library entirely, which (being a correct implementation) could never be made
  * to emit an actually-malformed frame. Used to reproduce an unhandled `'error'` event on an
  * already-accepted socket: a real upgrade, then raw invalid bytes written directly onto the wire.
@@ -153,7 +153,7 @@ function rawUpgrade(server: TestServerHandle, runId: string): Promise<Socket> {
 /**
  * Attempts a websocket upgrade against an arbitrary `path` and resolves with which outcome the raw
  * `http.request` observed: `'upgrade'` (a 101 response, handed off to `ws`), `'response'` (a normal,
- * non-101 HTTP response), or `'error'` (the connection failed/reset with no response at all - what a
+ * non-101 HTTP response), or `'error'` (the connection failed/reset with no response at all: what a
  * `socket.destroy()` on the still-pending request produces).
  */
 function attemptUpgrade(server: TestServerHandle, path: string): Promise<'upgrade' | 'response' | 'error'> {
@@ -256,7 +256,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		await Promise.all([waitForSubscribed(runToAbort.id), waitForSubscribed(unrelatedRun.id)]);
 
 		// Calls the service layer directly (mirrors `graceful-abort.test.ts`'s own tests) rather than a real
-		// HTTP round trip - the route itself is a thin `queryBoolean` pass-through (`api/routes/runs.ts`)
+		// HTTP round trip: the route itself is a thin `queryBoolean` pass-through (`api/routes/runs.ts`)
 		// already covered elsewhere; this test's own job is the events-channel fan-out and per-run
 		// isolation, which `abortRun` already exercises for real.
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -278,7 +278,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		abortedSocket.ws.close();
 		unrelatedSocket.ws.close();
 		// Lets both runs' own dangling `runInBackground` background tasks settle (the terminal-status guard
-		// makes this a safe no-op for the already-`ABORTED` one) - tidiness, not required for the assertions
+		// makes this a safe no-op for the already-`ABORTED` one): tidiness, not required for the assertions
 		// above, which the persisted-record fallback in `api/events-ws.ts`'s poll already satisfies.
 		driver.resolveRun(runToAbort.id, { exitCode: 137, timedOut: false });
 		driver.resolveRun(unrelatedRun.id, { exitCode: 0, timedOut: false });
@@ -323,7 +323,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		expect(closeEvent.reason.length).toBeGreaterThan(0);
 	});
 
-	it('closes with 1000 once a live run reaches a normal end - not 1008, not left hanging', async () => {
+	it('closes with 1000 once a live run reaches a normal end, not 1008, not left hanging', async () => {
 		const driver = multiRunDriver();
 		server = await startTestServer(driver);
 		const run = await seedRunnableRun(server, driver, 'ws-normal-end-actor');
@@ -338,7 +338,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		expect(closeEvent.code).toBe(1000);
 	});
 
-	it('closes with 1000 once a graceful abort completes (the container stops, the record reaches ABORTED) - not 1008', async () => {
+	it('closes with 1000 once a graceful abort completes (the container stops, the record reaches ABORTED), not 1008', async () => {
 		const driver = multiRunDriver();
 		server = await startTestServer(driver);
 		const run = await seedRunnableRun(server, driver, 'ws-graceful-end-actor');
@@ -376,7 +376,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 			closed = true;
 		});
 
-		// Several systemInfo ticks over real time, well within the run's lifetime - no close should occur.
+		// Several systemInfo ticks over real time, well within the run's lifetime: no close should occur.
 		for (let i = 0; i < 3; i++) {
 			driver.emitSample(run.id, sample());
 			await new Promise((resolve) => setTimeout(resolve, 50));
@@ -408,7 +408,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		expect(closeEvent.code).toBe(1008);
 	});
 
-	it('destroys the raw socket for an upgrade request whose path does not match the events endpoint at all - never upgraded, never left hanging', async () => {
+	it('destroys the raw socket for an upgrade request whose path does not match the events endpoint at all: never upgraded, never left hanging', async () => {
 		server = await startTestServer(unavailableDriver());
 
 		const outcome = await attemptUpgrade(server, '/actor-runtime/not-the-events-path');
@@ -416,7 +416,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		expect(outcome).toBe('error');
 	});
 
-	it('treats a trailing-slash spelling of the events path as a non-match too - reachable at exactly the one documented path (requirements/api.md)', async () => {
+	it('treats a trailing-slash spelling of the events path as a non-match too: reachable at exactly the one documented path (requirements/api.md)', async () => {
 		server = await startTestServer(unavailableDriver());
 
 		const outcome = await attemptUpgrade(server, '/actor-runtime/events/some-run-id/');
@@ -424,7 +424,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		expect(outcome).toBe('error');
 	});
 
-	it("never sends a frame to a socket that has started closing but not yet fully closed - the subscribe callback's readyState guard, not just docker/ws's own no-op-after-close behavior", async () => {
+	it("never sends a frame to a socket that has started closing but not yet fully closed: the subscribe callback's readyState guard, not just docker/ws's own no-op-after-close behavior", async () => {
 		const driver = multiRunDriver();
 		server = await startTestServer(driver);
 		const run = await seedRunnableRun(server, driver, 'ws-send-guard-actor');
@@ -435,10 +435,10 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 
 		// Spying on the shared `ws.WebSocket` class (the same module both this test's client and the
 		// server's own connection are instances of) is the only way to observe the SERVER's own connection
-		// object from outside - `attachEventsWebSocket` exposes no handle to it. `close()` is called
+		// object from outside: `attachEventsWebSocket` exposes no handle to it. `close()` is called
 		// exactly twice in the sequence below: once by this test (the client), once by the server's own
 		// `ws` instance reacting to the client's close frame (`receiverOnConclude` -> `websocket.close()` in
-		// `ws/lib/websocket.js`) - the second call's `this` is the server-side connection, mid-closing-
+		// `ws/lib/websocket.js`). The second call's `this` is the server-side connection, mid-closing-
 		// handshake, which is the exact window the guard exists for.
 		const closeSpy = vi.spyOn(WebSocket.prototype, 'close');
 		const sendSpy = vi.spyOn(WebSocket.prototype, 'send');
@@ -452,7 +452,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		driver.emitSample(run.id, sample());
 		await realDelay(50);
 
-		// The guard skipped the publish entirely - no frame reached this socket, and `ws.send()` was never
+		// The guard skipped the publish entirely: no frame reached this socket, and `ws.send()` was never
 		// even attempted on the server's own (closing) connection object.
 		expect(socket.messages).toHaveLength(0);
 		expect(sendSpy.mock.calls.length).toBe(sendCallsBefore);
@@ -463,7 +463,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		driver.resolveRun(run.id, { exitCode: 0, timedOut: false });
 	});
 
-	it('an unhandled protocol-level error on a connected socket (a malformed frame) never crashes the process - it is contained to that one connection', async () => {
+	it('an unhandled protocol-level error on a connected socket (a malformed frame) never crashes the process: it is contained to that one connection', async () => {
 		const driver = multiRunDriver();
 		server = await startTestServer(driver);
 		const run = await seedRunnableRun(server, driver, 'ws-malformed-frame-actor');
@@ -471,10 +471,10 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		const socket = await rawUpgrade(server, run.id);
 
 		// If `handleConnection` ever again omits an `'error'` listener on the accepted `WebSocket`, `ws`
-		// throws this synchronously out of its own internal socket-data handler - with nothing up that
-		// call stack to catch it, Node turns it into a process-wide `'uncaughtException'`, which (with no
+		// throws this synchronously out of its own internal socket-data handler. With nothing up that
+		// call stack to catch it, Node.js turns it into a process-wide `'uncaughtException'`, which (with no
 		// listener of our own) would otherwise crash this entire test worker, not just fail an assertion.
-		// Registering a listener here doesn't just observe that outcome; per Node's own documented
+		// Registering a listener here does not just observe that outcome; per Node.js's own documented
 		// semantics, adding an `'uncaughtException'` listener is what prevents the default crash-and-exit,
 		// which is exactly why this test is able to make a red/green assertion here at all instead of
 		// taking the whole process down with it pre-fix.
@@ -484,7 +484,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 		};
 		process.on('uncaughtException', onUncaught);
 		try {
-			// Ten invalid frame bytes (RSV2/RSV3 set) - the shape of malformed frame the installed `ws`
+			// Ten invalid frame bytes (RSV2/RSV3 set): the shape of malformed frame the installed `ws`
 			// package rejects with a synchronous `'error'` emission, per `handleConnection`'s own doc
 			// comment (`api/events-ws.ts`).
 			socket.write(Buffer.from([0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff]));
@@ -497,7 +497,7 @@ describe('events websocket (GET /actor-runtime/events/:runId)', () => {
 			process.removeListener('uncaughtException', onUncaught);
 		}
 
-		// Not just "didn't throw synchronously" - the server is still alive and still serving every other
+		// Not just "did not throw synchronously". The server is still alive and still serving every other
 		// run: a fresh connection to an unrelated, healthy run still gets its frames normally.
 		const otherRun = await seedRunnableRun(server, driver, 'ws-malformed-frame-survivor-actor');
 		const otherSocket = connectEventsSocket(server, otherRun.id);

@@ -95,7 +95,7 @@ function fieldsOrThrow(body: JsonObject, current?: WebhookRecord): WebhookFields
 	}
 }
 
-/** As on the platform, the Actor, task or run a new webhook names must exist; an ad-hoc webhook's run may
+/** As on the platform, the Actor, task, or run a new webhook names must exist; an ad-hoc webhook's run may
  * not have been created yet. */
 async function assertConditionTargetExists(userId: string, condition: WebhookCondition, isAdHoc: boolean) {
 	if ('actorId' in condition) {

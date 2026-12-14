@@ -1,6 +1,6 @@
 /**
- * One run with debug mode, a live dev folder and browser view all on. `samples/actor_playwright` is the
- * only sample that can carry all three - headful for the view, `CMD ["node", ...]` for debug mode.
+ * One run with debug mode, a live dev folder, and browser view all on. `samples/actor_playwright` is the
+ * only sample that can carry all three: headful for the view, `CMD ["node", ...]` for debug mode.
  * Started via `apify api`, never `apify call`, which a paused run would block indefinitely.
  */
 import { execFileSync } from 'node:child_process';
@@ -94,7 +94,7 @@ async function nodeInspectorTargets(port: number): Promise<InspectorTarget[] | u
 	}
 }
 
-/** Dialed at `127.0.0.1`, not the target's advertised `webSocketDebuggerUrl` - Node reports the
+/** Dialed at `127.0.0.1`, not the target's advertised `webSocketDebuggerUrl`: Node reports the
  * `0.0.0.0` it bound inside the container. */
 function resumePausedNodeProcess(port: number, targetId: string, timeoutMs = 30_000): Promise<void> {
 	return new Promise((resolve, reject) => {

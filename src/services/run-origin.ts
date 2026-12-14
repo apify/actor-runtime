@@ -1,7 +1,7 @@
 /**
  * A run's `meta.origin` (`api.md`'s "Actor run origin"): the platform's `META_ORIGINS` from `@apify/consts`,
  * and the `X-Apify-Request-Origin` header its API takes the origin from (apify-core's
- * `request_origin_parser` middleware) - the Apify CLI sends `CLI` (`CI` under CI), this runtime's own webhook
+ * `request_origin_parser` middleware). The Apify CLI sends `CLI` (`CI` under CI), this runtime's own webhook
  * dispatcher sends `WEBHOOK`.
  */
 import type { Request } from 'express';
@@ -32,7 +32,7 @@ export function isMetaOrigin(value: unknown): value is MetaOrigin {
 }
 
 /** The origin a run started by `req` gets: the header's value when it is one the platform knows, `API`
- * otherwise - an unknown value is ignored, never an error, as on the platform. */
+ * otherwise. An unknown value is ignored, never an error, as on the platform. */
 export function requestOrigin(req: Request): MetaOrigin {
 	const header = req.header(REQUEST_ORIGIN_HEADER);
 	return isMetaOrigin(header) ? header : DEFAULT_RUN_ORIGIN;

@@ -253,7 +253,7 @@ function savedRunOptions(options: TaskRunOptions | undefined) {
 	return Object.fromEntries(Object.entries(saved).filter(([, value]) => value !== undefined));
 }
 
-/** Starts a run the way `POST /actor-tasks/:actorTaskId/runs` does - shared with the `run-sync` endpoints. */
+/** Starts a run the way `POST /actor-tasks/:actorTaskId/runs` does. Shared with the `run-sync` endpoints. */
 export async function startTaskRunFromRequest(req: Request, deps: ApiServerDeps): Promise<RunRecord> {
 	const task = await resolveTaskOrThrow(req);
 	const actor = await taskActorOrThrow(req, task);

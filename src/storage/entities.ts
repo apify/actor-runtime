@@ -28,21 +28,21 @@ export interface DatasetSchema {
 
 /**
  * One record per token, created ad-hoc by `services/users.ts: getOrCreateUserForToken()` on the first
- * request that ever carries a given token (`cli.md`'s User bootstrap) - there is no startup-created
+ * request that ever carries a given token (`cli.md`'s User bootstrap): there is no startup-created
  * default user any more. `id`/`username` are the user's real identity outright, not an overlay on some
  * other fixed internal id: for a token that resolves against the real platform they are that account's
  * actual `id`/`username`; otherwise they are the fabricated `local-user-{n}` / `0000000000000000{n}`
  * pair. Every ownership filter (`actor.userId`, `run.userId`, ...) is keyed off `id` directly. Plain
- * per storage.md - no display-preference/overlay fields.
+ * per storage.md: no display-preference/overlay fields.
  */
 export interface UserRecord {
 	id: string;
 	username: string;
-	/** The token seen last, handed to new runs, schedules and standby links. Never written to disk as is
+	/** The token seen last, handed to new runs, schedules, and standby links. Never written to disk as is
 	 * (`services/user-codec.ts`). Absent when it was sealed under a key file that was deleted, until the
 	 * user's next request brings a token again. */
 	token?: string;
-	/** SHA-256 of every token this user was seen with, oldest first - what a login is matched against. */
+	/** SHA-256 of every token this user was seen with, oldest first: what a login is matched against. */
 	tokenHashes: string[];
 	createdAt: string;
 	/** Real Apify Proxy password for this account, harvested from the upstream `/v2/users/me` response
@@ -63,7 +63,7 @@ export interface SourceFile {
 }
 
 /**
- * An Actor's input schema, exactly as it was pushed. A loose record rather than a modelled type: it is
+ * An Actor's input schema, exactly as it was pushed. A loose record rather than a modeled type: it is
  * the developer's own document, handed to the platform's validator verbatim, and the runtime itself
  * reads only `properties`/`required` out of it.
  */
@@ -124,7 +124,7 @@ export interface ActorVersionRecord {
 /** Caller-facing language selector for the debug toggle. `'auto'` resolves from the built image at run
  * start; `'node'`/`'python'` is an explicit override. */
 export type DebugLanguagePreference = 'auto' | 'node' | 'python';
-/** A run's actually-resolved debug language - never `'auto'`. */
+/** A run's actually-resolved debug language, never `'auto'`. */
 export type DebugLanguage = 'node' | 'python';
 
 /** The per-Actor debug toggle (`actor-driver.md`'s "Debug mode" section). Set or cleared only through
@@ -228,7 +228,7 @@ export interface ActorRecord {
 	/** tag -> latest successful build for that tag; `apify push` polls this after a build. */
 	taggedBuilds: Record<string, { buildId: string; buildNumber: string }>;
 	/** Host path bind-mounted over the image's working directory at run start (`actor-driver.md`). Set or
-	 * cleared only through `services/dev-folder.ts: setDevFolder` - via a direct registry write that
+	 * cleared only through `services/dev-folder.ts: setDevFolder`, via a direct registry write that
 	 * deliberately bypasses `updateActor`, so registering/clearing never bumps `modifiedAt` (which, unlike
 	 * this field, *is* exposed on `/v2`). Never touched by any other Actor write. Optional and never
 	 * exposed on `/v2` itself either (`dto/actors.ts: actorDto` is explicit field-by-field). */
@@ -241,7 +241,7 @@ export interface ActorRecord {
 	/** Browser-view toggle; absent means off. Same `modifiedAt`/`/v2` rules as `localDevFolder`. */
 	localBrowserView?: ActorLocalBrowserView;
 	/** Encrypts and decrypts this Actor's secrets (`services/secrets.ts`). Absent only on an Actor stored
-	 * before Actors got one on creation, until its next write or run - which never bumps `modifiedAt`. */
+	 * before Actors got one on creation, until its next write or run, which never bumps `modifiedAt`. */
 	secretKeys?: ActorSecretKeys;
 }
 
@@ -403,7 +403,7 @@ export interface ScheduleRecord {
 
 export type JobStatus = 'READY' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'ABORTING' | 'ABORTED' | 'TIMED-OUT';
 
-/** Matches the real platform's `RUN_GENERAL_ACCESS` enum (public `@apify/consts`) - `FOLLOW_USER_SETTING`
+/** Matches the real platform's `RUN_GENERAL_ACCESS` enum (public `@apify/consts`). `FOLLOW_USER_SETTING`
  * is the default a freshly-started run gets, matched here in `services/runs.ts`. */
 export type RunGeneralAccess = 'FOLLOW_USER_SETTING' | 'RESTRICTED' | 'ANYONE_WITH_ID_CAN_READ';
 
@@ -422,16 +422,16 @@ export interface BuildRecord {
 	 * (`docker-driver.ts`'s `inspectWorkingDirectory`) and written in the same status-transition write
 	 * that records `SUCCEEDED` (`services/builds.ts`). Build-specific, not Actor-specific: a run derives
 	 * its dev-folder mount target from *this build's own* value (`services/runs.ts`), never from some
-	 * other tag's most-recently-built image - the human-directed fix for the cross-tag staleness a
+	 * other tag's most-recently-built image. The human-directed fix for the cross-tag staleness a
 	 * single Actor-level field could not avoid (a differently-tagged, more-recently-built image could
 	 * silently overwrite the value a same-run, different-tag mount was built from). Unset when the
 	 * inspect failed or the working directory was empty/`/` (mounting over `/` would destroy the
-	 * container) - never present on a non-`SUCCEEDED` build. */
+	 * container). Never present on a non-`SUCCEEDED` build. */
 	imageWorkingDirectory?: string;
 	/** The input schema this build's own source files declared, written with `SUCCEEDED` like
 	 * `imageWorkingDirectory` above, and build-specific for the same reason: a run validates against the
 	 * schema of the build it resolved, never another tag's more recently pushed one. Absent when the
-	 * Actor declares none - such a run takes its input exactly as the caller sent it. */
+	 * Actor declares none: such a run takes its input exactly as the caller sent it. */
 	inputSchema?: InputSchema;
 	/** The dataset schemas this build's source declared, by `storages.datasets` alias (`default` for
 	 * `storages.dataset`), build-specific like `inputSchema`; each run's dataset of that alias is created
@@ -488,15 +488,15 @@ export interface RunRecord {
 	};
 	options: {
 		memoryMbytes: number;
-		/** `0` means no timeout - only a standby run has none. */
+		/** `0` means no timeout: only a standby run has none. */
 		timeoutSecs: number;
-		/** Which build tag or build number this run used - the real platform's `options.build`
+		/** Which build tag or build number this run used: the real platform's `options.build`
 		 * (the public API's `ActorRunOptions.build`). Optional here (unlike the always-populated real
 		 * platform field) purely so pre-existing directly-seeded test fixtures keep compiling without
 		 * change; `startRun` always sets it for real runs, and `runDto` backfills `'latest'` for any
 		 * record that predates this field. */
 		build?: string;
-		/** In MB - the real platform's `options.diskMbytes`, required by the Apify API contract
+		/** In MB: the real platform's `options.diskMbytes`, required by the Apify API contract
 		 * (`apify-client`'s `RunOptions` pydantic model has no
 		 * default). Optional here for the same test-fixture-compatibility reason as `build`; `startRun`
 		 * always sets it for real runs, and `runDto` backfills a sensible default when absent. */

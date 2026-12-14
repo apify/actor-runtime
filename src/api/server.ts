@@ -37,7 +37,7 @@ export interface ApiServerDeps {
 }
 
 /** The one place either local-miss seam below produces its response: try the fallback first (which
- * never rejects - `services/api-fallback.ts`'s own contract), and only send the local error when the
+ * never rejects: `services/api-fallback.ts`'s own contract), and only send the local error when the
  * fallback declines or abandons. Collapsing both seams' identical two-line sequence into this single
  * helper means there is exactly one place that can get the ordering wrong, not two. */
 async function respondWithLocalError(req: Request, res: Response, localError: LocalError): Promise<void> {
@@ -57,14 +57,14 @@ export function createApiServer(deps: ApiServerDeps): Express {
 	// parse ourselves (see `api/handler.ts`).
 	app.use(express.raw({ type: () => true, limit: '256mb' }));
 
-	// `/actor-runtime/*` - a deliberately non-Apify, local-runtime-only namespace (`api.md`), registered
+	// `/actor-runtime/*`: a deliberately non-Apify, local-runtime-only namespace (`api.md`), registered
 	// before the `v2` router (and its own `auth()`) below entirely, so it gets its own sub-router with its
 	// own `auth()` rather than inheriting `v2.use(auth())`. Registered once here, shared by every route
 	// module mounted on this router (`mountDevFolder`, `mountMigrate`, `mountApiFallback`) rather than each registering
-	// its own - they are the same router instance, so a second registration would just run `auth()`
+	// its own: they are the same router instance, so a second registration would just run `auth()`
 	// twice per request for no benefit.
 	// Registered ahead of the `auth()`-wrapped router below so Express answers `/skill` here and lets
-	// every other `/actor-runtime/*` path fall through to it - see `routes/skill.ts` for why it is public.
+	// every other `/actor-runtime/*` path fall through to it. See `routes/skill.ts` for why it is public.
 	const actorRuntimePublic = express.Router();
 	mountSkill(actorRuntimePublic);
 	app.use('/actor-runtime', actorRuntimePublic);
@@ -80,22 +80,22 @@ export function createApiServer(deps: ApiServerDeps): Express {
 	mountLiveDevFolder(actorRuntime);
 	mountSourceContext(actorRuntime);
 	app.use('/actor-runtime', actorRuntime);
-	// Also served at `/v2/actor-runtime/*` - the *same* router instance, no duplicated route logic - solely
+	// Also served at `/v2/actor-runtime/*` (the *same* router instance, no duplicated route logic) solely
 	// because `apify api`'s own URL-building hardcodes a `/v2`-suffixed base (`${baseUrl}/${endpoint}`,
 	// `baseUrl` already ending in `/v2`) and its `normalizePath` only strips a leading `/` and a leading
 	// `v2/`, never `..`: `apify api POST /actor-runtime/dev-folder/<id>` (the clean, documented form, no
 	// `../`) therefore resolves to exactly this path, never the canonical `/actor-runtime/*` one above.
-	// This mount is registered here, before `app.use('/v2', v2)` below - NOT nested under `v2` - so this
+	// This mount is registered here, before `app.use('/v2', v2)` below (NOT nested under `v2`) so this
 	// request is only ever authenticated once, by this router's own `auth()`; nesting it under `v2` would
 	// mean `v2.use(auth())` runs first and this router's `auth()` runs again right after, on every request.
-	// `/v2/actor-runtime/*` is not part of the emulated Apify API - it is the same deliberately non-Apify
+	// `/v2/actor-runtime/*` is not part of the emulated Apify API: it is the same deliberately non-Apify
 	// namespace as `/actor-runtime/*`, reachable a second way purely for CLI ergonomics (`api.md`). The
-	// dev-folder fields are still never exposed on any real `/v2` Actor response either way - `actorDto`
+	// dev-folder fields are still never exposed on any real `/v2` Actor response either way: `actorDto`
 	// is explicit field-by-field regardless of which path reached this router.
 	app.use('/v2/actor-runtime', actorRuntime);
 
 	// Legacy alias: the platform still serves `/v2/acts/*` as `/v2/actors/*`. Rewritten ahead of the `v2`
-	// router so every actors route (and the 501/404 catch-all) answers identically on either prefix.
+	// router so every Actors route (and the 501/404 catch-all) answers identically on either prefix.
 	app.use((req: Request, _res: Response, next: NextFunction) => {
 		req.url = req.url.replace(/^\/v2\/acts(?=[/?]|$)/, '/v2/actors');
 		next();
@@ -125,8 +125,8 @@ export function createApiServer(deps: ApiServerDeps): Express {
 
 	// The first of the two seams `attemptFallback` (`services/api-fallback.ts`) can serve a response
 	// from instead of this local error: a request that fell through every mounted router without any
-	// route matching at all - a genuinely off-spec path, or a spec-known path this runtime hasn't built
-	// (`spec-table.ts`). Both local error shapes are gated by `fallbackUnimplementedEnabled` - from the
+	// route matching at all: a genuinely off-spec path, or a spec-known path this runtime has not built
+	// (`spec-table.ts`). Both local error shapes are gated by `fallbackUnimplementedEnabled`: from the
 	// caller's point of view, "nothing local answers this" either way.
 	app.use(async (req: Request, res: Response) => {
 		const path = req.path.replace(/^\/+/, '');
@@ -145,7 +145,7 @@ export function createApiServer(deps: ApiServerDeps): Express {
 
 	// The second seam: a route handler under a matched router rejected with an `ApiError` (`handler.ts`'s
 	// `h()` forwards it here via `.catch(next)`). Only a `record-not-found` rejection is ever eligible for
-	// fallback (`fallbackNotFoundEnabled`) - `attemptFallback` itself is what enforces that, from the
+	// fallback (`fallbackNotFoundEnabled`). `attemptFallback` itself is what enforces that, from the
 	// error's own `type`, so every other `ApiError` (`invalid-request`, `cannot-remove-running-run`,
 	// `deleting-unfinished-build`, any `dev-folder-*` type, ...) always falls straight through to the
 	// local response below, untouched.

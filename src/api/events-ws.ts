@@ -1,6 +1,6 @@
 /**
  * The events websocket: `GET /actor-runtime/events/:runId`, upgraded on the API server directly
- * (Express does not handle `upgrade`). Unauthenticated by decision - cross-run isolation is structural,
+ * (Express does not handle `upgrade`). Unauthenticated by decision: cross-run isolation is structural,
  * since the path's `:runId` is the only thing this handler scopes on and there is no broadcast listener.
  * Rejections complete the upgrade and then close `1008`: refusing the handshake would abort a Python
  * Actor at `Actor.init()`.
