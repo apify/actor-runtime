@@ -68,16 +68,12 @@
 
 ## Usage and cost (run detail view)
 
-- The run detail view shows the run's usage estimate (`actor-driver.md`) as an overview followed by
-  details; the runs list shows each run's total cost.
-- The overview shows the run time, the memory and CPU the run used, one cost for each of compute,
-  storage, and pay-per-event, and their total.
-- Two sets of details follow under visibly smaller headings, side by side where the screen is wide
-  enough. The compute details show the memory, CPU, run time, and compute units the compute cost is made
-  of. The storage details show each storage operation with its count and cost. Each ends with its sum.
-- A pay-per-event run also shows, at full width, each charged event with its count and cost, their sum,
-  and the run's maximum total charge.
-- The figures are stated to be only an estimate, at the prices of the lowest paid subscription tier.
+- The run detail view shows the run's usage estimate (`actor-driver.md`), stated to be an estimate at the
+  lowest paid subscription tier's prices; the runs list shows each run's total cost.
+- An overview comes first: run time, memory and CPU used, one cost each for compute, storage, and
+  pay-per-event, and their total.
+- Details follow under smaller headings, each ending with its sum: compute and storage side by side, and
+  the charged events with the maximum total charge on a pay-per-event run.
 
 ## Local dev-folder registration form (Actor detail view)
 
