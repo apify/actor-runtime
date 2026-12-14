@@ -2,8 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-<!-- git-cliff-unreleased-start -->
-## 0.1.5 - **not yet released**
+## [0.1.5](https://github.com/apify/actor-runtime/releases/tag/v0.1.5) (2026-12-14)
 
 ### 🚀 Features
 
@@ -15,7 +14,6 @@ All notable changes to this project will be documented in this file.
 - Update Crawlee to 4.0.0 to stop memory growth with every run ([#133](https://github.com/apify/actor-runtime/pull/133)) ([73a51ca](https://github.com/apify/actor-runtime/commit/73a51ca215320ad553edfac9a0e63044a55af8b3)) by [@Pijukatel](https://github.com/Pijukatel)
 
 
-<!-- git-cliff-unreleased-end -->
 ## [0.1.4](https://github.com/apify/actor-runtime/releases/tag/v0.1.4) (2026-11-24)
 
 ### 🚀 Features
