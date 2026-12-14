@@ -303,7 +303,7 @@
         -> { "data": { "localDebug": null } }
 
         POST /actor-runtime/debug/<actorId> --body '{"enabled": true, "prot": 9229}'
-        -> 400 invalid-request "Unknown field \"prot\" - allowed fields are \"enabled\", \"language\", \"port\"."
+        -> 400 invalid-request "Unknown field \"prot\": allowed fields are \"enabled\", \"language\", \"port\"."
         ```
     - The console's own debug-mode form (`console.md`) does **not** go through this endpoint (same
       console-local, unauthenticated split as the dev-folder form), but both surfaces accept and reject

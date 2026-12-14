@@ -249,7 +249,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 			]) +
 			'<h3>Standby runs</h3>' +
 			(pool.length === 0
-				? '<p class="empty">(none running - the next request starts one)</p>'
+				? '<p class="empty">(none running: the next request starts one)</p>'
 				: table(
 						['runId', 'open requests', 'ready'],
 						pool.map((entry) => [
@@ -362,7 +362,7 @@ export function createConsoleServer(deps: ConsoleServerDeps): Express {
 			'<h2>Run options</h2>' +
 			(options.length > 0
 				? definitionList(options)
-				: '<p class="empty">(none - runs use the Actor\'s default run options)</p>') +
+				: '<p class="empty">(none: runs use the Actor\'s default run options)</p>') +
 			'<h2>Input</h2><pre>' +
 			escapeHtml(JSON.stringify(task.input ?? {}, null, 2)) +
 			'</pre>' +

@@ -1,6 +1,6 @@
 /**
  * Input validation and defaults at run start, over the real HTTP server and a real `apify-client`
- * (`actor-driver.md`'s "Input schema, validation and defaults"). Builds are seeded directly, the way
+ * (`actor-driver.md`'s "Input schema, validation, and defaults"). Builds are seeded directly, the way
  * the rest of the run-start integration tests do, so no Docker daemon is needed: what matters here is
  * what the API answers and what lands in the run's `INPUT` record, neither of which involves the driver.
  */

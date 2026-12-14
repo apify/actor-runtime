@@ -104,11 +104,11 @@ export function describeDevFolderFailure(result: Exclude<SetDevFolderResult, { k
 		case 'not-found':
 			return 'The submitted path does not exist on the host.';
 		case 'not-a-directory':
-			return 'The submitted path exists but is a file, not a directory - only a directory can be registered.';
+			return 'The submitted path exists but is a file, not a directory: only a directory can be registered.';
 		case 'unreachable':
-			return 'Could not verify the path - Docker is unreachable.';
+			return 'Could not verify the path: Docker is unreachable.';
 		case 'image-missing':
-			return 'Could not verify the path - internal error (the probe image is missing).';
+			return 'Could not verify the path: internal error (the probe image is missing).';
 		case 'unknown':
 			return 'Could not verify this path.';
 	}

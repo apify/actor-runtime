@@ -80,7 +80,7 @@ function validateChargeEvent(
 	const unknownKey = Object.keys(raw).find((key) => !(CHARGE_EVENT_FIELDS as readonly string[]).includes(key));
 	if (unknownKey) {
 		return invalid(
-			`${where}: event "${eventName}" has an unknown field "${unknownKey}" - allowed fields are ` +
+			`${where}: event "${eventName}" has an unknown field "${unknownKey}": allowed fields are ` +
 				CHARGE_EVENT_FIELDS.map((field) => `"${field}"`).join(', ') +
 				'.',
 		);
@@ -148,7 +148,7 @@ function validatePricingInfo(raw: unknown, index: number, now: Date): ValidatedP
 	const unknownKey = Object.keys(raw).find((key) => !(PRICING_INFO_FIELDS as readonly string[]).includes(key));
 	if (unknownKey) {
 		return invalid(
-			`${where} has an unknown field "${unknownKey}" - allowed fields are ` +
+			`${where} has an unknown field "${unknownKey}": allowed fields are ` +
 				PRICING_INFO_FIELDS.map((field) => `"${field}"`).join(', ') +
 				'.',
 		);
@@ -162,7 +162,7 @@ function validatePricingInfo(raw: unknown, index: number, now: Date): ValidatedP
 	}
 	if (!(SUPPORTED_PRICING_MODELS as readonly string[]).includes(model)) {
 		return invalid(
-			`${where}: pricing model "${model}" is not emulated by this runtime - only "FREE" and "PAY_PER_EVENT" are`,
+			`${where}: pricing model "${model}" is not emulated by this runtime: only "FREE" and "PAY_PER_EVENT" are`,
 		);
 	}
 	const pricingModel = model as ActorPricingModel;

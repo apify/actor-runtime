@@ -112,7 +112,7 @@ function unreachableError(runId: string, address: ContainerServerAddress, error:
 		status: notListening ? 503 : 502,
 		type: notListening ? 'web-server-not-ready' : 'web-server-bad-gateway',
 		message: notListening
-			? `Nothing is listening on the web server port of Actor run ${runId} - the Actor has not started an HTTP ` +
+			? `Nothing is listening on the web server port of Actor run ${runId}: the Actor has not started an HTTP ` +
 				`server on ACTOR_WEB_SERVER_PORT (${address.port}), or not yet.`
 			: `The web server of Actor run ${runId} did not answer: ${error.message}`,
 		transient: notListening,

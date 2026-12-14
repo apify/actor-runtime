@@ -1570,7 +1570,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		expect(warning).toContain('8192 MB');
 		expect(warning).toContain('16.00 CPU');
 		expect(warning).toContain('host has 4');
-		expect(warning).toMatch(/applying the requested limits anyway/);
+		expect(warning).toMatch(/Applying the requested limits anyway/);
 
 		// Warned about, never clamped: the created container still carries the full requested limits.
 		const [options] = stub.createContainer.mock.calls[0]!;
@@ -1601,7 +1601,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		const warning = chunks.join('');
 		expect(warning).toContain('16384 MB');
 		expect(warning).toContain('host has 8192 MB');
-		expect(warning).toMatch(/applying the requested limits anyway/);
+		expect(warning).toMatch(/Applying the requested limits anyway/);
 		// The CPU figure must not appear at all: only the over-capacity resource is named.
 		expect(warning).not.toContain('CPU cores');
 		expect(warning).not.toContain('host has 16');
@@ -1634,7 +1634,7 @@ describe('DockerDriver host-capacity warning (actor-driver.md: warn, never clamp
 		const warning = chunks.join('');
 		expect(warning).toContain('2.00 CPU cores');
 		expect(warning).toContain('host has 1');
-		expect(warning).toMatch(/applying the requested limits anyway/);
+		expect(warning).toMatch(/Applying the requested limits anyway/);
 		// The memory figure must not appear at all: only the over-capacity resource is named.
 		expect(warning).not.toContain('MB (host has');
 

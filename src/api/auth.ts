@@ -57,7 +57,7 @@ export function auth(): RequestHandler {
 export function requireUser(req: Request): UserRecord & { token: string } {
 	const { user } = req;
 	if (!user) {
-		throw new Error('requireUser() called outside the authenticated router - auth() did not run first');
+		throw new Error('requireUser() called outside the authenticated router: auth() did not run first');
 	}
 	// `getOrCreateUserForToken` always hands back a user holding a token: the request just brought one.
 	if (user.token === undefined) throw new Error(`User ${user.id} has no token after authenticating`);

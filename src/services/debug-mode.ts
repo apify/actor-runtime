@@ -39,7 +39,7 @@ export function validateDebugModeBody(body: unknown): ValidatedDebugModeBody {
 	if (unknownKey) {
 		return {
 			kind: 'invalid',
-			message: `Unknown field "${unknownKey}" - allowed fields are "enabled", "language", "port".`,
+			message: `Unknown field "${unknownKey}": allowed fields are "enabled", "language", "port".`,
 		};
 	}
 

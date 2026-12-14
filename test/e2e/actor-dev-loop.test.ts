@@ -71,8 +71,8 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 	});
 
 	const cases = [
-		{ actorDir: join(REPO_ROOT, 'samples', 'actor_ts'), label: 'TypeScript sample actor' },
-		{ actorDir: join(REPO_ROOT, 'samples', 'actor_py'), label: 'Python sample actor' },
+		{ actorDir: join(REPO_ROOT, 'samples', 'actor_ts'), label: 'TypeScript sample Actor' },
+		{ actorDir: join(REPO_ROOT, 'samples', 'actor_py'), label: 'Python sample Actor' },
 	];
 
 	for (const { actorDir, label } of cases) {
@@ -137,7 +137,7 @@ describe('full Actor dev loop via apify-cli (requires Docker)', () => {
 	});
 
 	it(
-		'samples/actor_crawler: push -> build succeeds (build-only - its Dockerfile lives at .actor/Dockerfile, ' +
+		'samples/actor_crawler: push -> build succeeds (build-only: its Dockerfile lives at .actor/Dockerfile, ' +
 			'the layout that used to fail with a daemon-side "Cannot locate specified Dockerfile" error)',
 		() => {
 			const env = apifyEnv(isolatedApifyHome);

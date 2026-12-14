@@ -106,7 +106,7 @@ function qualifyDockerfileImages(
 		const { dockerfile, qualified } = qualifyDockerfileImageReferences(sourceFileToText(file));
 		if (qualified.length === 0) return file;
 		for (const { from, to } of qualified) {
-			log(`Using "${to}" for FROM "${from}" - a short image name means Docker Hub, as on the platform.\n`);
+			log(`Using "${to}" for FROM "${from}": a short image name means Docker Hub, as on the platform.\n`);
 		}
 		return { ...file, format: 'TEXT', content: dockerfile };
 	});

@@ -752,7 +752,7 @@ export async function runInBackground(
 		appendRuntimeLog(
 			record.id,
 			`Skipping the registered local dev folder ${devMountApplicable.localDevFolder} for this run ` +
-				`(started with devFolder=false) - running from the built image alone.`,
+				`(started with devFolder=false), running from the built image alone.`,
 		);
 	}
 	if (actor.localDevFolder && !actor.localDevFolderEnabled && options.devFolder !== false) {

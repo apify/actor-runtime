@@ -51,7 +51,7 @@ describe('validateDebugModeBody', () => {
 		const result = validateDebugModeBody({ enabled: true, prot: 9229 });
 		expect(result).toEqual({
 			kind: 'invalid',
-			message: 'Unknown field "prot" - allowed fields are "enabled", "language", "port".',
+			message: 'Unknown field "prot": allowed fields are "enabled", "language", "port".',
 		});
 	});
 

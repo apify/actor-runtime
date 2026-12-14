@@ -9,7 +9,7 @@ function validate(body: unknown): { enabled: boolean } | { message: string } {
 		return { message: 'Request body must be a JSON object: {"enabled": true} or {"enabled": false}' };
 	}
 	const unknownKey = Object.keys(body).find((key) => key !== 'enabled');
-	if (unknownKey) return { message: `Unknown field "${unknownKey}" - the only allowed field is "enabled".` };
+	if (unknownKey) return { message: `Unknown field "${unknownKey}": the only allowed field is "enabled".` };
 	const { enabled } = body as { enabled?: unknown };
 	if (typeof enabled !== 'boolean') return { message: '"enabled" must be a boolean' };
 	return { enabled };

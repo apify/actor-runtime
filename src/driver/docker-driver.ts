@@ -872,7 +872,7 @@ export class DockerDriver implements Driver {
 		}
 
 		return (
-			`Requested ${overCapacityParts.join(' and ')} — applying the requested limits anyway; this ` +
+			`Requested ${overCapacityParts.join(' and ')}. Applying the requested limits anyway; this ` +
 			`container is scheduled against resources the host does not have.\n`
 		);
 	}
@@ -1164,7 +1164,7 @@ export class DockerDriver implements Driver {
 		// Re-verified on every dev-mount run, before any container exists: Docker would reject a `Mounts`
 		// bind whose source vanished since registration, but Podman's Docker-compatible API auto-creates the
 		// missing source instead, which would silently start the run against an empty directory, exactly
-		// what `actor-driver.md` forbids ("fail visibly - never silently mount an empty directory").
+		// what `actor-driver.md` forbids ("fail visibly, never silently mount an empty directory").
 		let preservedEntrypoint: PreservedEntrypoint | undefined;
 		if (ctx.devMount) {
 			await this.assertDevFolderStillPresent(ctx.devMount.localDevFolder);
@@ -1468,7 +1468,7 @@ export class DockerDriver implements Driver {
 					? 'is no longer a directory on the host'
 					: `could not be verified on the host (${outcome.reason})`;
 		throw new Error(
-			`The registered local dev folder ${localDevFolder} ${problem} - the run was not started, so that a ` +
+			`The registered local dev folder ${localDevFolder} ${problem}: the run was not started, so that a ` +
 				`missing folder is never silently replaced by an empty directory. Restore the folder, or clear the ` +
 				`registration (POST /actor-runtime/dev-folder/<actorId> with an empty string body) to run from the ` +
 				`built image alone.`,
@@ -1577,7 +1577,7 @@ export class DockerDriver implements Driver {
 			throw new Error(
 				`Cannot start a Python debug run: the runtime's debugpy payload is missing (${(error as Error).message}). ` +
 					`This runtime only injects debugpy when it is running from its own built image (its Dockerfile ` +
-					`bakes this payload in) - debug mode for Python Actors does not work when the runtime itself runs ` +
+					`bakes this payload in): debug mode for Python Actors does not work when the runtime itself runs ` +
 					`from source (e.g. \`pnpm dev\`).`,
 			);
 		}
@@ -1601,8 +1601,8 @@ export class DockerDriver implements Driver {
 				: `attach VS Code's "Attach" or Chrome DevTools' "Open dedicated DevTools for Node" there`;
 		return (
 			`Debug mode: this run is paused before its first line, waiting for a debugger. ${tool} is listening ` +
-			`inside the container on 0.0.0.0:${port}, published on the host at 127.0.0.1:${port} - ${attach}. Set ` +
-			`your breakpoints as part of that attach - the runtime does not stop synthetically beyond the initial ` +
+			`inside the container on 0.0.0.0:${port}, published on the host at 127.0.0.1:${port}: ${attach}. Set ` +
+			`your breakpoints as part of that attach: the runtime does not stop synthetically beyond the initial ` +
 			`wait, so code runs to your first breakpoint once the IDE delivers it. ` +
 			(timeoutSecs > 0
 				? `The run's ${timeoutSecs}s timeout is already running and is NOT extended for debugging; pass a ` +
