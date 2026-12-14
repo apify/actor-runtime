@@ -5,18 +5,9 @@
  */
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
-import { CONTAINER_API_ALIAS } from '../config.js';
+import { standbyUrlAudienceOf } from '../services/standby-config.js';
 import { matchStorageCall, recordStorageCall } from '../services/storage-usage.js';
 import { jsonBody } from './handler.js';
-
-/**
- * Every Actor container is given the API under the `apify-api` name and callers on the host use another,
- * so the `Host` header is what tells a run's own call from one made from outside. It is the runtime's
- * stand-in for the run token the platform goes by.
- */
-function isFromActorContainer(req: Request): boolean {
-	return req.hostname === CONTAINER_API_ALIAS;
-}
 
 /** An estimate is never worth a failed request, let alone a crashed process. */
 function safely(what: string, action: () => void): void {
@@ -28,7 +19,8 @@ function safely(what: string, action: () => void): void {
 }
 
 function observe(req: Request, res: Response): void {
-	if (!isFromActorContainer(req)) return;
+	// The runtime's stand-in for the run token the platform goes by: only Actor containers use that alias.
+	if (standbyUrlAudienceOf(req.headers.host) !== 'container') return;
 	const call = matchStorageCall(req.method, req.path);
 	if (!call) return;
 

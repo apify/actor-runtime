@@ -125,8 +125,8 @@ apify api GET actor-runs/<runId>
 ```
 
 The run object and its console page show the charged events and the run's estimated cost
-(`usageTotalUsd`). The estimate covers compute units and events, but not storage, data transfer or
-proxy.
+(`usageTotalUsd`). The estimate covers compute units, storage operations, and events, but not timed
+storage, data transfer, or proxy.
 
 ### Relay missing calls to the platform
 

@@ -404,9 +404,10 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 /** The platform prices memory over time and nothing else: the CPU share comes with the memory. */
 function computeDetails(run: RunRecord, usage: RunUsage): string {
 	const { stats } = usage;
+	const cores = Number(dedicatedCpusFor(run.options.memoryMbytes).toFixed(2));
 	const rows: Array<[string, unknown]> = [
 		['memory', `${run.options.memoryMbytes} MB`],
-		['CPU', `${dedicatedCpusFor(run.options.memoryMbytes)} cores (included with the memory)`],
+		['CPU', `${cores} ${cores === 1 ? 'core' : 'cores'} (included with the memory)`],
 		['run time', `${stats.runTimeSecs.toFixed(1)} s`],
 		['compute units', `${stats.computeUnits.toFixed(6)} (one is 1 GB of memory for 1 hour)`],
 		['price per compute unit', formatUsd(STARTER_PLAN_COMPUTE_UNIT_PRICE_USD)],
@@ -432,7 +433,9 @@ function storageDetails(usage: RunUsage): string {
 		formatUsd(STORAGE_OPERATION_PRICING[operation].usdPer1000),
 		formatUsd(usage.usageUsd[operation] ?? 0, STORAGE_USD_DECIMALS),
 	]);
-	rows.push(['Total', '', '', formatUsd(usage.storageOperationsUsd)]);
+	// Exact like the lines above it; the overview rounds the same sum to its own six decimals.
+	const total = STORAGE_OPERATIONS.reduce((sum, operation) => sum + (usage.usageUsd[operation] ?? 0), 0);
+	rows.push(['Total', '', '', formatUsd(total, STORAGE_USD_DECIMALS)]);
 	return (
 		`<div class="totaled">${heading}` +
 		table(['operation', 'count', 'price per 1,000', 'total'], rows) +

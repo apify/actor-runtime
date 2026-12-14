@@ -211,8 +211,8 @@ describe('storage operations of a run', () => {
 			'<td>Key-value store lists</td><td>1</td><td>$0.05</td><td>$0.00005</td>',
 			'<td>Request queue reads</td><td>4</td><td>$0.004</td><td>$0.000016</td>',
 			'<td>Request queue writes</td><td>7</td><td>$0.01</td><td>$0.00007</td>',
-			// The sum, which is also the storage line of the overview.
-			'<td>Total</td><td></td><td></td><td>$0.000312</td>',
+			// The exact sum; the overview's storage line is the same, to six decimals.
+			'<td>Total</td><td></td><td></td><td>$0.0003122</td>',
 		]) {
 			expect(page).toContain(row);
 		}
