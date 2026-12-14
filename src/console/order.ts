@@ -4,7 +4,7 @@
  * renders; `id` (unique per record) breaks the tie the same way every time.
  *
  * Not a reuse of the API's `sortByTimestamp` (`api/envelope.ts`): that helper sorts ascending where this
- * sorts descending, and reusing it would make the console layer depend on the API layer - the two are
+ * sorts descending, and reusing it would make the console layer depend on the API layer. The two are
  * sibling consumers of `services/`, neither of the other.
  */
 export function newestFirst<T extends { id: string; startedAt: string }>(items: readonly T[]): T[] {

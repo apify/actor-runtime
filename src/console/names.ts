@@ -4,7 +4,7 @@ import { getTaskById } from '../services/tasks.js';
 import { getUserById } from '../services/users.js';
 import type { LinkedCell } from './templates.js';
 
-/** Human-readable names for the ids the console shows (`console.md`). Memoised per page render, since a
+/** Human-readable names for the ids the console shows (`console.md`). Memoized per page render, since a
  * list repeats the same owner or Actor on many rows. An id whose record is gone is shown as the id. */
 export interface NameResolver {
 	userName(userId: string): Promise<string>;
