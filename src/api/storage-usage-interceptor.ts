@@ -25,11 +25,24 @@ function observe(req: Request, res: Response): void {
 	if (!call) return;
 
 	// The handlers answer through `res.json`, so the value is taken there instead of re-parsing the body.
-	let responseBody: unknown;
+	// A call relayed to the platform (`services/api-fallback.ts`) is answered with the platform's bytes
+	// instead, which are parsed only if the count needs them.
+	let answered: { json: unknown } | undefined;
+	let sent: unknown;
 	const json = res.json.bind(res);
 	res.json = (body?: unknown) => {
-		responseBody = body;
+		answered = { json: body };
 		return json(body);
+	};
+	const send = res.send.bind(res);
+	res.send = (body?: unknown) => {
+		sent = body;
+		return send(body);
+	};
+	const responseBody = (): unknown => {
+		if (answered) return answered.json;
+		if (!Buffer.isBuffer(sent) || !String(res.getHeader('content-type') ?? '').includes('json')) return undefined;
+		return JSON.parse(sent.toString('utf8'));
 	};
 
 	res.once('finish', () => {
@@ -39,7 +52,9 @@ function observe(req: Request, res: Response): void {
 			const count = call.count({
 				query: req.query,
 				requestJson: () => jsonBody(req),
-				responseBody,
+				get responseBody() {
+					return responseBody();
+				},
 				responseHeader: (name) => {
 					const value = res.getHeader(name);
 					return value === undefined ? undefined : String(value);

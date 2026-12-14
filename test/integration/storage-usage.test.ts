@@ -14,7 +14,9 @@ import {
 	type RestartTrackingDriver,
 	type TestServerHandle,
 } from './helpers/test-server.js';
+import { startStubUpstream } from './helpers/stub-upstream.js';
 import { createConsoleServer } from '../../src/console/server.js';
+import { resetApiFallbackStateForTests, setApiFallbackState } from '../../src/services/api-fallback.js';
 import { runTokenFor } from '../../src/services/run-tokens.js';
 import { resetStorageUsageForTests, storageOperationsSettled } from '../../src/services/storage-usage.js';
 import { getRegistries } from '../../src/storage/registries.js';
@@ -306,6 +308,49 @@ describe('storage operations of a run', () => {
 			finishedAt: new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString(),
 		}));
 		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(401);
+	});
+
+	it('counts the calls relayed to the platform for a storage only it has', async () => {
+		const upstream = await startStubUpstream(({ method, url }) => {
+			if (url.startsWith('/v2/request-queues/onPlatform/head'))
+				return { status: 200, body: { data: { items: [{}, {}] } } };
+			if (url.startsWith('/v2/request-queues/onPlatform/requests/batch')) {
+				return { status: 201, body: { data: { processedRequests: [{}, {}, {}], unprocessedRequests: [] } } };
+			}
+			if (url.startsWith('/v2/datasets/onPlatform/items') && method === 'GET') {
+				return { status: 200, body: [{ n: 1 }], headers: { 'x-apify-pagination-total': '4' } };
+			}
+			if (url.startsWith('/v2/key-value-stores/onPlatform/records/')) return { status: 200, body: { a: 1 } };
+			return { status: 404, body: { error: { type: 'record-not-found', message: 'Not found' } } };
+		});
+		process.env.APIFY_UPSTREAM_API_BASE_URL = upstream.baseUrl;
+		setApiFallbackState({ fallbackUnimplementedEnabled: false, fallbackNotFoundEnabled: true });
+		try {
+			const run = await startRun();
+
+			const head = await fromContainer(run, 'GET', '/request-queues/onPlatform/head');
+			expect(head.headers['x-actor-runtime-fallback']).toBe(upstream.baseUrl);
+			expect(head.data.data.items).toHaveLength(2);
+			await fromContainer(run, 'POST', '/request-queues/onPlatform/requests/batch', [{}, {}, {}]);
+			expect((await fromContainer(run, 'GET', '/datasets/onPlatform/items?offset=1')).data).toEqual([{ n: 1 }]);
+			expect((await fromContainer(run, 'GET', '/key-value-stores/onPlatform/records/STATE')).data).toEqual({
+				a: 1,
+			});
+			// What the platform refuses too is nobody's usage.
+			expect((await fromContainer(run, 'GET', '/key-value-stores/nowhere/records/STATE')).status).toBe(404);
+
+			expect(await operationsOf(run.id)).toEqual({
+				...NO_OPERATIONS,
+				REQUEST_QUEUE_READS: 2,
+				REQUEST_QUEUE_WRITES: 3,
+				DATASET_READS: 3,
+				KEY_VALUE_STORE_READS: 1,
+			});
+		} finally {
+			resetApiFallbackStateForTests();
+			delete process.env.APIFY_UPSTREAM_API_BASE_URL;
+			await upstream.close();
+		}
 	});
 
 	it('keeps the counts on the run once it has ended, and adds nothing to a finished run', async () => {

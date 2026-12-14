@@ -246,8 +246,9 @@ start`, ...) is refused by name, naming both the `CMD` fix and how to clear debu
 - Every run reports its usage and what it would cost, as on the platform. It differs in two ways: only
   compute units and storage operations are counted, so timed storage, data transfer, and proxy usage are
   neither counted nor priced; and every price is the lowest paid subscription tier's.
-- Storage operations are counted as on the platform: those the run itself makes, on any storage. A run
-  they could not be counted for reports none, not zero.
+- Storage operations are counted as on the platform: those the run itself makes, on any storage, calls
+  relayed to the platform (`api.md`) included, which the platform also bills for real. A run they could
+  not be counted for reports none, not zero.
 - Nothing is billed anywhere. The figures exist so a developer can see what a run of their Actor would
   cost the user running it.
 
