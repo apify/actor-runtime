@@ -127,7 +127,7 @@ async function resolveStandbyBuild(actor: ActorRecord, config: ActorStandbyRecor
 	throw new StandbyUnavailableError(
 		404,
 		'record-not-found',
-		`Actor has no build tagged "${config.build}" for Actor Standby: push the Actor, or change actorStandby.build.`,
+		`Actor has no build tagged "${config.build}" for Actor Standby - push the Actor, or change actorStandby.build.`,
 	);
 }
 

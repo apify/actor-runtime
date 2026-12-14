@@ -38,7 +38,7 @@ function onOff(enabled: boolean): 'on' | 'off' {
  * argument, so this needs no change to `layout()`'s signature or any of its call sites. */
 function fallbackNavEntry(): string {
 	const state = getApiFallbackState();
-	const label = `Settings: fallback (unimplemented: ${onOff(state.fallbackUnimplementedEnabled)}, not-found: ${onOff(state.fallbackNotFoundEnabled)})`;
+	const label = `Settings — fallback (unimplemented: ${onOff(state.fallbackUnimplementedEnabled)}, not-found: ${onOff(state.fallbackNotFoundEnabled)})`;
 	return `<a href="/settings">${label}</a>`;
 }
 
@@ -272,15 +272,15 @@ function connect() {
 	rfb.background = '#222';
 	rfb.addEventListener('connect', () => {
 		attempts = 0;
-		status.textContent = "Connected: live view of the run's display" + (viewOnly ? ' (view-only).' : ' (interactive).') +
+		status.textContent = "Connected - live view of the run's display" + (viewOnly ? ' (view-only).' : ' (interactive).') +
 			' A black picture means nothing is drawn on the display: the browser is running headless. Launch it with headless off (Crawlee JS: headless: false; Python: headless=False).';
 	});
 	rfb.addEventListener('disconnect', () => {
 		if (attempts >= 40) {
-			status.textContent = 'Disconnected: the run has ended, or its display never came up. Reload to try again.';
+			status.textContent = 'Disconnected - the run has ended, or its display never came up. Reload to try again.';
 			return;
 		}
-		status.textContent = 'Disconnected: the display is not up yet or went away; retrying…';
+		status.textContent = 'Disconnected - the display is not up yet or went away; retrying…';
 		setTimeout(connect, 3000);
 	});
 }
@@ -304,7 +304,7 @@ export function pricingSection(
 	const effective = effectivePricingInfo(pricingInfos);
 	let summary: string;
 	if (!effective) {
-		summary = '<p class="empty">No pricing: the Actor is free. Runs report platform usage only.</p>';
+		summary = '<p class="empty">No pricing - the Actor is free. Runs report platform usage only.</p>';
 	} else if (effective.pricingModel !== 'PAY_PER_EVENT' || !effective.pricingPerEvent) {
 		summary = definitionList([
 			['pricingModel', effective.pricingModel],
@@ -335,8 +335,8 @@ export function pricingSection(
 		`<textarea name="pricingInfos" class="json-input" rows="12" spellcheck="false">${escapeHtml(currentJson)}</textarea>` +
 		'<button type="submit">Save</button>' +
 		'</form>' +
-		'<p class="empty">The whole <code>pricingInfos</code> array, as <code>PUT /v2/actors/:actorId</code> takes it. ' +
-		'Only <code>FREE</code> and <code>PAY_PER_EVENT</code> are emulated. The array is append-only: keep the entries ' +
+		'<p class="empty">The whole <code>pricingInfos</code> array, as <code>PUT /v2/actors/:actorId</code> takes it - ' +
+		'only <code>FREE</code> and <code>PAY_PER_EVENT</code> are emulated. The array is append-only: keep the entries ' +
 		'already in the box and add at most one below them, starting after all of them. An entry with ' +
 		'<code>"pricingModel":"FREE"</code> makes the Actor free again. ' +
 		`Example: <code>[{"pricingModel":"PAY_PER_EVENT","pricingPerEvent":{"actorChargeEvents":{"page-scraped":{"eventTitle":"Page scraped","eventPriceUsd":0.002}}}}]</code></p>`
@@ -412,7 +412,7 @@ export function usageSection(run: RunRecord, usage: RunUsage): string {
 		definitionList(rows) +
 		events +
 		`<p class="empty">An estimate, not a bill: compute units are the run's memory times its wall-clock time, priced at the ` +
-		`lowest paid subscription tier (${RESOLVED_PRICING_TIER}). Storage operations, data transfer, and proxy usage are not counted. ` +
+		`lowest paid subscription tier (${RESOLVED_PRICING_TIER}). Storage operations, data transfer and proxy usage are not counted. ` +
 		'<code>usageTotalUsd</code> is the platform usage plus the pay-per-event charges; on the platform a user of a ' +
 		'pay-per-event Actor pays only the events unless the pricing says otherwise.</p>'
 	);

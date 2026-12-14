@@ -226,7 +226,7 @@ describe('console: /settings page and the fallback nav indicator', () => {
 					fallbackUnimplementedEnabled: unimplementedEnabled,
 					fallbackNotFoundEnabled: notFoundEnabled,
 				});
-				const expected = `Settings: fallback (unimplemented: ${unimplementedEnabled ? 'on' : 'off'}, not-found: ${notFoundEnabled ? 'on' : 'off'})`;
+				const expected = `Settings — fallback (unimplemented: ${unimplementedEnabled ? 'on' : 'off'}, not-found: ${notFoundEnabled ? 'on' : 'off'})`;
 
 				for (const page of pages) {
 					const res = await axios.get(`${consoleBaseUrl}${page}`);
@@ -249,10 +249,10 @@ describe('console: /settings page and the fallback nav indicator', () => {
 			setApiFallbackState({ fallbackUnimplementedEnabled: false, fallbackNotFoundEnabled: false });
 			const bothOff = (await axios.get(`${consoleBaseUrl}/actors`)).data as string;
 
-			expect(mixedA).toContain('Settings: fallback (unimplemented: on, not-found: off)');
-			expect(mixedB).toContain('Settings: fallback (unimplemented: off, not-found: on)');
-			expect(bothOn).toContain('Settings: fallback (unimplemented: on, not-found: on)');
-			expect(bothOff).toContain('Settings: fallback (unimplemented: off, not-found: off)');
+			expect(mixedA).toContain('Settings — fallback (unimplemented: on, not-found: off)');
+			expect(mixedB).toContain('Settings — fallback (unimplemented: off, not-found: on)');
+			expect(bothOn).toContain('Settings — fallback (unimplemented: on, not-found: on)');
+			expect(bothOff).toContain('Settings — fallback (unimplemented: off, not-found: off)');
 
 			const distinct = new Set([mixedA, mixedB, bothOn, bothOff]);
 			expect(distinct.size).toBe(4);
@@ -261,20 +261,22 @@ describe('console: /settings page and the fallback nav indicator', () => {
 		it('the trailing parenthesized segment is a link to /settings', async () => {
 			setApiFallbackState({ fallbackUnimplementedEnabled: true, fallbackNotFoundEnabled: true });
 			const res = await axios.get(`${consoleBaseUrl}/actors`);
-			expect(res.data).toContain('<a href="/settings">Settings: fallback (unimplemented: on, not-found: on)</a>');
+			expect(res.data).toContain(
+				'<a href="/settings">Settings — fallback (unimplemented: on, not-found: on)</a>',
+			);
 		});
 
 		it('toggling and reloading each page updates the indicator on all of them, with no restart', async () => {
 			setApiFallbackState({ fallbackUnimplementedEnabled: false, fallbackNotFoundEnabled: false });
 			for (const page of pages) {
 				const res = await axios.get(`${consoleBaseUrl}${page}`);
-				expect(res.data).toContain('Settings: fallback (unimplemented: off, not-found: off)');
+				expect(res.data).toContain('Settings — fallback (unimplemented: off, not-found: off)');
 			}
 
 			setApiFallbackState({ fallbackUnimplementedEnabled: true, fallbackNotFoundEnabled: true });
 			for (const page of pages) {
 				const res = await axios.get(`${consoleBaseUrl}${page}`);
-				expect(res.data).toContain('Settings: fallback (unimplemented: on, not-found: on)');
+				expect(res.data).toContain('Settings — fallback (unimplemented: on, not-found: on)');
 			}
 		});
 	});

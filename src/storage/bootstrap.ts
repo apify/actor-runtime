@@ -36,7 +36,7 @@ let current: RuntimeStorage | undefined;
  */
 export function bootstrapStorage(dataDir: string): RuntimeStorage {
 	if (current) {
-		throw new Error('bootstrapStorage() was already called: the service locator is a process-wide singleton.');
+		throw new Error('bootstrapStorage() was already called - the service locator is a process-wide singleton.');
 	}
 
 	const configuration = new Configuration({

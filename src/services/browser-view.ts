@@ -26,7 +26,7 @@ export function validateBrowserViewBody(body: unknown): ValidatedBrowserViewBody
 	if (unknownKey) {
 		return {
 			kind: 'invalid',
-			message: `Unknown field "${unknownKey}": allowed fields are "enabled", "interactive".`,
+			message: `Unknown field "${unknownKey}" - allowed fields are "enabled", "interactive".`,
 		};
 	}
 
@@ -87,7 +87,7 @@ export function browserViewLogLine(runId: string, interactive: boolean): string 
 	return (
 		`Browser view: live mirror of this run's display at ${browserViewPageUrl(runId)} ` +
 		`(${interactive ? 'interactive' : 'view-only'}). Only the display's pixels are read; the Actor and its ` +
-		`browser are unaffected. A headless browser draws nothing: run it headful ` +
+		`browser are unaffected. A headless browser draws nothing - run it headful ` +
 		`(Crawlee JS: headless: false; Python: headless=False).\n`
 	);
 }

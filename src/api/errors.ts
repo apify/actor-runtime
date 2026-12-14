@@ -103,7 +103,7 @@ export function cannotSetPricingOnCreate(): ApiError {
 	return new ApiError(
 		403,
 		'operation-not-allowed',
-		'Pricing cannot be set while creating an Actor. Set it with PUT /v2/actors/:actorId afterward.',
+		'Pricing cannot be set while creating an Actor - set it with PUT /v2/actors/:actorId afterwards.',
 	);
 }
 

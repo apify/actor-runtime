@@ -168,7 +168,7 @@ export function actorStartChargeMessage(run: RunRecord): string | undefined {
 	};
 	return (
 		`Pre-charged ${count} '${ACTOR_START_EVENT_NAME}' event(s), $${roundUsd(count * eventPriceUsd)} in total, ` +
-		`for ${run.options.memoryMbytes} MB of memory: one event per whole gigabyte, minimum one.`
+		`for ${run.options.memoryMbytes} MB of memory - one event per whole gigabyte, minimum one.`
 	);
 }
 

@@ -39,7 +39,7 @@ describe('validateBrowserViewBody', () => {
 		const result = validateBrowserViewBody({ enabled: true, interactve: true });
 		expect(result).toEqual({
 			kind: 'invalid',
-			message: 'Unknown field "interactve": allowed fields are "enabled", "interactive".',
+			message: 'Unknown field "interactve" - allowed fields are "enabled", "interactive".',
 		});
 	});
 

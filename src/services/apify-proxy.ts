@@ -24,5 +24,5 @@ export function resetApifyProxyEnabledForTests(): void {
  * keeps everything local. */
 export const REAL_APIFY_PROXY_WARNING =
 	'WARNING: This run was given a real Apify Proxy password (APIFY_PROXY_PASSWORD), so the Actor can use ' +
-	'Apify Proxy, billed to your real Apify account. To disable it, turn off "Use Apify Proxy" on the ' +
+	'the real Apify Proxy, billed to your Apify account. To disable it, turn off "Use Apify Proxy" on the ' +
 	"console's Settings page.";

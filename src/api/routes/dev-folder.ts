@@ -64,7 +64,7 @@ export function mountDevFolder(router: Router, deps: ApiServerDeps): void {
 			const raw = jsonBody<unknown>(req);
 			if (typeof raw !== 'string') {
 				throw invalidRequest(
-					'Request body must be a JSON string, e.g. "/abs/path/to/src" to set, or "" to clear',
+					'Request body must be a JSON string - e.g. "/abs/path/to/src" to set, or "" to clear',
 				);
 			}
 

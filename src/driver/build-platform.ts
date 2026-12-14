@@ -36,6 +36,6 @@ export function compatibilityBuildNotice(failure: string): string {
 		`A base image of this Actor has no build for this machine's architecture: ${failure.trim()}\n` +
 		`Retrying the build for ${COMPATIBILITY_BUILD_PLATFORM}, the architecture the Apify platform builds and ` +
 		`runs Actors on. The engine emulates it (Rosetta on Apple Silicon), so the image builds and runs here ` +
-		`as it would on the platform, only slower. An engine with no amd64 emulation fails instead.`
+		`as it would on the platform, only slower - an engine with no amd64 emulation fails instead.`
 	);
 }
