@@ -343,9 +343,14 @@ describe('storage operations of a run', () => {
 		await driver.waitForStartCalls(driver.startCalls.length + 1);
 		expect(await operationsOf(run.id)).toEqual({ ...NO_OPERATIONS, KEY_VALUE_STORE_WRITES: 1 });
 
-		// The second life has a token of its own; the first one's is not accepted again.
+		// The second life has a token of its own. The first one's lasts out its own day, as on the platform.
 		const resurrected = { id: run.id, issue: 1 };
-		expect((await fromContainer(run, 'GET', `${store}/records/STATE`)).status).toBe(401);
+		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(200);
+		await getRegistries().runs.update(run.id, (current) => ({
+			...current!,
+			finishedAtBeforeResurrect: [new Date(Date.now() - 25 * 60 * 60 * 1000).toISOString()],
+		}));
+		expect((await fromContainer(run, 'GET', '/users/me')).status).toBe(401);
 		expect((await fromContainer(resurrected, 'GET', `${store}/records/STATE`)).status).toBe(200);
 		await fromContainer(resurrected, 'PUT', `${store}/records/STATE`, { step: 2 });
 		expect(driver.startCalls.at(-1)!.ctx.env.APIFY_TOKEN).toBe(runTokenFor(run.id, 1));

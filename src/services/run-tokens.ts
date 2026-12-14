@@ -5,7 +5,7 @@
  *
  * Nothing is stored: the token is the run id and how many times the run was resurrected, signed with
  * the runtime's key. So it cannot be made up for another run, and a resurrection gives the run a new
- * one, as on the platform.
+ * one, as on the platform. Only when each life ended is kept, on the run.
  */
 import { timingSafeEqual } from 'node:crypto';
 
@@ -59,20 +59,26 @@ function watchRuns(): void {
 	});
 }
 
-/** The user of the run a token was issued for, unless the run has been resurrected since or the token
- * has expired. */
+function isWithinValidity(finishedAt: string | undefined): boolean {
+	return finishedAt !== undefined && Date.now() - Date.parse(finishedAt) <= VALID_AFTER_FINISH_MS;
+}
+
+/** The user of the run a token was issued for, unless the token has expired. A resurrection does not
+ * cut an earlier life's token short: it lasts its own day, as on the platform. */
 async function ownerOf(runId: string, issue: number): Promise<string | undefined> {
 	const live = liveRuns.get(runId);
-	if (live) return live.issue === issue ? live.userId : undefined;
+	if (live?.issue === issue) return live.userId;
 	const run = await getRegistries().runs.get(runId);
-	if (!run || issueOf(run) !== issue) return undefined;
+	if (!run) return undefined;
+	const current = issueOf(run);
+	if (issue < current) return isWithinValidity(run.finishedAtBeforeResurrect?.[issue]) ? run.userId : undefined;
+	if (issue > current) return undefined;
 	if (!isTerminalJobStatus(run.status)) {
 		watchRuns();
 		liveRuns.set(runId, { userId: run.userId, issue });
 		return run.userId;
 	}
-	const finishedAt = run.finishedAt ? Date.parse(run.finishedAt) : 0;
-	return Date.now() - finishedAt <= VALID_AFTER_FINISH_MS ? run.userId : undefined;
+	return isWithinValidity(run.finishedAt) ? run.userId : undefined;
 }
 
 export interface TokenHolder {
@@ -82,8 +88,8 @@ export interface TokenHolder {
 }
 
 /**
- * Who a presented token belongs to. `null` for a run token that is forged, expired, from before a
- * resurrection, or whose run is gone; any
+ * Who a presented token belongs to. `null` for a run token that is forged, expired, or whose run is
+ * gone; any
  * other token always has a user, created on first sight (`getOrCreateUserForToken`).
  */
 export async function resolveToken(token: string): Promise<TokenHolder | null> {

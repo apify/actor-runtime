@@ -596,6 +596,10 @@ export async function resurrectRun(
 			isStatusMessageFromRuntime: undefined,
 			chargingStoppedAt: undefined,
 			resurrectedAt,
+			finishedAtBeforeResurrect: [
+				...(current.finishedAtBeforeResurrect ?? []),
+				current.finishedAt ?? resurrectedAt,
+			],
 			buildId: resolvedBuild.id,
 			buildNumber: resolvedBuild.buildNumber,
 			options: {
