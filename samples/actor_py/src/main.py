@@ -1,4 +1,4 @@
-"""Python sample actor for actor-runtime.
+"""Python sample Actor for actor-runtime.
 
 Mirrors `samples/actor_ts`: crawls a live site (`startUrl` input, defaulting to
 `https://crawlee.dev/`) up to `maxPages` pages with `ParselCrawler` over the Actor's default
@@ -40,7 +40,7 @@ async def main() -> None:
             Actor.log.info(f'Pay-per-event pricing in effect, max total charge: {cap}.')
 
         # Both fields have a `default` in the input schema, so the runtime fills them in before the
-        # run starts (the Apify platform does the same) - the Actor needs no fallback of its own.
+        # run starts (the Apify platform does the same): the Actor needs no fallback of its own.
         actor_input = await Actor.get_input() or {}
         start_url = actor_input['startUrl']
         max_pages = int(actor_input['maxPages'])

@@ -8,7 +8,7 @@ An HTTP server that the platform (or the runtime) starts on demand and sends req
     POST /echo             the request's JSON (or text) body, echoed back
     GET  /stats            requests served by this run, and by every run so far (a named key-value store)
     GET  /stream?count=5   a Server-Sent Events stream, one event every half second
-    WS   /ws               a websocket that echoes every message
+    WS   /ws               a WebSocket that echoes every message
 """
 
 from __future__ import annotations

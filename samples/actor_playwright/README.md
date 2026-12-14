@@ -16,4 +16,4 @@ apify call --input '{"maxRequestsPerCrawl": 5}'
 ```
 
 The run log prints the viewer URL (`http://localhost:3000/runs/<runId>/browser`); the run's console page links to
-it too. See the repository README, "Watching an Actor's browser".
+it too. See the repository README, "Watch the browser".

@@ -1,4 +1,4 @@
-## TypeScript sample actor for actor-runtime
+## TypeScript sample Actor for actor-runtime
 
 Crawls up to `maxPages` pages from `startUrl` over the Actor's request queue, pushing one dataset item
 per page, and charges `page-scraped` / `crawl-finished` under pay-per-event pricing (`pricing.json`).

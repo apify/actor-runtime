@@ -23,15 +23,15 @@
   quickstart) before starting the dev loop against the runtime.
 - The runtime never fabricates or injects a token, and never writes to the CLI's own credential store.
 - On the first authenticated request seen for a given token, the runtime sends that same token to the
-  real platform - `GET https://api.apify.com/v2/users/me` (base URL overridable via
-  `APIFY_UPSTREAM_API_BASE_URL`, for tests/non-production platforms), with a short (~3s) timeout and
+  real platform with `GET https://api.apify.com/v2/users/me` (base URL overridable via
+  `APIFY_UPSTREAM_API_BASE_URL`, for tests/non-production platforms), using a short (~3s) timeout and
   no retries:
-    - **Success** (a real token, real account reachable) - the runtime creates a user for this token
+    - **Success** (a real token, real account reachable): the runtime creates a user for this token
       with the real `username`, `id`, and Apify Proxy password, and returns them from
       `GET /v2/users/me` / `GET /v2/users/:userId` from then on when called with the corresponding
       token.
-    - **Failure** (offline, non-200, timeout, or the token simply isn't a real one) - no error, no
-      behavior change: the runtime creates a local user with name `local-user-{number}` and fabricated
+    - **Failure** (offline, non-200, timeout, or the token is not a real one): no error and no
+      behavior change. The runtime creates a local user with name `local-user-{number}` and fabricated
       id `0000000000000000{number}` (where {number} is an increasing count of fabricated users). One
       concise log line is printed (e.g. "could not resolve token against api.apify.com, using local
       identity").
@@ -44,22 +44,22 @@
   `APIFY_PROXY_PASSWORD` into every Actor run container, with the runtime's own
   `APIFY_PROXY_PASSWORD` environment variable taking precedence when set (see `actor-driver.md`).
   With neither source, `/users/me`'s `proxy` field is omitted and no `APIFY_PROXY_PASSWORD` is set
-  on run containers - never a placeholder.
+  on run containers, never a placeholder.
 
 ## Supported commands (POC)
 
-- `apify push` - creates the Actor and Actor version from local source and triggers
+- `apify push`: creates the Actor and Actor version from local source and triggers
   a build.
-- `apify call` - starts a run against the built Actor, streams its log, waits for it
+- `apify call`: starts a run against the built Actor, streams its log, waits for it
   to finish, and reports the run's default storages; `--json` prints the run's id
   and default storage ids as JSON on stdout (the human-readable progress log still
   streams to stderr). This is the documented way to drive both sample Actors with an input
   (`apify call --input '{"maxPages":3}'`).
-- `apify info` - prints the currently authenticated account's username
-- `apify runs ls` - lists an Actor's runs
-- `apify datasets info <id>` - prints a dataset's metadata, including `itemCount`; used to inspect a
+- `apify info`: prints the authenticated account's username.
+- `apify runs ls`: lists an Actor's runs.
+- `apify datasets info <id>`: prints a dataset's metadata, including `itemCount`; used to inspect a
   run's default dataset after `apify call` finishes.
-- `apify api` - sends API requests
+- `apify api`: sends API requests.
 
 ## Out of scope
 
@@ -68,12 +68,12 @@
 ## Offline-capability note
 
 - This note is scoped to the CLI's own interaction with the **runtime**
-  (push/build/call/log-stream/storage-access) - not to what an Actor's own code does over the network
+  (push/build/call/log-stream/storage-access), not to what an Actor's own code does over the network
   once `apify call` starts it running.
 - The very **first** `apify push` that creates a brand-new Actor is not offline-capable: stock
   `apify-cli` fetches its actor-templates manifest from the internet. Every later
   push/call/log-stream/storage-access, and every build of an already-pulled base image, needs no
-  outbound network access (see `system.md`'s offline-after-first-build note) - unless the opt-in
+  outbound network access (see `system.md`'s offline-after-first-build note), unless the opt-in
   upstream API fallback is enabled (`api.md`, "Upstream fallback"), in which case an eligible local
   miss makes one outbound request to the configured upstream instead of failing offline.
 - The bundled sample Actors crawl the live web (`https://crawlee.dev/` by default), so an `apify call`

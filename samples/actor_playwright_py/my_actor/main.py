@@ -1,7 +1,7 @@
 """Based on Apify's `python-crawlee-playwright` template; the one deliberate change is `headless=False`
-(the template hard-codes `headless=True`) - see README.md.
+(the template hard-codes `headless=True`). See README.md.
 
-To build Apify Actors, utilize the Apify SDK toolkit, read more at the official documentation:
+To build Apify Actors, use the Apify SDK toolkit. Read more in the official documentation:
 https://docs.apify.com/sdk/python
 """
 
@@ -18,13 +18,13 @@ async def main() -> None:
     """Define a main entry point for the Apify Actor.
 
     This coroutine is executed using `asyncio.run()`, so it must remain an asynchronous function for proper execution.
-    Asynchronous execution is required for communication with Apify platform, and it also enhances performance in
+    Asynchronous execution is required for communication with the Apify platform, and it also enhances performance in
     the field of web scraping significantly.
     """
     # Enter the context of the Actor.
     async with Actor:
         # Every field has a `default` in the input schema, so the runtime fills it in before the run
-        # starts (the Apify platform does the same) - the Actor needs no fallback of its own.
+        # starts (the Apify platform does the same): the Actor needs no fallback of its own.
         actor_input = await Actor.get_input() or {}
         start_urls = [url.get('url') for url in actor_input['start_urls']]
         max_requests_per_crawl = int(actor_input['max_requests_per_crawl'])

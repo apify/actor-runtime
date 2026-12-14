@@ -57,14 +57,14 @@ apify runtime connect
 
 Every Apify CLI command now goes to the runtime, in every terminal, until `apify runtime disconnect`. Your login is untouched.
 
-The setting is global to your machine - there is no per-project scope and no named profiles. To aim a single shell instead, set these, which take precedence over `connect`:
+The setting is global to your machine: there is no per-project scope and no named profiles. To aim a single shell instead, set these, which take precedence over `connect`:
 
 ```
 export APIFY_CLIENT_BASE_URL=http://localhost:3333
 export APIFY_CONSOLE_URL=http://localhost:3000
 ```
 
-If you are not logged in already, any non-empty token will do - the runtime does not check it against a real account:
+If you are not logged in already, any non-empty token will do, because the runtime does not check it against a real account:
 
 ```
 apify login --token local-dev-token
@@ -86,7 +86,7 @@ No Actor yet? Create one with [`apify create`](https://docs.apify.com/cli/docs/q
     apify push
     ```
 
-    The first build takes about a minute; later ones reuse the engine's layer cache. Pushing unmodified source again is refused - use `apify push --force`.
+    The first build is the slowest: later ones reuse the engine's layer cache. Pushing unmodified source again is refused, so use `apify push --force`.
 
 3. Compile the Actor, if your language needs it:
 
@@ -120,11 +120,11 @@ Open the console at [http://localhost:3000](http://localhost:3000), or use the i
 | `apify datasets get-items <datasetId> --format json`     | Dataset items                          |
 | `apify api v2/key-value-stores/<storeId>/records/OUTPUT` | One key-value store record             |
 
-`apify api` reaches every endpoint the runtime implements. The raw files are in the data directory - read them freely, but change state through the API.
+`apify api` reaches every endpoint the runtime implements. The raw files are in the data directory. Read them freely, but change state through the API.
 
 ## 5. Edit your Actor's code without rebuilding
 
-Your first `apify push` registers the pushed directory as the Actor's **dev folder**, and every later run mounts it over the built image. Edit, recompile locally, and call again - no push, no build:
+Your first `apify push` registers the pushed directory as the Actor's **dev folder**, and every later run mounts it over the built image. Edit, recompile locally, and call again, with no push and no build:
 
 ```
 npm run build
@@ -147,4 +147,4 @@ The path is resolved on the machine your container engine runs on, which under `
 
 - Read the runtime's own reference for IDE debugging, browser view, migration testing, and platform fallback: `apify runtime skill`, or `apify runtime skill --install` to install it as an Agent Skill. A running runtime also serves it at `http://localhost:3333/actor-runtime/skill`.
 - For every CLI command, see the [command reference](https://docs.apify.com/cli/docs/reference).
-- For the runtime's exact behaviour, see `requirements/*.md` in this repository.
+- For the runtime's exact behavior, see `requirements/*.md` in this repository.

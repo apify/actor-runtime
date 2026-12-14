@@ -1,16 +1,16 @@
 ---
 name: apify-actor-runtime
-description: Drive the local Apify Actor runtime - a self-contained local Apify platform that emulates the Apify API and console so Actors can be developed, run and debugged without the cloud. Covers pointing the Apify CLI at it, the no-rebuild dev-folder loop, IDE debugging, watching a Playwright/Puppeteer browser, an Actor's web server (live view), Actor Standby servers, migration testing, pay-per-event pricing and run cost estimates, and relaying unimplemented calls to the real platform.
+description: Drive the local Apify Actor runtime, a self-contained local Apify platform that emulates the Apify API and console so Actors can be developed, run, and debugged without the cloud. Covers pointing the Apify CLI at it, the no-rebuild dev-folder loop, IDE debugging, watching a Playwright/Puppeteer browser, an Actor's web server (live view), Actor Standby servers, migration testing, pay-per-event pricing and run cost estimates, and relaying unimplemented calls to the real platform.
 ---
 
 # Local Apify Actor runtime
 
 These are the operating instructions for the Actor runtime the reader is talking to: a local Apify
 platform serving an Apify-compatible API on `http://localhost:3333` and a console UI on
-`http://localhost:3000` (the defaults - see "Other ports" below). It emulates the subset of the Apify API needed to develop, run and debug
+`http://localhost:3000` (the defaults, see "Other ports" below). It emulates the subset of the Apify API needed to develop, run, and debug
 Actors locally, so no change needs a rebuild on the real platform to be tried out.
 
-It is not the Apify platform. Actors, builds, runs and storages created here exist only in this
+It is not the Apify platform. Actors, builds, runs, and storages created here exist only in this
 runtime's data directory, and disappear when that directory is removed.
 
 ## Point the Apify CLI at it
@@ -29,9 +29,9 @@ export APIFY_CONSOLE_URL=http://localhost:3000
 ```
 
 Unset both, or run `apify runtime disconnect`, to talk to the real Apify platform again. Check which
-one the CLI is currently aimed at with `apify runtime status`.
+one the CLI is aimed at with `apify runtime status`.
 
-Any non-empty token authenticates - `apify login --token local-dev-token` is enough. Set
+Any non-empty token authenticates: `apify login --token local-dev-token` is enough. Set
 `APIFY_DISABLE_KEYRING=1` first in a sandbox with no OS keyring. To act as a second user, pass a
 different token on a single call: `apify api v2/datasets -H '{"authorization": "Bearer OTHER"}'`.
 
@@ -96,8 +96,8 @@ an edited schema takes effect only after `apify push`.
 
 ## Input schema: defaults and validation
 
-If the Actor declares an input schema - the `input` field of `.actor/actor.json`, or
-`.actor/INPUT_SCHEMA.json`, or `INPUT_SCHEMA.json` at its root - the runtime uses it the way the
+If the Actor declares an input schema (the `input` field of `.actor/actor.json`, or
+`.actor/INPUT_SCHEMA.json`, or `INPUT_SCHEMA.json` at its root), the runtime uses it the way the
 platform does:
 
 ```sh
@@ -110,7 +110,7 @@ apify call --input '{"maxPages":0}'         # rejected before anything starts, i
 - An input the schema rejects fails the call with the same message the real API gives (`Input is not
 valid: Field input.maxPages must be >= 1`); no run is created and no container starts.
 - The schema comes from the **build**, so a locally edited `INPUT_SCHEMA.json` needs an `apify push` to
-  take effect - unlike a source edit under a registered dev folder.
+  take effect, unlike a source edit under a registered dev folder.
 - A schema the Apify input-schema meta-schema rejects fails the **build**, with the defect in the build
   log, instead of being silently ignored.
 - Secret input fields (`isSecret`) are stored encrypted in the run's `INPUT`, as on the platform; the
@@ -120,8 +120,8 @@ valid: Field input.maxPages must be >= 1`); no run is created and no container s
   accepted).
 - Apify Proxy is **real**: when a proxy password is known (the runtime's `APIFY_PROXY_PASSWORD`, or the
   real account behind the token), runs get it, so the Actor can use the real proxy, billed to that Apify
-  account; the run log carries a warning saying so. Unchecking "Use Apify Proxy" on the console's
-  Settings page (on by default) sets `APIFY_PROXY_PASSWORD` to an empty string instead.
+  account; the run log carries a warning saying so. Unchecking **Use Apify Proxy** on the console's
+  **Settings** page (on by default) sets `APIFY_PROXY_PASSWORD` to an empty string instead.
 
 ## Saved inputs (tasks)
 
@@ -140,7 +140,7 @@ apify api GET v2/actor-tasks/~small-crawl/runs/last/dataset/items
   container, name the task.
 - The saved input is validated against the input schema of the build the task runs, as on the platform.
 - A task of a Standby Actor has its own `standbyUrl` (see "Run an Actor server").
-- The console's Tasks page shows each task's input, run options, standby URL and runs.
+- The console's **Tasks** page shows each task's input, run options, standby URL, and runs.
 - Tasks cannot be published here.
 
 ## Webhooks
@@ -156,7 +156,7 @@ apify api GET v2/webhooks/<webhookId>/dispatches  # each delivery, with every at
   machine through `host.docker.internal` (Docker Desktop) or `host.containers.internal` (Podman).
 - A URL naming the runtime's own API (`http://localhost:3333/v2/...`) is authenticated as you unless it
   has a `token`, so a webhook can start another local Actor.
-- Only HTTP request webhooks: Slack, email, Drive and GitHub actions are refused.
+- Only HTTP request webhooks: Slack, email, Drive, and GitHub actions are refused.
 
 ## Schedules
 
@@ -173,8 +173,8 @@ apify api GET v2/schedules/<scheduleId>/log
 
 ## Run memory
 
-With no `-m`/`--memory`, a run gets `defaultMemoryMbytes` from `.actor/actor.json` - a number or a
-memory expression over the input, evaluated as the platform does - or the Actor's default run memory.
+With no `-m`/`--memory`, a run gets `defaultMemoryMbytes` from `.actor/actor.json` (a number or a
+memory expression over the input, evaluated as the platform does), or the Actor's default run memory.
 Any memory, explicit or not, is then clamped to the Actor's `minMemoryMbytes` / `maxMemoryMbytes`, and
 the run log says so. An expression that fails falls back to the default run memory with a warning in
 the run log. The fields come from the
@@ -214,12 +214,12 @@ After that first `apify push`, the runtime registers the pushed directory as the
 folder**. The live dev folder is **off by default**; once it is enabled for the Actor, the runtime
 bind-mounts that folder into every later run (the build log's `Registered live dev folder` line
 confirms it). Edit locally, recompile locally (`tsc`, or the language equivalent), and `apify call`
-again - no `apify push`, no rebuild.
+again, with no `apify push` and no rebuild.
 
 It pays off most for plain Python or JavaScript Actors whose source runs as-is, with no compile or
 other build step. For Actors that compile, generate files at build time, or use a non-standard image
 layout, the mounted folder has to match what the image expects at run time, which is easy to get
-wrong - there, `apify push` after each change is often the more reliable loop.
+wrong. There, `apify push` after each change is often the more reliable loop.
 
 ```sh
 apify api POST /actor-runtime/live-dev-folder/<actorId> --body '{"enabled": true}'   # once per Actor
@@ -237,7 +237,7 @@ apify call --input '{"maxPages":3}'   # picks up the new dist/
 - Register a different folder by hand with
   `apify api POST /actor-runtime/dev-folder/<actorId> --body '"/abs/path/to/src"'`; clear it with
   `--body '""'`. The path must be absolute and must exist on the machine the container engine runs
-  on - the runtime rejects the call otherwise, and re-checks at every run start.
+  on: the runtime rejects the call otherwise, and re-checks at every run start.
 
 ## Debug an Actor with a real IDE debugger
 
@@ -250,8 +250,8 @@ apify api POST /actor-runtime/debug/<actorId> --body '{"enabled": false}'   # ba
 ```
 
 Add `"language": "node"` or `"python"` when auto-detection cannot classify the image, and `"port": <n>`
-to override the default (`9229` Node, `5678` Python). Attach VS Code's "Attach" (Node) or PyCharm's
-"Attach to DAP" / VS Code's "Python: Remote Attach" (Python) to `127.0.0.1:<port>`.
+to override the default (`9229` Node.js, `5678` Python). Attach VS Code's **Attach** (Node.js) or PyCharm's
+**Attach to DAP** / VS Code's **Python: Remote Attach** (Python) to `127.0.0.1:<port>`.
 
 Two things that bite:
 
@@ -267,7 +267,7 @@ Two things that bite:
 apify api POST /actor-runtime/browser-view/<actorId> --body '{"enabled": true}'
 ```
 
-Every later run prints a viewer URL, `http://localhost:3000/runs/<runId>/browser` - a live view of
+Every later run prints a viewer URL, `http://localhost:3000/runs/<runId>/browser`, a live view of
 the display the Actor's browser draws on. Add `"interactive": true` to also send mouse and keyboard
 input. The browser must run **headful** to show anything; Apify's templates default to headless,
 which shows as a black display. Disable with `{"enabled": false}`.
@@ -287,7 +287,7 @@ the run's console page name the URL. Local differences:
 
 ## Test pay-per-event pricing and see what a run costs
 
-Give the Actor a pricing exactly the way the platform stores it - the `pricingInfos` array on the Actor
+Give the Actor a pricing exactly the way the platform stores it: the `pricingInfos` array on the Actor
 object, which only an update takes, never the call that creates the Actor. Only `FREE` and
 `PAY_PER_EVENT` are emulated:
 
@@ -299,21 +299,21 @@ apify api PUT /v2/actors/<actorId> --body '{"pricingInfos":[{"pricingModel":"PAY
 ```
 
 Both bundled samples already charge `page-scraped` per page and `crawl-finished` once at the end, and
-carry the matching pricing in `pricing.json` - including both synthetic events, so one run shows all
+carry the matching pricing in `pricing.json`, including both synthetic events, so one run shows all
 four being charged: `apify api PUT /v2/actors/<actorId> --body "$(cat samples/actor_ts/pricing.json)"`
 prices one in a single call.
 
 From then on every run of the Actor is a pay-per-event run: the SDKs read `pricingInfo` and
 `chargedEventCounts` off the run object exactly as on the platform, and `Actor.charge()` (or
 `apify actor charge`) posts to `POST /v2/actor-runs/<runId>/charge`. Do not set
-`ACTOR_TEST_PAY_PER_EVENT` - the runtime already looks like the platform to the SDK, which refuses that
+`ACTOR_TEST_PAY_PER_EVENT`: the runtime already looks like the platform to the SDK, which refuses that
 variable together with `APIFY_IS_AT_HOME`. The synthetic events work too: `apify-actor-start` is charged
 at run start (once per GB of memory) and `apify-default-dataset-item` once per item pushed to the run's
 default dataset, when the pricing defines them. The start pre-charge scales with the run's memory and
 its count is written to the run log, so `-m 8192` charges eight start events, not one; a memory the
 platform would refuse (anything but a power of two between 128 MB and 32 GB) is warned about in the log
 and then used anyway. Tiered event prices resolve to the `BRONZE` (Starter) tier. The array is append-only, as on the platform: send the entries the Actor already has, unchanged,
-plus at most one new one starting after all of them - so making the Actor free again means appending a
+plus at most one new one starting after all of them, so making the Actor free again means appending a
 `{"pricingModel":"FREE"}` entry, not sending `[]`. Re-sending a file that was already applied is refused
 for the same reason (`pricingInfos[0] differs ...`): the stored entries carry timestamps the file does
 not, so append its entry to what `GET /v2/actors/<actorId>` returns rather than sending the file again.
@@ -328,11 +328,11 @@ and that charge is the one the runtime aborts on.
 
 Read the outcome off the run object, `apify api GET actor-runs/<runId>`, or the run's console page:
 
-- `chargedEventCounts` and `eventUsage` - what was charged and what it adds up to per event.
-- `stats.computeUnits`, `usage`, `usageUsd` - the compute units (memory times run time) priced at the
+- `chargedEventCounts` and `eventUsage`: what was charged and what it adds up to per event.
+- `stats.computeUnits`, `usage`, `usageUsd`: the compute units (memory times run time) priced at the
   lowest paid tier ($0.20 per unit), plus the sampled CPU and memory figures.
-- `usageTotalUsd` - compute units plus events. An estimate, never a bill: storage operations, data
-  transfer and proxy are not metered. On the platform a user of a pay-per-event Actor pays only the
+- `usageTotalUsd`: compute units plus events. An estimate, never a bill: storage operations, data
+  transfer, and proxy are not metered. On the platform a user of a pay-per-event Actor pays only the
   events unless the pricing sets `isPPEPlatformUsagePaidByUser`.
 
 ## Run an Actor server (Actor Standby)
@@ -345,36 +345,36 @@ An Actor with Standby enabled is served over HTTP, as on the platform. `"usesSta
 apify push
 # The standby URL, as on the platform (<username>--<actor-name>.apify.actor); open it in a browser too:
 curl "http://<username>--<actor-name>.localhost:3333/some/path?token=<token>"
-# The same Actor, for clients that do not resolve *.localhost (older curl, many Node/Python clients):
+# The same Actor, for clients that do not resolve *.localhost (older curl, many Node.js/Python clients):
 curl "http://localhost:3333/actor-runtime/standby/<username>--<actor-name>/some/path?token=<token>"
 ```
 
 - The Actor's console page has the `*.localhost` standby URL with your token already in it (masked on screen), as a link
-  to click and a Copy link button - the quickest way to try it in a browser.
+  to click and a **Copy link** button, the quickest way to try it in a browser.
 - The first request starts a standby run (origin `STANDBY`, no timeout, the standby build and memory) and
   waits until its server answers on `ACTOR_STANDBY_PORT` (4321); later requests reuse it. More runs start
   once concurrent requests exceed `desiredRequestsPerActorRun` / `maxRequestsPerActorRun`.
-- Everything after the standby URL - path, query, headers, body, websockets - reaches the Actor unchanged.
+- Everything after the standby URL (path, query, headers, body, WebSockets) reaches the Actor unchanged.
   The token (`?token=`, `Authorization: Bearer`) is required, and only the Actor's owner is served.
   The Actor owns `/` of the `*.localhost` URL, as on the platform, so an Actor's web UI with root-relative
   links (`fetch('/api/...')`) works; under the path form it would not. The Actor id can stand in for
   `<username>--<actor-name>` in every form.
 - From another Actor's container use `http://apify-api:3333/actor-runtime/standby/<username>--<actor-name>`;
   the Actor object read from inside a container already carries that as its `standbyUrl`.
-- A run idle for `idleTimeoutSecs` (300 by default) gets the `aborting` event, is stopped 15 s later and
+- A run idle for `idleTimeoutSecs` (300 by default) gets the `aborting` event, is stopped 15 s later, and
   ends `SUCCEEDED`. Shorten it while developing:
   `apify api PUT v2/actors/<actorId> --body '{"actorStandby":{"idleTimeoutSecs":10}}'`.
 - After `apify push` the next request is served by a run of the new build; older runs finish once idle. A
-  dev-folder edit reaches only the next standby run - abort the current one (`apify runs abort <runId>`)
+  dev-folder edit reaches only the next standby run: abort the current one (`apify runs abort <runId>`)
   to pick it up sooner.
 - A request that cannot be served says why: `standby-not-enabled`, `standby-run-finished` (the run
-  crashed before its server came up - read its log), `standby-run-not-ready` (nothing listened on the port
+  crashed before its server came up, so read its log), `standby-run-not-ready` (nothing listened on the port
   within 180 s).
 - A task of the Actor is served the same way at its own `standbyUrl` (`<username>--<task-name>`), by its
   own standby runs, with the task's `actorStandby` settings over the Actor's and, with
   `shouldPassActorInput`, the task's input.
 - `apify call` still starts an ordinary `API` run of the same Actor. `samples/actor_standby_ts` and
-  `samples/actor_standby_py` are complete Actor servers (JSON, request body, Server-Sent Events, websocket,
+  `samples/actor_standby_py` are complete Actor servers (JSON, request body, Server-Sent Events, WebSocket,
   graceful shutdown) to start from; `samples/actor_standby_web` serves a web page and, in an ordinary run,
   calls a standby Actor from its container. Multi-tenant Standby is not emulated.
 
@@ -387,8 +387,8 @@ apify api POST /actor-runtime/migrate/<runId>
 ```
 
 The run gets the real migration experience: a `migrating` event, its container stopped a few seconds
-later, then a fresh container for the same run - same run id, env vars and storages, in-memory state
-gone. The Migrate button on the run's console page does the same.
+later, then a fresh container for the same run, with the same run id, env vars, and storages, and in-memory state
+gone. The **Migrate** button on the run's console page does the same.
 `POST /v2/actor-runs/<runId>/reboot` and `POST /v2/actor-runs/<runId>/resurrect` are also implemented.
 
 ## When this runtime does not implement something
@@ -410,7 +410,7 @@ reads that dataset from the real platform, and your own `~name` that exists only
 resolves there too. A name that does exist locally is always served locally.
 
 **This writes to a real Apify account.** Enabling either forwards the token the failing call carried
-to the real platform, and every HTTP method is eligible - so a locally-missing `POST`/`PUT`/`DELETE`
+to the real platform, and every HTTP method is eligible, so a locally missing `POST`/`PUT`/`DELETE`
 becomes a real write. Only turn it on with a token whose account you are willing to change, and say
 so before enabling it on someone's behalf. A relayed response carries `x-actor-runtime-fallback`
 (which platform served it) and `x-actor-runtime-fallback-trigger` (which toggle let it through).
@@ -422,11 +422,11 @@ a later step misses. Only a call naming an Actor this runtime does not know is r
 
 - `apify api ...` sends authenticated calls: `apify api GET v2/datasets`, `apify api GET v2/actors`.
   The `v2/` prefix and the leading slash are both optional.
-- A named Actor, task, dataset, key-value store or request queue can stand in for its id as `~name` (your
-  own), `username~name` or `userId~name`, like on the platform:
+- A named Actor, task, dataset, key-value store, or request queue can stand in for its id as `~name` (your
+  own), `username~name`, or `userId~name`, like on the platform:
   `apify api GET v2/datasets/~my-results/items`. Names match case-insensitively. A bare name without
   `~` is an id, except for an Actor, where it is also tried as a name. Another user's resource is not
-  found here - the runtime only ever shows your own.
+  found here: the runtime only ever shows your own.
 - Or unauthenticated by URL: `http://localhost:3333/v2/datasets?token=TOKEN`.
 - The `runs/last` shortcuts address an Actor's newest run without knowing its id:
   `apify api GET v2/actors/<actorId>/runs/last`, and the same under `/log`, `/dataset/items`,
@@ -434,13 +434,13 @@ a later step misses. Only a call naming an Actor this runtime does not know is r
   failed runs. `client.actor(id).lastRun()` in the SDKs uses these; `v2/actor-tasks/<taskId>/runs/last`
   does the same for a task.
 - The console at `http://localhost:3000` shows the same objects, plus the pricing and dev-folder forms,
-  each run's usage and cost, the Migrate button, the browser view, each run's `containerUrl` and an
+  each run's usage and cost, the **Migrate** button, the browser view, each run's `containerUrl`, and an
   Actor's standby runs.
-- The runtime's data directory holds every storage, build and run record on disk. Read it freely;
+- The runtime's data directory holds every storage, build, and run record on disk. Read it freely;
   write to it only through the API, never by editing the files.
 
 ## Reading the runtime's own output
 
-In a build or run log, everything the runtime itself says - dev-folder notices, the debug attach
-line, the container and browser-view URLs, migration markers, a run that could not start - opens with a blue
+In a build or run log, everything the runtime itself says (dev-folder notices, the debug attach
+line, the container and browser-view URLs, migration markers, a run that could not start) opens with a blue
 `[actor-runtime]` prefix. The Actor's own output is passed through byte for byte.

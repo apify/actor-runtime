@@ -25,7 +25,7 @@ async def request_handler(context: ParselCrawlingContext) -> None:
 async def main() -> None:
     async with Actor:
         # Both fields have a `default` in the input schema, so the runtime fills them in before the
-        # run starts (the Apify platform does the same) - the Actor needs no fallback of its own.
+        # run starts (the Apify platform does the same): the Actor needs no fallback of its own.
         actor_input = await Actor.get_input() or {}
         start_url = actor_input["startUrl"]
 

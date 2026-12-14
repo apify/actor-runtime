@@ -1,6 +1,6 @@
 # actor-runtime
 
-A local Apify platform in a single container. Point the stock Apify CLI at it and push, build and run
+A local Apify platform in a single container. Point the stock Apify CLI at it and push, build, and run
 your Actors on your own machine, with the same commands you use against the platform. It is a
 development tool, not a place to host Actors.
 
@@ -44,7 +44,7 @@ Your Actor's own output is passed through unchanged.
 
 `apify push` registers the pushed folder as the Actor's **dev folder**. Once you enable the live dev
 folder for the Actor (off by default; also a checkbox on the Actor's console page), every later run mounts
-it over the built image, so you edit, recompile locally and call again:
+it over the built image, so you edit, recompile locally, and call again:
 
 ```bash
 apify api POST /actor-runtime/live-dev-folder/<actorId> --body '{"enabled": true}'
@@ -65,7 +65,7 @@ The path is resolved on the machine your container engine runs on. Under Docker 
 ### Debug with a real IDE
 
 Turn debug mode on once. After that, every run of the Actor starts paused and waits for a debugger to
-attach. You don't need to change the Actor's source or Dockerfile:
+attach. You do not need to change the Actor's source or Dockerfile:
 
 ```bash
 apify api POST /actor-runtime/debug/<actorId> --body '{"enabled": true}'
@@ -75,15 +75,15 @@ apify call
 The run log prints the attach action for your IDE:
 
 - **Python:** PyCharm's **Attach to DAP** or VS Code's **Python: Remote Attach**, on port `5678`.
-- **Node:** VS Code's **Attach**, on port `9229`.
+- **Node.js:** VS Code's **Attach**, on port `9229`.
 
 Set `"language"` or `"port"` in the body to override the defaults. Send `{"enabled": false}` to turn
 debug mode off.
 
 - The run's timeout is not extended while it waits for the debugger, so pass a larger `--timeout` up
   front.
-- A Node Actor must start with `node` directly, for example `CMD ["node", "dist/main.js"]`. An Actor
-  that starts through `npm start` fails with a message naming the fix. This includes a Node Actor pushed
+- A Node.js Actor must start with `node` directly, for example `CMD ["node", "dist/main.js"]`. An Actor
+  that starts through `npm start` fails with a message naming the fix. This includes a Node.js Actor pushed
   without its own `Dockerfile`.
 
 ### Watch the browser
@@ -109,7 +109,7 @@ apify api POST /actor-runtime/migrate/<runId>
 ```
 
 The run receives a `migrating` event. A few seconds later its container stops, and a fresh one starts
-for the same run, with the same run id, environment and storages but no in-memory state. The run's
+for the same run, with the same run id, environment, and storages but no in-memory state. The run's
 console page has a **Migrate** button that does the same.
 
 ### Test pay-per-event pricing for free
@@ -125,7 +125,7 @@ apify api GET actor-runs/<runId>
 ```
 
 The run object and its console page show the charged events and the run's estimated cost
-(`usageTotalUsd`). The estimate covers compute units and events, but not storage, data transfer or
+(`usageTotalUsd`). The estimate covers compute units and events, but not storage, data transfer, or
 proxy.
 
 ### Relay missing calls to the platform
@@ -144,8 +144,8 @@ token whose account you are willing to change.
 
 ## Actor Standby
 
-An Actor with Standby enabled - `"usesStandbyMode": true` in `.actor/actor.json`, or `actorStandby` set
-through the API - is served over HTTP at its `standbyUrl`, on the API port:
+An Actor with Standby enabled (`"usesStandbyMode": true` in `.actor/actor.json`, or `actorStandby` set
+through the API) is served over HTTP at its `standbyUrl`, on the API port:
 
 ```bash
 cd samples/actor_standby_ts     # or samples/actor_standby_py
@@ -158,14 +158,14 @@ Actor works as on `*.apify.actor`. Clients that do not resolve `*.localhost` use
 `http://localhost:3333/actor-runtime/standby/<username>--<actor-name>`, and other Actors
 `http://apify-api:3333/actor-runtime/standby/<username>--<actor-name>`.
 
-The two samples are the same server in TypeScript and Python - JSON endpoints, a request body echo, a
-Server-Sent Events stream, a websocket and stats kept across runs; each README lists the calls.
+The two samples are the same server in TypeScript and Python: JSON endpoints, a request body echo, a
+Server-Sent Events stream, a WebSocket, and stats kept across runs. Each README lists the calls.
 `samples/actor_standby_web` serves a web page with root-relative links, and in an ordinary run calls a
 standby Actor from inside its container.
 
 Requests are handed to standby runs the runtime starts, scales by `desiredRequestsPerActorRun` /
-`maxRequestsPerActorRun` and winds down after `idleTimeoutSecs` without a request, as on the platform.
-Single-tenant only - see `requirements/actor-driver.md`'s "Actor Standby".
+`maxRequestsPerActorRun`, and winds down after `idleTimeoutSecs` without a request, as on the platform.
+Single-tenant only. See `requirements/actor-driver.md`'s "Actor Standby".
 
 ## Web server (live view)
 
@@ -191,8 +191,8 @@ Set `APIFY_PROXY_PASSWORD` in the runtime container's environment
 containers get the proxy password of the real Apify account a token belongs to, when known, or no
 variable at all.
 
-With the password, an Actor can use the real Apify Proxy, billed to your Apify account, so every run
-that gets one logs a warning. Uncheck "Use Apify Proxy" on the console's Settings page to give Actors an
+With the password, an Actor can use Apify Proxy, billed to your real Apify account, so every run
+that gets one logs a warning. Uncheck **Use Apify Proxy** on the console's **Settings** page to give Actors an
 empty `APIFY_PROXY_PASSWORD` instead (on by default, back on after a restart).
 
 ## Running with Podman instead of Docker
@@ -216,8 +216,8 @@ podman run --rm -p 3333:3333 -p 3000:3000 \
   `-e DOCKER_HOST=unix:///that/path`.
 - To use other ports, set `-e ACTOR_RUNTIME_API_PORT=4333 -e ACTOR_RUNTIME_CONSOLE_PORT=4000` and publish
   the same numbers on the host (`-p 4333:4333 -p 4000:4000`).
-- On a host where SELinux is enforcing - Fedora, and the Fedora-based VM behind Podman Desktop /
-  `podman machine` on macOS and Windows - add `--security-opt label=disable` to the `podman run` above
+- On a host where SELinux is enforcing (Fedora, and the Fedora-based VM behind Podman Desktop /
+  `podman machine` on macOS and Windows), add `--security-opt label=disable` to the `podman run` above
   (`apify runtime start` does): SELinux otherwise keeps the runtime container from the engine's socket
   mounted into it, and the runtime reports the engine as unavailable.
 - On an Apple Silicon Mac, Actors whose base image has no arm64 build (the Playwright images) run under
@@ -235,7 +235,7 @@ podman run --rm -p 3333:3333 -p 3000:3000 \
 - Podman does not create a missing bind-mount directory, hence `mkdir -p data`. `apify runtime start`
   creates its data directory itself.
 - Short image names in an Actor's `FROM` line (`apify/actor-node:20`) resolve to Docker Hub, as on the
-  platform. You don't need `unqualified-search-registries` in `registries.conf`.
+  platform. You do not need `unqualified-search-registries` in `registries.conf`.
 - A rootless engine enforces only the run limits whose cgroup controllers your user has. Ubuntu 22.04
   delegates `memory` and `pids` but not `cpu`. The runtime says at startup which limits it leaves out,
   and runs still start. To get CPU limits, delegate the controller:
@@ -251,5 +251,5 @@ The runtime covers the development loop, not the whole platform. See
 
 ## Contributing
 
-To build the runtime from source, run its tests or publish the image, see
+To build the runtime from source, run its tests, or publish the image, see
 [CONTRIBUTING.md](CONTRIBUTING.md).
