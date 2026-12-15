@@ -26,7 +26,8 @@ Port 3333 or 3000 already taken? `apify runtime start --api-port 4333 --console-
 
 If you are not logged in, any non-empty token works (`apify login --token local-dev-token`).
 
-In build and run logs, everything the runtime itself says opens with a blue `[actor-runtime]` prefix.
+In build and run logs, everything the runtime itself says opens with an `[actor-runtime]` prefix, blue
+where the log is shown in color.
 Your Actor's own output is passed through unchanged.
 
 ## What you can do only locally

@@ -25,7 +25,8 @@
   input schema accepts any body, unvalidated.
 - Five endpoints are exceptions to the `{data}` envelope:
     - `GET /v2/logs/:buildOrRunId` (and its `actor-builds`/`actor-runs` aliases): the body is plain text,
-      never `{data}`-wrapped, matching apify-client-js's `log().get()`.
+      never `{data}`-wrapped, matching apify-client-js's `log().get()`. As on the platform, ANSI escape
+      codes are removed unless `?raw=true`, also from a `?stream=true` response.
     - `GET /v2/datasets/:datasetId/items` (and its `actor-runs/:runId/dataset/items` alias): the body is
       a bare JSON array of items, never `{data}`-wrapped, with pagination metadata carried in
       `x-apify-pagination-*` response headers, matching apify-client-js's pagination handling.

@@ -445,5 +445,9 @@ a later step misses. Only a call naming an Actor this runtime does not know is r
 ## Reading the runtime's own output
 
 In a build or run log, everything the runtime itself says (dev-folder notices, the debug attach
-line, the container and browser-view URLs, migration markers, a run that could not start) opens with a blue
-`[actor-runtime]` prefix. The Actor's own output is passed through byte for byte.
+line, the container and browser-view URLs, migration markers, a run that could not start) opens with an
+`[actor-runtime]` prefix. The Actor's own output is passed through untouched.
+
+As on the platform, the log API removes ANSI color codes unless you ask for them: add `?raw=1` to get
+the log byte for byte, colors included (`apify api GET 'v2/logs/<runId>?raw=1'`). The console shows logs
+in color, with the `[actor-runtime]` prefix in blue.

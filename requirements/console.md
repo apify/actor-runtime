@@ -57,7 +57,7 @@
   Actor and task detail views list their webhooks.
 - Schedules are read-only, changed through the API (`api.md`'s "Schedules"). A schedule's detail view shows
   its actions, runs and log; the Actor and task detail views list the schedules that run them.
-- Log views render ANSI colors from actor output as HTML, while the `/v2/logs/:id` API keeps serving logs raw (unconverted) for the CLI to render itself.
+- Log views render ANSI colors from actor output as HTML, read from the stored log directly, not through the `/v2/logs/:id` API, which removes the codes unless `?raw=true`.
 - The console accepts the real Apify Console's URL shapes (as printed by stock apify-cli, e.g. `/actors/:actorId/runs/:runId`, `/storage/datasets/:id`) via redirects to its own pages.
 
 ## Pricing form (Actor detail view)

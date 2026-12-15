@@ -862,7 +862,7 @@ describe('run-start devMount derivation (Actor fields -> RunContext.devMount, se
 		}));
 
 		const run = await server.client.actor(actor.id).start({}, { waitForFinish: 5 });
-		const log = (await server.client.log(run.id).get())!;
+		const log = (await server.client.log(run.id).get({ raw: true }))!;
 		const lines = log.split('\n').filter((line) => line.length > 0);
 
 		// The dev-folder section is the runtime talking; `done` is the Actor's own output.

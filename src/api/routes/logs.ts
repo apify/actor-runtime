@@ -3,6 +3,7 @@ import type { Request, Response, Router } from 'express';
 import { recordNotFound } from '../errors.js';
 import { h, queryBoolean } from '../handler.js';
 import { requireUser } from '../auth.js';
+import { createAnsiStripper } from '../ansi-stripper.js';
 import { pollUntilTerminal } from '../poll-until-terminal.js';
 import { getFullLog, isLogTerminal, subscribeLog } from '../../services/logs.js';
 import { getOwnedBuild } from '../../services/builds.js';
@@ -24,6 +25,7 @@ async function resolveOwnedJob(userId: string, id: string): Promise<BuildRecord 
  * Shared by `GET /v2/logs/:id`, `GET /v2/actor-builds/:buildId/log`, and `GET /v2/actor-runs/:runId/log`:
  * plain text, never `{data}`-wrapped (apify-client-js's `log().get()` casts the raw response body
  * directly). `?stream=true` holds a chunked response open until the job reaches a terminal status.
+ * ANSI escape codes are removed unless `?raw=true`, as on the platform.
  *
  * Termination is decided two ways, deliberately redundant: `isLogTerminal(id)` (in-memory, set by
  * `markLogTerminal`: prompt, but only as reliable as every code path in `builds.ts`/`runs.ts`
@@ -40,20 +42,22 @@ export async function serveLog(req: Request, res: Response, id: string): Promise
 	res.set('Content-Type', 'text/plain; charset=utf-8');
 
 	const stream = queryBoolean(req, 'stream') ?? false;
+	const raw = queryBoolean(req, 'raw') ?? false;
+	const stripper = raw ? null : createAnsiStripper();
 	const soFar = await getFullLog(id);
 
 	if (!stream || isLogTerminal(id) || isTerminalJobStatus(job.status)) {
-		res.status(200).send(soFar);
+		res.status(200).send(stripper ? stripper.write(soFar) + stripper.end() : soFar);
 		return;
 	}
 
 	res.status(200);
 	// Express (via Node's http) sends a chunked transfer automatically once headers are flushed
 	// without a Content-Length, which happens on this first `res.write()`.
-	res.write(soFar);
+	res.write(stripper ? stripper.write(soFar) : soFar);
 
 	const unsubscribe = subscribeLog(id, (chunk) => {
-		res.write(chunk);
+		res.write(stripper ? stripper.write(chunk) : chunk);
 	});
 
 	const poller = pollUntilTerminal({
@@ -62,7 +66,7 @@ export async function serveLog(req: Request, res: Response, id: string): Promise
 		refetch: () => resolveOwnedJob(userId, id),
 		onTerminal: () => {
 			unsubscribe();
-			res.end();
+			res.end(stripper?.end());
 		},
 	});
 

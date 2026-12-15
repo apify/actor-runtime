@@ -79,7 +79,7 @@ function abortRun(runId: string, env: NodeJS.ProcessEnv): RunApi {
  * `apify api GET` is a single, non-streaming fetch of the exact same plain-text endpoint either way.
  */
 function currentLog(runId: string, env: NodeJS.ProcessEnv): string {
-	return apify(['api', 'GET', `actor-runs/${runId}/log`], { cwd: REPO_ROOT, env });
+	return apify(['api', 'GET', `actor-runs/${runId}/log?raw=1`], { cwd: REPO_ROOT, env });
 }
 
 /** A bare TCP connect to `127.0.0.1:port`: succeeds the moment something is listening, with no protocol

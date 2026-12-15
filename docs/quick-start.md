@@ -104,7 +104,7 @@ No Actor yet? Create one with [`apify create`](https://docs.apify.com/cli/docs/q
 
     Pass input with `--input '{"key": "value"}'`, or `--input-file input.json` to read it from a JSON file. The CLI streams the log and prints the run's storage ids.
 
-Lines the runtime itself wrote carry a blue `[actor-runtime]` prefix. Your Actor's output is passed through untouched.
+Lines the runtime itself wrote carry an `[actor-runtime]` prefix, blue where the log is shown in color. Your Actor's output is passed through untouched.
 
 > `apify run` still executes your Actor as a plain local process, with no container around it. Use `apify call` for anything that should behave like the platform.
 

@@ -480,6 +480,59 @@ describe('log streaming', () => {
 		);
 	});
 
+	/** A run record owned by the test user, so the log endpoint's ownership check passes. */
+	async function seedRun(id: string, status: 'RUNNING' | 'SUCCEEDED'): Promise<void> {
+		const user = await getOrCreateUserForToken(server.token);
+		await getRegistries().runs.set(id, {
+			id,
+			userId: user.id,
+			actorId: 'x',
+			buildId: 'y',
+			buildNumber: '0.0.1',
+			status,
+			startedAt: new Date().toISOString(),
+			defaultDatasetId: 'd',
+			defaultKeyValueStoreId: 'k',
+			defaultRequestQueueId: 'r',
+			options: { memoryMbytes: 1024, timeoutSecs: 300 },
+			meta: { origin: 'API' },
+		});
+	}
+
+	it('removes ANSI escape codes by default and keeps them with ?raw=true, as the platform does', async () => {
+		const runId = 'rawLogRunId000001';
+		await seedRun(runId, 'SUCCEEDED');
+		appendLog(runId, '\x1b[32mINFO\x1b[39m  Starting\n\x1b[34m[actor-runtime]\x1b[0m done\n');
+
+		const stripped = await server.client.log(runId).get();
+		expect(stripStamps(stripped!)).toBe('INFO  Starting\n[actor-runtime] done\n');
+
+		const raw = await server.client.log(runId).get({ raw: true });
+		expect(stripStamps(raw!)).toBe('\x1b[32mINFO\x1b[39m  Starting\n\x1b[34m[actor-runtime]\x1b[0m done\n');
+	});
+
+	it('?stream=true removes a code split across two chunks, and keeps it with ?raw=true', async () => {
+		const runId = 'rawStreamRunId001';
+		await seedRun(runId, 'RUNNING');
+
+		const read = async (query: string): Promise<string> => {
+			const response = await fetch(`${server.baseUrl}/v2/logs/${runId}?stream=true${query}`, {
+				headers: { Authorization: `Bearer ${server.token}` },
+			});
+			return response.text();
+		};
+		const stripped = read('');
+		const raw = read('&raw=true');
+		await waitUntil(() => getSubscriberCount(runId) === 2);
+
+		appendLog(runId, 'first \x1b[3');
+		appendLog(runId, '2mgreen\x1b[39m\n');
+		markLogTerminal(runId);
+
+		expect(stripStamps(await stripped)).toBe('first green\n');
+		expect(stripStamps(await raw)).toBe('first \x1b[32mgreen\x1b[39m\n');
+	});
+
 	it('apify-client log redirection recovers every message from ?stream=true&raw=true (regression: Actor.call redirected nothing)', async () => {
 		const jobId = 'redirectedLogJobId1';
 		appendLog(jobId, '[apify] INFO Initializing Actor...\n');
